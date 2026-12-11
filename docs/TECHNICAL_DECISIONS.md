@@ -316,3 +316,14 @@ three to ten takes the broken plural, and eleven and above goes back to the sing
 prints "6 لعبة" is wrong Arabic, and the owner reads every word. `Localizer.Count(noun, count)`
 holds the four forms per noun and picks one; an unknown noun throws instead of printing something
 plausible. The section screens carry numbers, never sentences, so the wording stays in one place.
+
+## TD-029 - The environment answers what a core asks, in the shape that core sent it (2026-12-11)
+`RETRO_ENVIRONMENT_SET_CONTENT_INFO_OVERRIDE` declares the extensions as an array of strings ending
+in null. Mesen sends one pipe-separated string instead, and reading that as an array follows the
+letters "nes|fds|" as an address: an access violation in the frontend, which looks like a core
+crash. The handler now detects the shape before it reads it, caps the array at 32 entries, and
+refuses anything that looks like neither. The same pass answers `SET_CONTROLLER_INFO` (the input
+router does handle controllers) and writes the value for `GET_INPUT_BITMASKS`, which used to be
+answered with a yes and no number.
+`GET_CORE_OPTIONS_VERSION` stays at 1: answering 0 sends a core to the older `SET_VARIABLES` path,
+and Snes9x segfaults when it takes that path.

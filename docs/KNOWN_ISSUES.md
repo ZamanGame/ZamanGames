@@ -69,6 +69,17 @@
     slots, shows the selected slot's date and size (or that it is empty), and can delete a slot
     without touching the battery save.
 
+## Open: cores that do not run yet
+
+- **Mesen (NES) crashes inside its own setup.** It asks the frontend for its content-info override,
+  then faults in its own code before the first frame, on Linux and under Wine, whether the request
+  is accepted or declined. FCEUmm runs the same ROM through the same code, so NES is covered by
+  FCEUmm and Mesen is not offered for it. Re-test when Mesen publishes a new build; the trace is
+  `ZAMAN_TRACE_ENV=1`.
+- **NES and SNES are proven at the core level, not yet through the app window.** FCEUmm and Snes9x
+  both load a real game and deliver frames through the product's session (180 and 181 frames, one
+  distinct frame per emulated change), but neither has been opened from the library screen yet.
+
 ## Risks being watched
 
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which

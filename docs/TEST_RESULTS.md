@@ -236,3 +236,18 @@ Windows, which only a person in front of a Windows desktop can confirm.
 - `Localizer.Count`: 13 tests for the four Arabic forms, the English plural and an unknown noun.
 - In the running app (Wine): «زمن الألعاب» read `6 ألعاب على 4 أجهزة` with four consoles in catalog
   order; «ألعاب الأركيد» read `0 لعبة` with its empty state. 173 tests in total.
+
+## 2026-12-11 - Second and third systems: SNES and NES at the core level
+
+Real cores, real games, through the product's own session:
+
+| Core | System | Game | Frames | Pixel format | Where |
+| --- | --- | --- | --- | --- | --- |
+| Snes9x | SNES | StarWars (Mode 7 demo, PeterLemon) | 181 delivered, 31 distinct | RGB565 | Windows DLL under Wine |
+| FCEUmm | NES | 240p Test Suite 0.15 | 180 delivered, 18 distinct | XRGB8888 | Windows DLL under Wine |
+
+The first frame of each is kept: `zaman-snes-frame.png`, `zaman-nes-frame.png`.
+
+6 new tests (179 total) cover the environment calls that crashed Mesen: content info as an array,
+as one pipe-separated string, with no extensions, with a null pointer, controller info, and the
+input-bitmask answer.

@@ -35,9 +35,16 @@ public sealed class LibretroEnvironment
     public const uint SetVariables = 16;
     public const uint GetCoreOptionsVersion = 52;
     public const uint GetVariableUpdate = 17;
+    public const uint SetControllerInfo = 35;
+    public const uint SetContentInfoOverride = 65;
 
     /// <summary>RETRO_LANGUAGE_ARABIC in the libretro language enum.</summary>
     private const uint LanguageArabic = 11;
+
+    // A core that crashes while the frontend answers it leaves no trace of which question it was
+    // asking. Setting ZAMAN_TRACE_ENV=1 prints every environment command as it arrives, so a
+    // support report says which one killed the core instead of "it crashed".
+    private static readonly bool Trace = Environment.GetEnvironmentVariable("ZAMAN_TRACE_ENV") == "1";
 
     private readonly Dictionary<string, string> _variables = new(StringComparer.OrdinalIgnoreCase);
     // A set, not a list: a real core asks the same question every frame, and a screen that lists
@@ -61,6 +68,16 @@ public sealed class LibretroEnvironment
     /// <summary>The format the core asked for and we accepted; 0RGB1555 until a core asks.</summary>
     public LibretroPixelFormat PixelFormat { get; private set; } = LibretroPixelFormat.Rgb1555;
 
+    /// <summary>
+    /// The file extensions the core says it takes, and whether it wants a path or the bytes. A core
+    /// that answers this question is telling the frontend how to hand it a game; answering it is
+    /// what keeps the core from having to guess.
+    /// </summary>
+    public IReadOnlyList<string> ContentExtensions { get; private set; } = Array.Empty<string>();
+
+    /// <summary>Whether the core wants the file path instead of the loaded bytes.</summary>
+    public bool NeedFullPath { get; private set; }
+
     /// <summary>Commands the core asked for that this frontend does not implement yet.</summary>
     public IReadOnlyCollection<uint> DeclinedCommands => _declined;
 
@@ -71,6 +88,12 @@ public sealed class LibretroEnvironment
 
     public bool Handle(uint command, IntPtr data)
     {
+        if (Trace)
+        {
+            Console.Error.WriteLine($"env {command} data=0x{data.ToInt64():X}");
+            Console.Error.Flush();
+        }
+
         switch (command)
         {
             case GetSystemDirectory:
@@ -100,6 +123,14 @@ public sealed class LibretroEnvironment
                 PixelFormat = requested;
                 return true;
 
+            case SetControllerInfo:
+                // Controllers are handled by the input router, so a core describing its controller
+                // ports is not asking for something we cannot do.
+                return true;
+
+            case SetContentInfoOverride:
+                return TryReadContentInfo(data);
+
             case SetInputDescriptors:
                 // Descriptors are accepted: the frontend may not draw them yet, but ignoring them
                 // is not the same as refusing, and refusing makes some cores give up on input.
@@ -110,6 +141,10 @@ public sealed class LibretroEnvironment
                 return true;
 
             case GetCoreOptionsVersion:
+                // Version 1 means "this frontend understands SET_CORE_OPTIONS". A core that is told
+                // zero falls back to the older SET_VARIABLES path, and Snes9x segfaults when it
+                // does, so the answer stays at 1 and a core-option list we cannot store is
+                // declined explicitly instead.
                 Marshal.WriteInt32(data, 1);
                 return true;
 
@@ -130,7 +165,13 @@ public sealed class LibretroEnvironment
 
             case GetInputBitmasks:
                 // The input router answers RETRO_DEVICE_ID_JOYPAD_MASK, so a core may ask once per
-                // frame for all sixteen buttons instead of sixteen times.
+                // frame for all sixteen buttons instead of sixteen times. The answer is a value,
+                // not only a yes: a core reads the byte, so it has to be written.
+                if (data != IntPtr.Zero)
+                {
+                    Marshal.WriteByte(data, 1);
+                }
+
                 return true;
 
             case GetLogInterface:
@@ -138,6 +179,110 @@ public sealed class LibretroEnvironment
                 _declined.Add(command);
                 return false;
         }
+    }
+
+    /// <summary>
+    /// Reads struct retro_system_content_info_override: the extensions the core takes, then two
+    /// flags. Cores disagree about the first field. libretro.h declares it as an array of strings
+    /// ending in null, and Mesen's build sends one pipe-separated string instead; reading Mesen's
+    /// string as an array of pointers is a crash, so the shape is detected before it is used. Both
+    /// shapes are read, and anything that looks like neither is refused rather than dereferenced.
+    /// </summary>
+    private bool TryReadContentInfo(IntPtr data)
+    {
+        if (data == IntPtr.Zero || IntPtr.Size != 8)
+        {
+            return false;
+        }
+
+        var extensions = new List<string>();
+        var first = Marshal.ReadIntPtr(data);
+        if (first != IntPtr.Zero)
+        {
+            if (LooksLikeText(first))
+            {
+                var list = Marshal.PtrToStringUTF8(first);
+                if (!string.IsNullOrWhiteSpace(list))
+                {
+                    extensions.AddRange(list.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                }
+            }
+            else
+            {
+                // At most 32 entries, so a core that forgets the terminating null cannot walk us
+                // through memory until we fault.
+                var cursor = first;
+                for (var index = 0; index < 32; index++)
+                {
+                    var textPointer = Marshal.ReadIntPtr(cursor);
+                    if (textPointer == IntPtr.Zero)
+                    {
+                        break;
+                    }
+
+                    if (!IsTextPointer(textPointer))
+                    {
+                        return false;
+                    }
+
+                    var extension = Marshal.PtrToStringUTF8(textPointer);
+                    if (!string.IsNullOrEmpty(extension))
+                    {
+                        extensions.Add(extension);
+                    }
+
+                    cursor += IntPtr.Size;
+                }
+            }
+        }
+
+        ContentExtensions = extensions;
+        NeedFullPath = Marshal.ReadByte(data, IntPtr.Size) != 0;
+        return true;
+    }
+
+    /// <summary>
+    /// Whether a pointer leads to a string: it is a real address and its first byte is printable.
+    /// Used for the entries of an extensions array, where each entry is a pointer to a name.
+    /// </summary>
+    private static bool IsTextPointer(IntPtr pointer)
+    {
+        if (pointer.ToInt64() < 0x10000)
+        {
+            return false;
+        }
+
+        var first = Marshal.ReadByte(pointer);
+        return first >= 0x20 && first <= 0x7E;
+    }
+
+    /// <summary>
+    /// Whether the eight bytes at a pointer are printable text rather than an address. A list of
+    /// extensions sent as one string ("nes|fds|unf") is printable; an array of pointers is not.
+    /// </summary>
+    private static bool LooksLikeText(IntPtr pointer)
+    {
+        if (pointer.ToInt64() < 0x10000)
+        {
+            return false;
+        }
+
+        var value = Marshal.ReadIntPtr(pointer).ToInt64();
+        if (value < 0x10000)
+        {
+            return false;
+        }
+
+        for (var offset = 0; offset < IntPtr.Size; offset++)
+        {
+            var b = Marshal.ReadByte(pointer, offset);
+            if (b < 0x20 || b > 0x7E)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private bool TryReadVariable(IntPtr data)
