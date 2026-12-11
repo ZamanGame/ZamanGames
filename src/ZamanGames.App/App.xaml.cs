@@ -67,6 +67,18 @@ public partial class App : System.Windows.Application
         settings.SetLanguageAsync(wizard.SelectedLanguage).GetAwaiter().GetResult();
         settings.SetThemeAsync(wizard.SelectedThemeId).GetAwaiter().GetResult();
         settings.SetAsync("firstrun.gamesRoot", wizard.GamesRootPath).GetAwaiter().GetResult();
+
+        // The folder chosen in the wizard is the first storage root, so the storage screen and
+        // the library agree about where games live from the very first launch.
+        if (!string.IsNullOrWhiteSpace(wizard.GamesRootPath))
+        {
+            var db = Services.GetRequiredService<ZamanGames.Database.ZamanDbContext>();
+            new ZamanGames.Application.Storage.StorageLocationService(db)
+                .AddAsync(wizard.GamesRootPath)
+                .GetAwaiter()
+                .GetResult();
+        }
+
         settings.SetAsync("firstrun.completed", "true").GetAwaiter().GetResult();
         Services.Logger.LogInformation(new EventId(1004, "FIRST_RUN_COMPLETED"), "first run completed");
     }

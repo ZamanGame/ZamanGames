@@ -111,4 +111,47 @@ public sealed class LibraryHealthTests : IDisposable
         Assert.Equal(new[] { "Mario", "Zelda", "Alpha" },
             LibraryOrdering.Apply(games, LibrarySort.Console).Select(g => g.Title));
     }
+
+    [Fact]
+    public async Task A_moved_file_is_found_in_another_tracked_root()
+    {
+        var (db, game, _) = await SetupAsync();
+        var otherRoot = Path.Combine(_root, "usb");
+        Directory.CreateDirectory(otherRoot);
+        var moved = Path.Combine(otherRoot, Path.GetFileName(game.FilePath));
+        await File.WriteAllBytesAsync(moved, new byte[32]);
+
+        db.StorageLocations.Add(new StorageLocation { Kind = StorageKind.Games, Path = otherRoot, IsPrimary = true });
+        await db.SaveChangesAsync();
+
+        var health = new LibraryHealthService(db);
+        var candidates = await health.FindInOtherRootsAsync(game.Id);
+
+        Assert.Single(candidates);
+        Assert.Equal(moved, candidates[0]);
+        Assert.True(await health.RelocateAsync(game.Id, candidates[0]));
+        Assert.Equal(GameStatus.Ok, (await db.Games.FindAsync(game.Id))!.Status);
+    }
+
+    [Fact]
+    public async Task A_same_named_file_of_a_different_size_is_not_offered()
+    {
+        var (db, game, _) = await SetupAsync();
+        var otherRoot = Path.Combine(_root, "usb2");
+        Directory.CreateDirectory(otherRoot);
+        await File.WriteAllBytesAsync(Path.Combine(otherRoot, Path.GetFileName(game.FilePath)), new byte[64]);
+
+        db.StorageLocations.Add(new StorageLocation { Kind = StorageKind.Games, Path = otherRoot, IsPrimary = true });
+        await db.SaveChangesAsync();
+
+        Assert.Empty(await new LibraryHealthService(db).FindInOtherRootsAsync(game.Id));
+    }
+
+    [Fact]
+    public async Task No_tracked_root_means_no_candidates()
+    {
+        var (db, game, _) = await SetupAsync();
+        Assert.Empty(await new LibraryHealthService(db).FindInOtherRootsAsync(game.Id));
+        Assert.Empty(await new LibraryHealthService(db).FindInOtherRootsAsync(Guid.NewGuid()));
+    }
 }

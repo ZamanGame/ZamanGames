@@ -88,9 +88,37 @@ public partial class MainWindow : Window
         try
         {
             var db = App.Services.GetRequiredService<ZamanDbContext>();
-            var report = await Task.Run(() => new LibraryHealthService(db).CheckAsync()).ConfigureAwait(true);
-            await ShowLibraryAsync(string.Format(
-                CultureInfo.InvariantCulture, _localizer["library.checkedFiles"], report.Checked, report.Missing)).ConfigureAwait(true);
+            var health = new LibraryHealthService(db);
+            var report = await Task.Run(() => health.CheckAsync()).ConfigureAwait(true);
+
+            // A missing file is often the same file on a drive that came back under another
+            // letter. Only a unique name+size match is re-attached automatically; more than one
+            // candidate is left for the user to choose, and nothing is ever guessed.
+            var reattached = 0;
+            var ambiguous = 0;
+            foreach (var id in report.MissingGameIds)
+            {
+                var candidates = await health.FindInOtherRootsAsync(id).ConfigureAwait(true);
+                if (candidates.Count == 1 && await health.RelocateAsync(id, candidates[0]).ConfigureAwait(true))
+                {
+                    reattached++;
+                }
+                else if (candidates.Count > 1)
+                {
+                    ambiguous++;
+                }
+            }
+
+            var status = reattached > 0
+                ? string.Format(CultureInfo.CurrentCulture, _localizer["library.checkedFilesMoved"], report.Checked, report.Missing, reattached)
+                : string.Format(CultureInfo.CurrentCulture, _localizer["library.checkedFiles"], report.Checked, report.Missing);
+
+            if (ambiguous > 0)
+            {
+                status += " " + string.Format(CultureInfo.CurrentCulture, _localizer["library.checkedFilesAmbiguous"], ambiguous);
+            }
+
+            await ShowLibraryAsync(status).ConfigureAwait(true);
         }
         finally
         {

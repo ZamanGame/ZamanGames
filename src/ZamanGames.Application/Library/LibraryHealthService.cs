@@ -50,6 +50,70 @@ public sealed class LibraryHealthService
         return new MissingFileReport(games.Count, missing.Count, missing);
     }
 
+    /// <summary>
+    /// Looks for a game's file in the other tracked roots. This is the external-drive case: the
+    /// drive comes back under another letter (or a folder was moved), and the file is still there
+    /// under the same name. A candidate must match the name and, when the size is known, the size
+    /// too, so a same-named different game is never offered.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> FindInOtherRootsAsync(
+        Guid gameId,
+        CancellationToken cancellationToken = default)
+    {
+        var game = await _db.Games.FirstOrDefaultAsync(g => g.Id == gameId, cancellationToken).ConfigureAwait(false);
+        if (game is null)
+        {
+            return Array.Empty<string>();
+        }
+
+        var fileName = Path.GetFileName(game.FilePath);
+        if (string.IsNullOrEmpty(fileName))
+        {
+            return Array.Empty<string>();
+        }
+
+        var roots = await _db.StorageLocations
+            .Where(s => s.Kind == StorageKind.Games)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var candidates = new List<string>();
+        foreach (var root in roots)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!Directory.Exists(root.Path))
+            {
+                continue;
+            }
+
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(root.Path, fileName, SearchOption.AllDirectories))
+                {
+                    if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(game.FilePath), StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var length = new FileInfo(path).Length;
+                    if (game.FileSizeBytes > 0 && length != game.FileSizeBytes)
+                    {
+                        continue;
+                    }
+
+                    candidates.Add(path);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // An unreadable root is not an answer; the caller still sees the other roots.
+            }
+        }
+
+        return candidates;
+    }
+
     /// <summary>Points a game at a new file. Returns false and changes nothing if the file is absent.</summary>
     public async Task<bool> RelocateAsync(Guid gameId, string newPath, CancellationToken cancellationToken = default)
     {

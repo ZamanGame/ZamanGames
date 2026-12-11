@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 17:50 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 18:07 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -8,7 +8,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Area | State | Evidence |
 |---|---|---|
 | Solution | 16 projects, only the WPF shell is Windows-bound | `dotnet build ZamanGames.slnx -c Release`: 0 warnings, 0 errors, 8-12 s on a 1 vCPU Linux agent |
-| Automated tests | 61 tests | `dotnet test`: 61 passed, 0 failed, 4-6 s |
+| Automated tests | 64 tests | `dotnet test`: 64 passed, 0 failed, 4-6 s |
 | Clean clone | Builds and tests from a fresh clone | 12 s build, all tests green |
 | Core contracts v1.0 | Adapter, registry, launch pipeline with typed failures | 6 tests, including "never report running unless the engine says so" |
 | Database | 24 tables, 28 indexes, migration applied to a real SQLite file | 3 tests; second launch writes exactly one backup |
@@ -21,6 +21,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Console catalog | 36 systems, owner's order, honest statuses | Test asserts idempotent seeding and PS1 first |
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
 | Scan progress and cancel | The library shows an indeterminate progress bar, a live file counter and a cancel button while a folder is scanned; scan, import and the missing-file check run off the UI thread | 47 tests at the time; both states captured in the running app: the counter advanced 597 -> 9533 on a 12,000-file folder, and cancelling reported "nothing was added" |
+| Re-attach after a move | The file check searches the other tracked roots by name and exact size and re-attaches a game only when there is exactly one match; the status line reports checked / missing / re-attached | 3 tests (64 total) + the running app: `alpha.gba` moved to a second root, registered that root, pressed Check files -> "Checked 5, missing 4, re-attached 1 from another location", and the card lost its missing label |
 | Console screen | Every system in the owner's order with its manufacturer, its library game count and its honest catalog status (supported / in development / experimental / planned), plus a summary line | 3 tests (61 total) + the screen opened in the running app: 40 systems, 3 of them holding games, PS1 first |
 | Storage locations | `StorageLocationService`: add (validated, de-duplicated, first root primary), remove (never touches game rows), set primary, reachability check, and one scan across every reachable root; unreachable roots are kept and named | 9 tests (56 total) + the screen opened in the running app, a folder added through the dialog, and "Scan all" reporting `1 location: 2 new, 0 duplicates, 0 unknown` |
 | Play history | `PlayHistoryService` records start and end of a session; the details panel lists recent plays, newest first, with an honest empty state | 4 tests + both states verified in the running app |
@@ -54,6 +55,6 @@ this file is Windows-verified, and the app still has no real emulator core.
 
 ## Next actionable tasks
 
-1. Phase 4 continued: route new imports through the primary root, per-root game counts on the
-   storage screen, and a launch-time re-check of the root a game lives on.
+1. Phase 4 continued: a launch-time re-check of the root a game lives on (needs the launch
+   button, which does not exist yet).
 2. Phase 5: real Zaman Core discovery, dependency checks and diagnostics before any engine work.

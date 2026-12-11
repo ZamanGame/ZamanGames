@@ -148,3 +148,19 @@ Phase 4 asks for configurable storage and external drives. The shape chosen:
 The screen is reached from the library header rather than the navigation rail, because the
 owner's navigation list is fixed and storage belongs to the library, not to a new top-level
 section.
+
+## TD-018 - A missing file is re-attached only on one unambiguous match (2026-12-11)
+An external drive often comes back under a different letter, so a game that was fine yesterday
+reads as missing today. The file check now looks for the game's file name inside the other
+tracked roots:
+
+1. **A candidate must match the file name and, when the size is known, the exact size.** A
+   same-named different game is never offered.
+2. **Only a single candidate is re-attached automatically.** The app changes the library pointer
+   and nothing else: no file is moved, copied or deleted.
+3. **Two or more candidates are never guessed.** They are counted and reported so the user can
+   pick; the status line says how many need a manual choice.
+4. **The result is always stated.** The check reports "checked, missing, re-attached" so a
+   re-attach is visible the moment it happens, and the card stops showing the missing label.
+5. **Untracked locations are not searched.** The search covers only roots the user registered,
+   so the app never wanders the disk on its own.

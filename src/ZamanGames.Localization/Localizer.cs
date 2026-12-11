@@ -47,6 +47,8 @@ public sealed class Localizer
         ["library.sortConsole"] = ("الجهاز", "Console"),
         ["library.checkFiles"] = ("تحقق من الملفات", "Check files"),
         ["library.checkedFiles"] = ("اتفحص {0}، ناقص {1}.", "Checked {0}, missing {1}."),
+        ["library.checkedFilesMoved"] = ("اتفحص {0}، ناقص {1}، ورجّعنا {2} من مكان تاني.", "Checked {0}, missing {1}, re-attached {2} from another location."),
+        ["library.checkedFilesAmbiguous"] = ("وفيه {0} ليهم أكتر من نسخة، محتاجين اختيار يدوي.", "{0} have more than one copy and need a manual pick."),
         ["library.edit.titleRequired"] = ("اسم اللعبة مش ينفع يكون فاضي.", "The game title cannot be empty."),
         ["library.edit.titleTooLong"] = ("الاسم طويل أوي (الحد 200 حرف).", "That title is too long (200 characters max)."),
         ["library.edit.gameNotFound"] = ("اللعبة دي مش موجودة في المكتبة.", "That game is not in the library."),
