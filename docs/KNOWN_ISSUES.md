@@ -118,9 +118,16 @@
     prints its VMEM layout and `[REIOS] Booting up`, then dies with `0xC0000409`.
   - The refused environment questions are logged while the run goes, because a fail-fast leaves
     nothing to log them from afterwards.
-  The next step is to run the same core through the app's own out-of-process host on the runner: if it
-  survives there, the in-process window is what the core dies in, and if it dies there too, the core's
-  Windows build does not accept this context and the frontend has to find which call it fails on.
+  - Ruled out since: the window's process (the out-of-process host dies with the same
+    `0xC0000409`), a refused environment question (`declined=` never prints), the thread stack (16 MB
+    on the run loop, the standalone host and the hidden host mode changed nothing), and the Mesa
+    version (24.3.4 and 26.3.1 behave identically).
+  - A one-frame run dies the same way, so the fail-fast is inside the boot itself, not after the core
+    has been running.
+  The remaining candidates are the core's own Windows build - its SH-4 dynarec or its ELF loader - and
+  the ROM's boot path. The next checks are a different Dreamcast program and a run with the high-level
+  BIOS turned off, which refuses instead of booting and so separates "REIOS is the trigger" from "the
+  core dies before emulation starts".
 
 ## Risks being watched
 
