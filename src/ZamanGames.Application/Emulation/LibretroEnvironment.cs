@@ -63,7 +63,13 @@ public sealed class LibretroEnvironment
 
     private static readonly RetroLogDelegate LogCallback = OnCoreLog;
 
-    private static readonly IntPtr LogPointer = Marshal.GetFunctionPointerForDelegate(LogCallback);
+    private static readonly IntPtr ManagedLogPointer = Marshal.GetFunctionPointerForDelegate(LogCallback);
+
+    /// <summary>
+    /// The callback handed to the core: the C shim when it is present, because only C can walk the
+    /// variadic arguments a core logs with, and the managed one otherwise.
+    /// </summary>
+    private static readonly IntPtr LogPointer = CoreLogShim.Pointer ?? ManagedLogPointer;
 
     /// <summary>
     /// Where a core's own messages go when the frontend wants them somewhere other than the error
@@ -74,21 +80,9 @@ public sealed class LibretroEnvironment
 
     private static void OnCoreLog(uint level, IntPtr format, IntPtr args)
     {
-        _ = args;
-        var text = Marshal.PtrToStringUTF8(format) ?? "";
+        var text = FormatCoreLog(format, args);
 
-        var sink = CoreLog;
-        if (sink is not null)
-        {
-            try
-            {
-                sink(level, text);
-            }
-            catch (Exception)
-            {
-                // A logging sink that throws must never take the core down with it.
-            }
-        }
+        ForwardCoreLog(level, text);
 
         if (!Trace)
         {
@@ -98,6 +92,74 @@ public sealed class LibretroEnvironment
         Console.Error.WriteLine($"core log {level}: {text}");
         Console.Error.Flush();
     }
+
+    /// <summary>Hands one finished core message to whoever is listening.</summary>
+    internal static void ForwardCoreLog(uint level, string text)
+    {
+        var sink = CoreLog;
+        if (sink is null)
+        {
+            return;
+        }
+
+        try
+        {
+            sink(level, text);
+        }
+        catch (Exception)
+        {
+            // A logging sink that throws must never take the core down with it.
+        }
+    }
+
+    /// <summary>
+    /// Renders a core's printf-style message. The callback is a C variadic function, so the arguments
+    /// arrive as a va_list that only the C library can walk: the format string alone says "%s" and
+    /// nothing about what the core wanted to say, which is the one thing worth having when a core
+    /// refuses a game or dies.
+    /// </summary>
+    private static string FormatCoreLog(IntPtr format, IntPtr args)
+    {
+        if (format == IntPtr.Zero)
+        {
+            return "";
+        }
+
+        if (args == IntPtr.Zero)
+        {
+            return Marshal.PtrToStringUTF8(format) ?? "";
+        }
+
+        const int size = 2048;
+        var buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            var written = OperatingSystem.IsWindows()
+                ? WindowsVsnprintf(buffer, (UIntPtr)size, format, args)
+                : UnixVsnprintf(buffer, (UIntPtr)size, format, args);
+
+            var rendered = Marshal.PtrToStringUTF8(buffer) ?? "";
+            return written <= 0 || rendered.Length == 0 ? Marshal.PtrToStringUTF8(format) ?? "" : rendered;
+        }
+        catch (DllNotFoundException)
+        {
+            return Marshal.PtrToStringUTF8(format) ?? "";
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return Marshal.PtrToStringUTF8(format) ?? "";
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    [DllImport("ucrtbase.dll", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int WindowsVsnprintf(IntPtr buffer, UIntPtr size, IntPtr format, IntPtr args);
+
+    [DllImport("libc", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int UnixVsnprintf(IntPtr buffer, UIntPtr size, IntPtr format, IntPtr args);
 
     private readonly Dictionary<string, string> _variables = new(StringComparer.OrdinalIgnoreCase);
     // A set, not a list: a real core asks the same question every frame, and a screen that lists

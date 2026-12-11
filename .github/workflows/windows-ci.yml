@@ -128,6 +128,24 @@ jobs:
           Write-Host $line
           if ($proc.ExitCode -ne 0) { throw "play-test failed with exit code $($proc.ExitCode)" }
 
+      - name: "Build the C log shim so a core's own words are readable"
+        shell: pwsh
+        run: |
+          # A core logs with printf-style arguments, and managed code cannot walk a C va_list: every
+          # message would arrive as its bare format string. The shim is the callback itself and is
+          # built with the compiler that is already on this runner.
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (-not (Test-Path $vswhere)) { throw "vswhere is missing on the runner" }
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "no Visual Studio C++ tools on the runner" }
+          $vcvars = Join-Path $vs "VC\Auxiliary\Build\vcvars64.bat"
+          if (-not (Test-Path $vcvars)) { throw "vcvars64.bat is missing: $vcvars" }
+
+          cmd /c "`"$vcvars`" >nul && cl /nologo /O2 /LD native\corelog\corelog.c /Fe:corelog.dll /Fo:corelog.obj"
+          if (-not (Test-Path "corelog.dll")) { throw "the shim did not build" }
+          Copy-Item corelog.dll "publish/win-x64/corelog.dll" -Force
+          Write-Host "corelog.dll built and copied next to the app"
+
       # NOT PASSING YET, and deliberately not hidden: the step below runs a real Dreamcast session on
       # native Windows and fails today (KNOWN_ISSUES, "the Dreamcast CI check does not pass yet").
       # continue-on-error keeps that known failure from hiding a different regression, and the step
@@ -194,6 +212,21 @@ jobs:
               -Wait -PassThru
             $exit = $proc.ExitCode
             "verify-core exit code: $exit" | Add-Content $summary
+
+            # The same core, the same runner, through the app's own out-of-process host: if it
+            # survives there the window's process is what the core dies in, and if it dies there too
+            # the core's Windows build does not accept this context.
+            $commands = Join-Path $work "host-commands.txt"
+            "run 60`nstop`n" | Set-Content $commands -NoNewline
+            $hostOut = Join-Path $work "host-out.txt"
+            $hostErr = Join-Path $work "host-err.txt"
+            $hostProc = Start-Process -FilePath $exe `
+              -ArgumentList @('--core-host', $core, $rom) `
+              -RedirectStandardInput $commands -RedirectStandardOutput $hostOut -RedirectStandardError $hostErr `
+              -Wait -PassThru
+            "core-host exit code: $($hostProc.ExitCode)" | Add-Content $summary
+            "core-host stdout: " + ((Get-Content $hostOut -ErrorAction SilentlyContinue) -join ' | ') | Add-Content $summary
+            "core-host stderr: " + ((Get-Content $hostErr -ErrorAction SilentlyContinue | Select-Object -Last 6) -join ' | ') | Add-Content $summary
 
             $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
             $log = Get-ChildItem (Join-Path $dataRoot "logs") -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
