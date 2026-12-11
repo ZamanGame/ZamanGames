@@ -58,6 +58,12 @@
             <TextBlock x:Name="PathLabel" Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0"
                        TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 
+            <!-- The path reads left to right on its own line: inside a right-to-left sentence a
+                 Windows path puts its colon and separators in the wrong places. -->
+            <TextBlock x:Name="PathText" FontSize="12" Margin="0,4,0,0"
+                       FlowDirection="LeftToRight" TextAlignment="Right"
+                       TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+
             <TextBlock x:Name="HistoryTitle" Style="{StaticResource BodyText}" FontSize="13" Margin="0,22,0,4" />
             <TextBlock x:Name="HistoryEmptyText" Style="{StaticResource BodyText}" FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />

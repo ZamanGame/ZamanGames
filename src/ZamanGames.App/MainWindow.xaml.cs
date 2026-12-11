@@ -647,7 +647,7 @@ public partial class MainWindow : Window
             details.SetStatus(string.Format(
                 CultureInfo.CurrentCulture,
                 _localizer["play.coreCrashed"],
-                ZamanGames.Localization.Bidi.Isolate(choice.Core.CoreId),
+                choice.Core.CoreId,
                 _localizer[crash]));
             return;
         }

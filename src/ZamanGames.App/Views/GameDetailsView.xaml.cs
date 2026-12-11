@@ -48,7 +48,8 @@ public partial class GameDetailsView : UserControl
         DetailsTitle.Text = detailsTitle;
         TitleFieldLabel.Text = titleFieldLabel;
         ConsoleLabel.Text = consoleName;
-        PathLabel.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture, pathLabelFormat, filePath);
+        PathLabel.Text = pathLabelFormat;
+        PathText.Text = filePath;
         NoCoverText.Text = noCoverText;
         PickArtworkButton.Content = pickArtworkText;
         SaveButton.Content = saveText;
