@@ -163,6 +163,10 @@ jobs:
           # which no Dreamcast core can use. Mesa's llvmpipe is put next to the executable so the
           # session gets a real GL 4.5 context in software - the same renderer RetroArch used on the
           # development machine. The frame is what gets verified, not the drawing speed.
+          #
+          # Mesa 24.3.4, not the newest: the core boots REIOS and then fails fast on the first frame
+          # with Mesa 26.3.1, while the same core runs on Mesa 23.2.1 on the development machine and
+          # under Wine. The version is pinned so a change here is a decision, not a drift.
           $work = Join-Path $env:RUNNER_TEMP "dcverify"
           New-Item -ItemType Directory -Force -Path $work | Out-Null
           $summary = Join-Path $work "verify-summary.txt"
@@ -183,7 +187,7 @@ jobs:
               -OutFile (Join-Path $work "chroma.elf")
 
             Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
-              -Uri "https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z" `
+              -Uri "https://github.com/pal1000/mesa-dist-win/releases/download/24.3.4/mesa3d-24.3.4-release-msvc.7z" `
               -OutFile (Join-Path $work "mesa.7z")
             $sevenZip = "C:\Program Files\7-Zip\7z.exe"
             if (-not (Test-Path $sevenZip)) { throw "7-Zip is missing on the runner" }
