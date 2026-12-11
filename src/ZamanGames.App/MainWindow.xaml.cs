@@ -101,6 +101,7 @@ public partial class MainWindow : Window
     private async Task ShowLibraryAsync(string? checkStatus = null)
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var favorites = await new LibraryFavoritesService(db).ListAsync().ConfigureAwait(true);
         var records = await db.Games
             .Include(g => g.ConsoleSystem)
             .Include(g => g.Artwork)
@@ -114,7 +115,8 @@ public partial class MainWindow : Window
                 g.ConsoleSystem?.NameAr ?? string.Empty,
                 g.Status == ZamanGames.Domain.Enums.GameStatus.MissingFile ? _localizer["library.missingFile"] : string.Empty,
                 g.FilePath,
-                g.Artwork.FirstOrDefault(a => a.IsPrimary && a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)?.Path))
+                g.Artwork.FirstOrDefault(a => a.IsPrimary && a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)?.Path,
+                favorites.Contains(g.Id)))
             .ToList();
 
         var consoles = rows.Select(r => r.ConsoleName).Distinct().OrderBy(n => n).ToList();
@@ -126,9 +128,11 @@ public partial class MainWindow : Window
             _localizer["library.empty"],
             new[] { _localizer["library.sortTitleAsc"], _localizer["library.sortTitleDesc"], _localizer["library.sortConsole"] },
             _localizer["library.checkFiles"],
-            _localizer["library.searchPlaceholder"]);
+            _localizer["library.searchPlaceholder"],
+            _localizer["library.favoritesOnly"]);
         view.CheckFilesRequested += async (_, _) => await RunFileCheckAsync(view).ConfigureAwait(true);
         view.GameEditRequested += async (_, card) => await ShowGameDetailsAsync(card).ConfigureAwait(true);
+        view.FavoriteToggleRequested += async (_, card) => await ToggleFavoriteAsync(card).ConfigureAwait(true);
         if (!string.IsNullOrEmpty(checkStatus))
         {
             view.SetCheckStatus(checkStatus!);
@@ -137,6 +141,13 @@ public partial class MainWindow : Window
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = _localizer["nav.library"];
+    }
+
+    private async Task ToggleFavoriteAsync(GameCard card)
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        await new LibraryFavoritesService(db).ToggleAsync(card.Id).ConfigureAwait(true);
+        await ShowLibraryAsync().ConfigureAwait(true);
     }
 
     private async Task ShowGameDetailsAsync(GameCard card)

@@ -60,6 +60,7 @@ public sealed class Localizer
         ["details.save"] = ("حفظ", "Save"),
         ["details.cancel"] = ("رجوع", "Back"),
         ["details.artworkSaved"] = ("الغلاف اتحفظ.", "Cover saved."),
+        ["library.favoritesOnly"] = ("المفضلة بس", "Favorites only"),
         ["library.searchPlaceholder"] = ("ابحث عن لعبة", "Search a game"),
         ["library.addGames"] = ("إضافة ألعاب", "Add games"),
         ["library.scanning"] = ("بيفحص المجلد", "Scanning"),

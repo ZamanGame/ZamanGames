@@ -49,56 +49,63 @@
         </Grid>
 
         <Grid Grid.Row="1" Margin="0,16,0,16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <Grid Grid.Column="0" Width="320" Height="32">
-                <TextBox x:Name="SearchBox"
-                         VerticalContentAlignment="Center"
-                         Background="{DynamicResource SurfaceBrush}"
-                         Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="{DynamicResource PrimaryBrush}" />
-                <TextBlock x:Name="SearchWatermark"
-                           IsHitTestVisible="False"
-                           VerticalAlignment="Center"
-                           Margin="10,0"
-                           FontSize="13"
-                           Foreground="{DynamicResource TextSecondaryBrush}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
-            <ComboBox x:Name="ConsoleFilterBox"
-                      Grid.Column="1"
-                      Width="200"
-                      Height="32"
-                      Margin="16,0,0,0"
-                      Background="{DynamicResource SurfaceBrush}"
-                      Foreground="{DynamicResource TextPrimaryBrush}" />
-            <ComboBox x:Name="SortBox"
-                      Grid.Column="2"
-                      Width="200"
-                      Height="32"
-                      Margin="16,0,0,0"
-                      Background="{DynamicResource SurfaceBrush}"
-                      Foreground="{DynamicResource TextPrimaryBrush}" />
+            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                <Grid Width="260" Height="32">
+                    <TextBox x:Name="SearchBox"
+                             VerticalContentAlignment="Center"
+                             Background="{DynamicResource SurfaceBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             BorderBrush="{DynamicResource PrimaryBrush}" />
+                    <TextBlock x:Name="SearchWatermark"
+                               IsHitTestVisible="False"
+                               VerticalAlignment="Center"
+                               Margin="10,0"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextSecondaryBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+
+                <ComboBox x:Name="ConsoleFilterBox"
+                          Width="170"
+                          Height="32"
+                          Margin="12,0,0,0"
+                          Background="{DynamicResource SurfaceBrush}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                <ComboBox x:Name="SortBox"
+                          Width="170"
+                          Height="32"
+                          Margin="12,0,0,0"
+                          Background="{DynamicResource SurfaceBrush}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                <CheckBox x:Name="FavoritesOnlyBox"
+                          VerticalAlignment="Center"
+                          Margin="12,0,0,0"
+                          Visibility="Collapsed"
+                          Click="OnFavoritesOnlyClicked" />
+            </StackPanel>
+
             <ProgressBar x:Name="ScanProgressBar"
-                         Grid.Column="0"
-                         Grid.ColumnSpan="3"
+                         Grid.Row="1"
                          Height="4"
-                         Visibility="Collapsed"
-                         VerticalAlignment="Bottom" />
+                         Margin="0,8,0,0"
+                         Visibility="Collapsed" />
         </Grid>
 
         <ListBox x:Name="GamesListBox"
@@ -128,9 +135,40 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Background="{DynamicResource NavBackgroundBrush}" CornerRadius="8" ClipToBounds="True">
-                                <Image Source="{Binding CoverPath}" Stretch="Uniform" Margin="4" />
-                            </Border>
+                            <Grid Grid.Row="0">
+                                <Border Background="{DynamicResource NavBackgroundBrush}" CornerRadius="8" ClipToBounds="True">
+                                    <Image Source="{Binding CoverPath}" Stretch="Uniform" Margin="4" />
+                                </Border>
+                                <Button HorizontalAlignment="Left"
+                                        VerticalAlignment="Top"
+                                        Width="30"
+                                        Height="30"
+                                        Margin="6"
+                                        Padding="0"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Click="OnFavoriteClicked"
+                                        ToolTip="{Binding FavoriteHint}">
+                                    <Path Width="16"
+                                          Height="16"
+                                          Stretch="Uniform"
+                                          Data="M 8,0 L 10.3,5.2 L 16,5.8 L 11.8,9.8 L 12.9,15.5 L 8,12.7 L 3.1,15.5 L 4.2,9.8 L 0,5.8 L 5.7,5.2 Z">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Fill" Value="Transparent" />
+                                                <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
+                                                <Setter Property="StrokeThickness" Value="1.2" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                </Button>
+                            </Grid>
                             <TextBlock Grid.Row="1" Text="{Binding Title}" Style="{StaticResource BodyText}"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,10,0,0" />

@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 16:25 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 16:35 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -8,7 +8,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Area | State | Evidence |
 |---|---|---|
 | Solution | 16 projects, only the WPF shell is Windows-bound | `dotnet build ZamanGames.slnx -c Release`: 0 warnings, 0 errors, 8-12 s on a 1 vCPU Linux agent |
-| Automated tests | 32 tests | `dotnet test`: 32 passed, 0 failed, 4 s |
+| Automated tests | 43 tests | `dotnet test`: 43 passed, 0 failed, 4 s |
 | Clean clone | Builds and tests from a fresh clone | 12 s build, all tests green |
 | Core contracts v1.0 | Adapter, registry, launch pipeline with typed failures | 6 tests, including "never report running unless the engine says so" |
 | Database | 24 tables, 28 indexes, migration applied to a real SQLite file | 3 tests; second launch writes exactly one backup |
@@ -20,6 +20,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Library import | Scanner with progress/cancel/dedupe + importer | 5 tests |
 | Console catalog | 36 systems, owner's order, honest statuses | Test asserts idempotent seeding and PS1 first |
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
+| Favorites | Star on each card, toggled in place, plus a favorites-only filter; stored in `GameFavorites` so the game row is never rewritten | 4 tests + toggled in the running app and verified to survive a restart |
 | Missing files | `Check files` sets `MissingFile` on games whose file is gone, never deletes rows; relocation re-points a record to a moved file | 4 tests + the button clicked in the running app: 3 seeded games reported missing, each card showed the red `الملف ناقص` label |
 | Linux CI | Restore, build, test on .NET 10 | Two pipelines passed (1 min 25 s, 1 min 30 s) |
 | Windows CI | Real `windows-latest` job: scan, build, 39/39 tests, publish, self-test | Run #8 green in 1 min 45 s, https://github.com/ZamanGame/ZamanGames/actions/runs/48800509617 |

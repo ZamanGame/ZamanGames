@@ -13,6 +13,9 @@ public partial class GameLibraryView : UserControl
     private readonly ObservableCollection<GameCard> _all = new();
     private readonly ObservableCollection<GameCard> _visible = new();
 
+    /// <summary>Raised when the user clicks the star on a card.</summary>
+    public event EventHandler<GameCard>? FavoriteToggleRequested;
+
     /// <summary>Raised when the user double-clicks a card and wants its details.</summary>
     public event EventHandler<GameCard>? GameEditRequested;
 
@@ -33,6 +36,7 @@ public partial class GameLibraryView : UserControl
         SearchBox.TextChanged += (_, _) => ApplyFilter();
         ConsoleFilterBox.SelectionChanged += (_, _) => ApplyFilter();
         SortBox.SelectionChanged += (_, _) => ApplyFilter();
+        FavoritesOnlyBox.Click += (_, _) => ApplyFilter();
         GamesListBox.MouseDoubleClick += (_, _) =>
         {
             if (GamesListBox.SelectedItem is GameCard card)
@@ -50,7 +54,8 @@ public partial class GameLibraryView : UserControl
         string emptyText,
         IReadOnlyList<string>? sortOptions = null,
         string? checkFilesLabel = null,
-        string? searchPlaceholder = null)
+        string? searchPlaceholder = null,
+        string? favoritesLabel = null)
     {
         _all.Clear();
         foreach (var game in games)
@@ -60,6 +65,8 @@ public partial class GameLibraryView : UserControl
 
         LibraryTitleText.Text = title;
         CheckFilesButton.Content = checkFilesLabel ?? "Check files";
+        FavoritesOnlyBox.Content = favoritesLabel ?? "Favorites";
+        FavoritesOnlyBox.Visibility = Visibility.Visible;
         SearchWatermark.Text = searchPlaceholder ?? string.Empty;
         EmptyStateText.Text = emptyText;
 
@@ -82,14 +89,27 @@ public partial class GameLibraryView : UserControl
         ApplyFilter();
     }
 
+    private void OnFavoriteClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: GameCard card })
+        {
+            FavoriteToggleRequested?.Invoke(this, card);
+        }
+    }
+
+    private void OnFavoritesOnlyClicked(object sender, RoutedEventArgs e) => ApplyFilter();
+
     private void ApplyFilter()
     {
         var query = SearchBox.Text?.Trim() ?? string.Empty;
         var console = ConsoleFilterBox.SelectedItem as string;
 
+        var favoritesOnly = FavoritesOnlyBox.IsChecked == true;
+
         var filtered = _all.Where(game =>
             (query.Length == 0 || game.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase))
-            && (string.IsNullOrEmpty(console) || string.Equals(game.ConsoleName, console, StringComparison.CurrentCulture)));
+            && (string.IsNullOrEmpty(console) || string.Equals(game.ConsoleName, console, StringComparison.CurrentCulture))
+            && (!favoritesOnly || game.IsFavorite));
 
         filtered = SortBox.SelectedIndex switch
         {
@@ -116,4 +136,10 @@ public sealed record GameCard(
     string ConsoleName,
     string MissingLabel = "",
     string FilePath = "",
-    string? CoverPath = null);
+    string? CoverPath = null,
+    bool IsFavorite = false)
+{
+    public string FavoriteMark => IsFavorite ? "\u2605" : "\u2606";
+
+    public string FavoriteHint => IsFavorite ? "إزالة من المفضلة" : "إضافة للمفضلة";
+}
