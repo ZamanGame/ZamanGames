@@ -1,4 +1,6 @@
+using System.IO;
 using System.Windows;
+using Microsoft.Extensions.Logging;
 
 namespace ZamanGames.App;
 
@@ -10,6 +12,19 @@ public partial class App : Application
     {
         Services = new AppServices();
         var result = Services.Bootstrap();
+
+        // Diagnostic mode used by CI on real Windows: compose services, create/migrate the
+        // database, write a log line, report the result and exit without opening a window.
+        if (e.Args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
+        {
+            var ok = result.Usable && File.Exists(AppPaths.DatabasePath);
+            Services.Logger.LogInformation(
+                new EventId(1003, "SELF_TEST"),
+                "self-test finished usable={Usable} outcome={Outcome} database={Database}",
+                result.Usable, result.Outcome, AppPaths.DatabasePath);
+            Shutdown(ok ? 0 : 2);
+            return;
+        }
 
         base.OnStartup(e);
 
