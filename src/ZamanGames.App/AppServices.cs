@@ -1,0 +1,89 @@
+using System.IO;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using ZamanGames.Core.Contracts;
+using ZamanGames.Core.Runtime;
+using ZamanGames.Database;
+using ZamanGames.Diagnostics;
+using ZamanGames.Emulation.Adapters.Development;
+using ZamanGames.Infrastructure;
+
+namespace ZamanGames.App;
+
+/// <summary>Application composition root. Nothing here talks to an engine directly.</summary>
+public sealed class AppServices : IDisposable
+{
+    private readonly ServiceProvider _provider;
+
+    public AppServices()
+    {
+        var dataRoot = AppPaths.DataRoot;
+        Directory.CreateDirectory(dataRoot);
+
+        var services = new ServiceCollection();
+        services.AddLogging(builder =>
+        {
+            builder.SetMinimumLevel(LogLevel.Information);
+            builder.AddZamanFile(ZamanLogging.DefaultLogDirectory(dataRoot));
+        });
+
+        services.AddDbContext<ZamanDbContext>(options =>
+            options.UseSqlite($"Data Source={AppPaths.DatabasePath}"));
+
+        services.AddSingleton<SettingsStore>();
+        services.AddSingleton<ICoreRegistry>(_ =>
+        {
+            var registry = new CoreRegistry();
+            registry.Register(new TestCoreAdapter("test-system"));
+            return registry;
+        });
+
+        _provider = services.BuildServiceProvider();
+        Logger = _provider.GetRequiredService<ILoggerFactory>().CreateLogger("ZamanGames.App");
+    }
+
+    public ILogger Logger { get; }
+
+    /// <summary>Result of the one bootstrap run performed at startup.</summary>
+    public DatabaseBootstrapResult? BootstrapResult { get; private set; }
+
+    public DatabaseBootstrapResult Bootstrap()
+    {
+        var bootstrapper = new DatabaseBootstrapper(path =>
+            new ZamanDbContext(new DbContextOptionsBuilder<ZamanDbContext>()
+                .UseSqlite($"Data Source={path}")
+                .Options));
+
+        var result = bootstrapper.Bootstrap(AppPaths.DatabasePath, AppPaths.BackupRoot);
+        BootstrapResult = result;
+        if (result.Usable)
+        {
+            Logger.LogInformation(new EventId(1001, "DATABASE_READY"), "database {Outcome} at {Path}", result.Outcome, AppPaths.DatabasePath);
+        }
+        else
+        {
+            Logger.LogError(new EventId(1002, "DATABASE_FAILED"), "database bootstrap failed: {Code} {Detail}", result.ErrorCode, result.Detail);
+        }
+
+        return result;
+    }
+
+    public T GetRequiredService<T>() where T : notnull => _provider.GetRequiredService<T>();
+
+    public void Dispose() => _provider.Dispose();
+}
+
+/// <summary>
+/// User data lives outside Program Files so the app works without elevation and an
+/// uninstall can never take the library with it.
+/// </summary>
+public static class AppPaths
+{
+    public static string DataRoot => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZamanGames");
+
+    public static string DatabasePath => Path.Combine(DataRoot, "data", "zamangames.db");
+
+    public static string BackupRoot => Path.Combine(DataRoot, "backups");
+}

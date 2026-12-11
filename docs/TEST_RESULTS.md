@@ -34,6 +34,20 @@ runs the test suite on the `mcr.microsoft.com/dotnet/sdk:10.0` image.
   core mapping, favorite and play history round-trips; a second core mapping for the same
   game is rejected by the unique index.
 
+## 2026-12-11 - Phase 1 runtime proof (Linux agent, Wine 11.23 + Xvfb)
+
+Not a Windows acceptance test. It proves the process starts, composes its services, creates
+the database and logs, and that the WPF shell renders.
+
+| Check | Result |
+|---|---|
+| `dotnet publish -r win-x64 --self-contained` | 149 MB output, `ZamanGames.App.exe`, 9 s |
+| App launched under Wine | Window rendered; Arabic RTL correct; real counts shown (0 games, 1 registered core) |
+| Database created on first run | `data/zamangames.db` created; no backup written |
+| Second run | Exactly one backup written; outcome `AlreadyCurrent` |
+| Structured log | `logs/zamangames-YYYYMMDD.log` with `event=DATABASE_READY` and the EF query for the games count |
+| Unit tests after the change | 14 tests, 14 passed |
+
 ## Not tested (and therefore not claimed)
 
 | Area | Why | Where it will be tested |

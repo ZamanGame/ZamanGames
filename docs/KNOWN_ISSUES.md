@@ -8,7 +8,12 @@
    proven against the development test adapter only.
 2. **The app cannot be run on this build agent.** WPF builds here but needs Windows to run.
    Layout and Arabic RTL were spot-checked under Wine, which is not an acceptance gate.
-3. **No UI exists yet.** Screens, themes and the design system are specified, not built.
+3. **Only the Phase 1 shell exists.** One screen, one theme resource dictionary, inert
+   navigation entries. The other 17 screens and five themes are specified, not built.
+3a. **Bidi edge cases in mixed Arabic/Latin lines.** Paths and core names inside an RTL line
+   still need Unicode isolation applied centrally; today only two lines do it. Phase 2 fixes
+   this in the localization layer, and no screen is accepted until it is verified on a
+   screenshot.
 4. **The database has no seed data.** Console systems, genres and engine definitions will be
    seeded in Phase 1-3; nothing is hardcoded in the UI.
 5. **CI has only a Linux lane.** Windows build, run and installer verification need a Windows
