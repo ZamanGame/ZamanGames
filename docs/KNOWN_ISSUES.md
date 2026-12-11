@@ -111,9 +111,13 @@
   - Mesa then chose D3D12 over the Basic Render Driver and the core died with `0xC0000409`;
     `GALLIUM_DRIVER=llvmpipe` and `MESA_LOADER_DRIVER_OVERRIDE=llvmpipe` now pin the software
     rasterizer, and the session reports `renderer=llvmpipe (LLVM 23.1.6)`.
-  - With a working software context the core still dies with `0xC0000409` during load or the first
-    frames, and its own messages cannot be read: the frontend's log callback prints the format string
-    and cannot expand C varargs.
+  - The core's own messages are readable now. A libretro core logs with printf-style arguments, and
+    managed code cannot walk a C `va_list` - the third argument arrives as a bare register value, so
+    `vsnprintf` from C# returns nothing. `native/corelog/corelog.c` is the callback itself: real C,
+    built by `cl.exe` on the runner and loaded by the frontend when present. On the runner Flycast now
+    prints its VMEM layout and `[REIOS] Booting up`, then dies with `0xC0000409`.
+  - The refused environment questions are logged while the run goes, because a fail-fast leaves
+    nothing to log them from afterwards.
   The next step is to run the same core through the app's own out-of-process host on the runner: if it
   survives there, the in-process window is what the core dies in, and if it dies there too, the core's
   Windows build does not accept this context and the frontend has to find which call it fails on.
