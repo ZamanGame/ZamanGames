@@ -223,3 +223,20 @@ The session and adapter that turn a verified core into a running one:
 6. **The success path is proven with the fake core from the test fixtures**, on Linux. The same
    code path on Windows is not yet proven, because the fixtures are built with the Linux C
    compiler; the Windows lane still only builds, tests and self-tests the app.
+
+## TD-022 - The environment answers explicitly and records what it declines (2026-12-11)
+A libretro core asks the frontend about pixel format, folders, language, core options and more
+through one environment callback. Ours is a class of its own, so every answer is testable:
+
+1. **Answered commands have real answers.** System and save directories are the app's own folders;
+   the language is Arabic or English, told to the core as the libretro language enum; can-dupe is
+   true; the core-options API version is 1; shutdown is honoured by a flag.
+2. **The pixel format is negotiated, not assumed.** A core asks for 0RGB1555, XRGB8888 or RGB565;
+   an unknown value is refused and the previous format stays, and the accepted format is readable
+   by whatever renders the frames.
+3. **Declined commands are recorded.** A command this frontend does not implement returns false
+   *and* is remembered, so "the core wanted something we do not do" is a fact that can be shown,
+   not a silent gap.
+4. **Core options keep the core's own default.** On SET_VARIABLES each option takes the first value
+   the core lists until the user sets another one, and GET_VARIABLE overwrites the pointer it is
+   given - the core's contract, which the test now follows by writing the key back.

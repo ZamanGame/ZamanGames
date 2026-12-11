@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using ZamanGames.Application.Emulation;
 
 namespace ZamanGames.Tests;
@@ -124,6 +125,8 @@ public sealed class LibretroProbeTests : IDisposable
         Assert.Equal(320, result.LastFrameWidth);
         Assert.Equal(240, result.LastFrameHeight);
         Assert.Equal(320 * 2 * 240, session.LastFrame.Length);
+        Assert.Contains(session.LastFrame, b => b != 0);
+        Assert.Equal(LibretroPixelFormat.Rgb565, session.PixelFormat);
     }
 
     [Fact]
@@ -199,6 +202,57 @@ public sealed class LibretroProbeTests : IDisposable
             "g2", gamePath, "gba", "default", _root, _root, new Dictionary<string, string>());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => adapter.LaunchAsync(request));
+    }
+
+    [Fact]
+    public void The_environment_answers_what_it_knows_and_records_what_it_declines()
+    {
+        var environment = new LibretroEnvironment("/data", "/saves", "ar");
+
+        Assert.True(environment.Handle(LibretroEnvironment.GetCanDupe, Marshal.AllocHGlobal(1)), "GET_CAN_DUPE should be answered");
+        Assert.False(environment.Handle(LibretroEnvironment.GetLogInterface, IntPtr.Zero), "GET_LOG_INTERFACE is declined on purpose");
+        Assert.Contains(LibretroEnvironment.GetLogInterface, environment.DeclinedCommands);
+
+        var language = Marshal.AllocHGlobal(4);
+        Assert.True(environment.Handle(LibretroEnvironment.GetLanguage, language));
+        Assert.Equal(11, Marshal.ReadInt32(language));
+
+        var pixelFormat = Marshal.AllocHGlobal(4);
+        Marshal.WriteInt32(pixelFormat, (int)LibretroPixelFormat.Rgb565);
+        Assert.True(environment.Handle(LibretroEnvironment.SetPixelFormat, pixelFormat));
+        Assert.Equal(LibretroPixelFormat.Rgb565, environment.PixelFormat);
+
+        Marshal.WriteInt32(pixelFormat, 99);
+        Assert.False(environment.Handle(LibretroEnvironment.SetPixelFormat, pixelFormat));
+        Assert.Equal(LibretroPixelFormat.Rgb565, environment.PixelFormat);
+    }
+
+    [Fact]
+    public void A_core_option_defaults_to_its_first_value_until_it_is_set()
+    {
+        var environment = new LibretroEnvironment("/data", "/saves", "en");
+
+        var key = Marshal.StringToCoTaskMemUTF8("mgba_colors");
+        var values = Marshal.StringToCoTaskMemUTF8("GBC|GB|SGB");
+        var entry = Marshal.AllocHGlobal(IntPtr.Size * 3);
+        Marshal.WriteIntPtr(entry, key);
+        Marshal.WriteIntPtr(entry, IntPtr.Size, values);
+        Marshal.WriteIntPtr(entry, IntPtr.Size * 2, IntPtr.Zero);
+
+        Assert.True(environment.Handle(LibretroEnvironment.SetVariables, entry), "SET_VARIABLES should be accepted");
+
+        var query = Marshal.AllocHGlobal(IntPtr.Size);
+        Marshal.WriteIntPtr(query, key);
+        Assert.True(environment.Handle(LibretroEnvironment.GetVariable, query), "GET_VARIABLE should answer the default");
+        Assert.Equal("GBC", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(query)));
+
+        environment.SetVariable("mgba_colors", "GB");
+
+        // GET_VARIABLE overwrites the pointer it was given with the answer, so the key has to be
+        // written back before asking again - the same thing a real core does on every call.
+        Marshal.WriteIntPtr(query, key);
+        Assert.True(environment.Handle(LibretroEnvironment.GetVariable, query), "GET_VARIABLE should answer the set value");
+        Assert.Equal("GB", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(query)));
     }
 
     [Fact]

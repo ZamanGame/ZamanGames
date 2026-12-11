@@ -27,6 +27,7 @@ typedef size_t (*retro_audio_sample_batch_t)(const int16_t *data, size_t frames)
 typedef void (*retro_input_poll_t)(void);
 typedef int16_t (*retro_input_state_t)(unsigned port, unsigned device, unsigned index, unsigned id);
 
+static retro_environment_t environment_cb;
 static retro_video_refresh_t video_cb;
 static retro_audio_sample_batch_t audio_batch_cb;
 static retro_input_poll_t input_poll_cb;
@@ -42,20 +43,28 @@ void retro_get_system_info(struct retro_system_info *info) {
     info->block_extract = true;
 }
 
-void retro_set_environment(retro_environment_t cb) { (void)cb; }
+void retro_set_environment(retro_environment_t cb) { environment_cb = cb; }
 void retro_set_video_refresh(retro_video_refresh_t cb) { video_cb = cb; }
 void retro_set_audio_sample(retro_audio_sample_t cb) { (void)cb; }
 void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { audio_batch_cb = cb; }
 void retro_set_input_poll(retro_input_poll_t cb) { input_poll_cb = cb; }
 void retro_set_input_state(retro_input_state_t cb) { (void)cb; }
 
-void retro_init(void) { }
+/* RETRO_ENVIRONMENT_SET_PIXEL_FORMAT = 10, RETRO_PIXEL_FORMAT_RGB565 = 2 */
+void retro_init(void) {
+    unsigned format = 2;
+    if (environment_cb && environment_cb(10, &format)) {
+        /* the frontend accepted RGB565, which is what the frame below is written in */
+    }
+}
 void retro_deinit(void) { }
 
 bool retro_load_game(const struct retro_game_info *game) { (void)game; return true; }
 void retro_unload_game(void) { }
 
 void retro_run(void) {
+    /* A non-black frame, so a test can prove the bytes really travelled. */
+    for (size_t i = 0; i < sizeof(frame); i++) frame[i] = (uint8_t)(i & 0xFF);
     if (input_poll_cb) input_poll_cb();
     if (video_cb) video_cb(frame, 320, 240, 320 * 2);
     if (audio_batch_cb) {

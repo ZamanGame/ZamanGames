@@ -20,14 +20,6 @@ public sealed record CoreRunResult(
 /// </summary>
 public sealed class LibretroSession : IDisposable
 {
-    private const uint SetPixelFormat = 10;
-    private const uint GetSystemDirectory = 9;
-    private const uint GetSaveDirectory = 31;
-    private const uint GetCanDupe = 3;
-    private const uint SetInputDescriptors = 11;
-    private const uint GetLogInterface = 27;
-    private const uint Shutdown = 7;
-
     // Every delegate must stay reachable for as long as the core can call it, otherwise the GC
     // collects the thunk and the next call from native code jumps into freed memory.
     private readonly RetroEnvironmentDelegate _environment;
@@ -37,6 +29,7 @@ public sealed class LibretroSession : IDisposable
     private readonly RetroInputPollDelegate _inputPoll;
     private readonly RetroInputStateDelegate _inputState;
 
+    private readonly LibretroEnvironment _environmentState;
     private readonly IntPtr _handle;
     private readonly RetroInitDelegate _init;
     private readonly RetroDeinitDelegate _deinit;
@@ -52,13 +45,14 @@ public sealed class LibretroSession : IDisposable
     private int _lastWidth;
     private int _lastHeight;
 
-    private LibretroSession(IntPtr handle, string directory)
+    private LibretroSession(IntPtr handle, string directory, string language)
     {
         _handle = handle;
         SystemDirectory = directory;
         SaveDirectory = directory;
 
-        _environment = OnEnvironment;
+        _environmentState = new LibretroEnvironment(directory, directory, language);
+        _environment = (command, data) => _environmentState.Handle(command, data);
         _videoRefresh = OnVideoRefresh;
         _audioSample = (_, _) => { };
         _audioSampleBatch = OnAudioSampleBatch;
@@ -83,18 +77,24 @@ public sealed class LibretroSession : IDisposable
 
     public string SaveDirectory { get; }
 
+    /// <summary>The pixel format the core settled on, which a renderer must convert from.</summary>
+    public LibretroPixelFormat PixelFormat => _environmentState.PixelFormat;
+
+    /// <summary>Environment commands the core asked for that are not implemented yet.</summary>
+    public IReadOnlyList<uint> DeclinedCommands => _environmentState.DeclinedCommands;
+
     /// <summary>Set by a core that asked the frontend to shut down.</summary>
-    public bool ShutdownRequested { get; private set; }
+    public bool ShutdownRequested => _environmentState.ShutdownRequested;
 
     /// <summary>The last frame the core handed over, as raw bytes in the core's own pixel format.</summary>
     public byte[] LastFrame { get; private set; } = Array.Empty<byte>();
 
-    public static LibretroSession Open(string corePath, string workingDirectory)
+    public static LibretroSession Open(string corePath, string workingDirectory, string language = "ar")
     {
         var handle = NativeLibrary.Load(corePath);
         try
         {
-            return new LibretroSession(handle, workingDirectory);
+            return new LibretroSession(handle, workingDirectory, language);
         }
         catch
         {
@@ -208,32 +208,6 @@ public sealed class LibretroSession : IDisposable
             }
 
             NativeLibrary.Free(_handle);
-        }
-    }
-
-    private bool OnEnvironment(uint command, IntPtr data)
-    {
-        switch (command)
-        {
-            case GetSystemDirectory:
-                WriteString(data, SystemDirectory);
-                return true;
-            case GetSaveDirectory:
-                WriteString(data, SaveDirectory);
-                return true;
-            case GetCanDupe:
-                Marshal.WriteIntPtr(data, IntPtr.Zero);
-                return true;
-            case Shutdown:
-                ShutdownRequested = true;
-                return true;
-            case SetPixelFormat:
-            case SetInputDescriptors:
-            case GetLogInterface:
-                // Not implemented yet: the core keeps its defaults and does not log through us.
-                return false;
-            default:
-                return false;
         }
     }
 
