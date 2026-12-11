@@ -271,3 +271,18 @@ input-bitmask answer.
 
 Both games were started from the library screen and stopped with the session's own stop button, so
 the row came from the product's own session and not from a script.
+
+## 2026-12-11 - Sound, written down where it can be checked
+
+The machine that runs these tests has no audio device (`/dev/snd` and `/proc/asound` do not exist),
+so nothing here can play a game. What it can do is write down exactly what the core produced.
+
+- `tools/real-core-check` now takes an optional WAV path and captures the core's audio callback
+  directly, before any device pacing.
+- mGBA + Libbet, 3600 frames: 7,902,208 frames at 131072 Hz, 60.3 seconds of audio, peak 6345 of
+  32767 and RMS 250. Not silence: real samples with the game's sounds and silence between them.
+- The clip kept for the owner is the first 12 seconds at 44.1 kHz, amplified 4x so a phone speaker
+  can play it: peak 25381, RMS 1111.
+
+This proves the emulator produces sound and the pipeline carries it. It does not prove a Windows
+machine plays it, because this one has nothing to play it on.
