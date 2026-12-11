@@ -143,6 +143,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path $work | Out-Null
           $summary = Join-Path $work "verify-summary.txt"
           "dreamcast verify-core" | Set-Content $summary
+          $exit = -1
+          $verdict = "no verify-core line"
 
           try {
             Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
@@ -177,7 +179,8 @@ jobs:
             $proc = Start-Process -FilePath $exe `
               -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
               -Wait -PassThru
-            "verify-core exit code: $($proc.ExitCode)" | Add-Content $summary
+            $exit = $proc.ExitCode
+            "verify-core exit code: $exit" | Add-Content $summary
 
             $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
             $log = Get-ChildItem (Join-Path $dataRoot "logs") -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
@@ -187,6 +190,7 @@ jobs:
             $tail | Add-Content $summary
 
             $line = Get-Content $log.FullName | Select-String "verify-core finished" | Select-Object -Last 1
+            if ($line) { $verdict = $line.ToString() }
             if (-not $line) { throw "the app wrote no verify-core line" }
             Write-Host $line
             if (-not ($line -match 'recorded=True')) { throw "the session wrote no proof row: $line" }
@@ -199,7 +203,9 @@ jobs:
 
             # The job log needs a token this project does not keep in CI, so the reason is also
             # emitted as annotations, which the checks API serves without one.
-            Get-Content $summary -Tail 25 | ForEach-Object {
+            Write-Host "::error::verify exit=$exit"
+            Write-Host ("::error::" + ($verdict -replace '%', '%25'))
+            Get-Content $summary -Tail 12 | ForEach-Object {
               $text = ($_ -replace '%', '%25') -replace '\r', '%0D' -replace '\n', '%0A'
               Write-Host "::error::$text"
             }
