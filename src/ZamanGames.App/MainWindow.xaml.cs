@@ -98,6 +98,54 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnConsolesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        await ShowConsolesAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Console screen. The status shown is the catalog's, not a wish: a system reads "supported"
+    /// only when a real core runs it, which today none does.
+    /// </summary>
+    private async Task ShowConsolesAsync()
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var service = new ZamanGames.Application.Library.ConsoleCatalogService(db);
+        var consoles = await service.ListAsync().ConfigureAwait(true);
+        var withGames = await service.CountWithGamesAsync().ConfigureAwait(true);
+
+        var accent = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        var secondary = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush");
+        var danger = (System.Windows.Media.Brush)FindResource("DangerBrush");
+
+        var view = new ZamanGames.App.Views.ConsoleListView();
+        view.Load(
+            consoles,
+            withGames,
+            _localizer["nav.consoles"],
+            _localizer["consoles.summary"],
+            _localizer["consoles.gameCount"],
+            status => status switch
+            {
+                ZamanGames.Domain.Enums.SupportStatus.Supported => _localizer["consoles.status.supported"],
+                ZamanGames.Domain.Enums.SupportStatus.InDevelopment => _localizer["consoles.status.inDevelopment"],
+                ZamanGames.Domain.Enums.SupportStatus.Experimental => _localizer["consoles.status.experimental"],
+                _ => _localizer["consoles.status.planned"],
+            },
+            status => status switch
+            {
+                ZamanGames.Domain.Enums.SupportStatus.Supported => accent,
+                ZamanGames.Domain.Enums.SupportStatus.InDevelopment => accent,
+                ZamanGames.Domain.Enums.SupportStatus.Experimental => accent,
+                _ => secondary,
+            });
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.consoles"];
+    }
+
     private CancellationTokenSource? _storageScanCancellation;
 
     /// <summary>
