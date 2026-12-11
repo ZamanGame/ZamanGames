@@ -53,3 +53,20 @@ Owner decision, matching the previous product: MIT, "Copyright (c) 2026 Sana Sof
 ## TD-010 - No bundled games, BIOS, firmware or keys (2026-12-11)
 Directive and standing owner rule. `.gitignore` blocks game images, system files and secrets.
 Third-party engine licenses and source-code obligations are tracked in `THIRD_PARTY_LICENSES.md`.
+
+## TD-011 - GitHub is a private mirror for Windows verification only (2026-12-11)
+Owner decision, replacing the earlier "public only during test runs" rule. The GitHub
+repository `ZamanGame/ZamanGames` is created private and stays private; it is never made
+public. GitLab (`zamangames1/zamangames`) remains the source of truth for code, issues and
+Linux CI; GitHub exists only to run Windows jobs, and it is updated by pushing from GitLab.
+The Windows workflow runs on pushes to `main` and on pull requests, never on every branch
+commit. GitHub Free includes 12 USD of compute per month and a Windows 2-core runner costs
+0.010 USD per minute, so roughly 1,200 Windows minutes per month are available; usage is
+reported with each status report. If a month needs more, work stops and the owner is asked
+before anything about the repository's visibility changes.
+
+## TD-012 - The app ships a `--self-test` mode (2026-12-11)
+`ZamanGames.App --self-test` composes the real services, creates or migrates the database,
+writes a structured log line and exits with 0 (usable) or 2 (failed) without opening a
+window. It exists so the Windows CI lane can verify real Windows behaviour (file paths,
+SQLite, logging, DI) instead of only compiling, and it doubles as a support diagnostic.
