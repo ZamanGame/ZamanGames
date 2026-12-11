@@ -26,6 +26,7 @@ public partial class GameSessionView : UserControl, IDisposable
     private string _rateLabel = "Rate: {0} / {1} fps";
     private string _audioLabel = "Audio: {0} played, {1} dropped";
     private string _audioUnavailableLabel = "Audio: output not available ({0})";
+    private string _audioNoDeviceLabel = "Sound: there is no audio device on this machine";
     private System.Windows.Media.Brush? _warningBrush;
     private string? _audioError;
     private SaveDataStore? _saves;
@@ -141,7 +142,8 @@ public partial class GameSessionView : UserControl, IDisposable
         string stateSaved = "State saved: {0}",
         string stateLoaded = "State loaded",
         string stateNone = "No saved state yet",
-        string stateFailed = "The state was not saved: {0}")
+        string stateFailed = "The state was not saved: {0}",
+        string audioNoDevice = "Sound: there is no audio device on this machine")
     {
         StopButton.Content = stop;
         HintText.Text = hint;
@@ -149,6 +151,7 @@ public partial class GameSessionView : UserControl, IDisposable
         _rateLabel = rate;
         _audioLabel = audio;
         _audioUnavailableLabel = audioUnavailable;
+        _audioNoDeviceLabel = audioNoDevice;
         _warningBrush = warningBrush;
         SaveStateButton.Content = saveState;
         LoadStateButton.Content = loadState;
@@ -269,10 +272,13 @@ public partial class GameSessionView : UserControl, IDisposable
         else if (_audioError is not null)
         {
             // One line, with its label, in the warning colour. Never a bare code and never twice.
-            AudioText.Text = string.Format(
-                CultureInfo.CurrentCulture,
-                _audioUnavailableLabel,
-                ZamanGames.Localization.Bidi.Isolate(_audioError));
+            // A machine with no sound card says so in words instead of showing a driver code.
+            AudioText.Text = ZamanGames.Application.Emulation.Audio.AudioFailureMessage.IsNoDevice(_audioError)
+                ? _audioNoDeviceLabel
+                : string.Format(
+                    CultureInfo.CurrentCulture,
+                    _audioUnavailableLabel,
+                    ZamanGames.Localization.Bidi.Isolate(_audioError));
             AudioText.Foreground = _warningBrush ?? (System.Windows.Media.Brush)FindResource("DangerBrush");
         }
 

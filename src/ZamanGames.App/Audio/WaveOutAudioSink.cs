@@ -37,6 +37,9 @@ public sealed class WaveOutAudioSink : IAudioSink
 
     public string? LastError => _lastError;
 
+    /// <summary>How many waveOut devices Windows reports. Zero means there is no sound card.</summary>
+    public int DeviceCount { get; private set; }
+
     public long FramesPlayed => Interlocked.Read(ref _framesPlayed);
 
     /// <summary>
@@ -139,10 +142,16 @@ public sealed class WaveOutAudioSink : IAudioSink
             ExtraSize = 0,
         };
 
+        // Counted before opening: "there is no sound card" and "the card refused" are different
+        // facts, and a screen that shows the same line for both tells the user nothing.
+        DeviceCount = waveOutGetNumDevs();
+
         var result = waveOutOpen(out var handle, WaveMapper, ref format, IntPtr.Zero, IntPtr.Zero, 0);
         if (result != 0)
         {
-            _lastError = Describe(result);
+            _lastError = DeviceCount == 0
+                ? ZamanGames.Application.Emulation.Audio.AudioFailureMessage.NoDevice
+                : Describe(result);
             return false;
         }
 
@@ -240,6 +249,9 @@ public sealed class WaveOutAudioSink : IAudioSink
         public IntPtr Next;
         public IntPtr Reserved;
     }
+
+    [DllImport("winmm.dll", EntryPoint = "waveOutGetNumDevs")]
+    private static extern int waveOutGetNumDevs();
 
     [DllImport("winmm.dll", EntryPoint = "waveOutOpen")]
     private static extern int waveOutOpen(out IntPtr handle, uint deviceId, ref WaveFormat format, IntPtr callback, IntPtr instance, uint flags);

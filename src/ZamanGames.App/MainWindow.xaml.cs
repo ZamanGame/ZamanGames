@@ -639,7 +639,8 @@ public partial class MainWindow : Window
             _localizer["play.stateSaved"],
             _localizer["play.stateLoaded"],
             _localizer["play.stateNone"],
-            _localizer["play.stateFailed"]);
+            _localizer["play.stateFailed"],
+            _localizer["play.audioNoDevice"]);
 
         // A controller mapping made for this game, then for its console, then the global one; with
         // none of them the built-in keyboard map applies and the panel says so.

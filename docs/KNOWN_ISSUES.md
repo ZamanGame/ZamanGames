@@ -76,8 +76,8 @@
   is accepted or declined. FCEUmm runs the same ROM through the same code, so NES is covered by
   FCEUmm and Mesen is not offered for it. Re-test when Mesen publishes a new build; the trace is
   `ZAMAN_TRACE_ENV=1`.
-- **Two systems are supported with evidence, the other thirty-eight are not.** NES (FCEUmm) and SNES
-  (Snes9x) each have a recorded run; every other system stays Planned or In Development until a game
+- **Three systems are supported with evidence, the other thirty-seven are not.** NES (FCEUmm), SNES
+  (Snes9x) and Genesis (Genesis Plus GX) each have a recorded run; every other system stays Planned or In Development until a game
   runs on it. A session that is killed rather than stopped writes no proof, which is correct but
   means an interrupted test proves nothing.
 

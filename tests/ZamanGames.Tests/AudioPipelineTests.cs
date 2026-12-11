@@ -280,3 +280,24 @@ public sealed class AudioPipelineTests
         public IAudioSink Create(int sampleRate) => new RefusingSink();
     }
 }
+
+/// <summary>
+/// The two ways sound can be missing are different facts, and the screen says them differently.
+/// These tests pin the contract the sink and the screen share.
+/// </summary>
+public sealed class AudioFailureMessageTests
+{
+    [Fact]
+    public void A_machine_with_no_device_is_recognised_as_such()
+    {
+        Assert.True(AudioFailureMessage.IsNoDevice(AudioFailureMessage.NoDevice));
+    }
+
+    [Fact]
+    public void A_device_that_refused_to_open_is_not_reported_as_a_missing_device()
+    {
+        Assert.False(AudioFailureMessage.IsNoDevice("waveOut 2"));
+        Assert.False(AudioFailureMessage.IsNoDevice(null));
+        Assert.False(AudioFailureMessage.IsNoDevice(""));
+    }
+}

@@ -150,6 +150,7 @@ public sealed class Localizer
         ["play.stateLoaded"] = ("اتحمّلت الحالة", "State loaded"),
         ["play.stateNone"] = ("مفيش حالة محفوظة لسه", "No saved state yet"),
         ["play.stateFailed"] = ("الحالة مش اتحفظت: {0}", "The state was not saved: {0}"),
+        ["play.audioNoDevice"] = ("الصوت: مفيش جهاز صوت على الجهاز ده", "Sound: there is no audio device on this machine"),
         ["play.audioUnavailable"] = ("الصوت: مخرج غير متاح ({0})", "Audio: output not available ({0})"),
         ["play.noCore"] = ("مفيش كور لده لسه: {0}", "No core for this yet: {0}"),
         ["play.noCore.system"] = ("مفيش كور لجهاز «{0}» في مجلد الكورات", "No core for {0} in the cores folder"),

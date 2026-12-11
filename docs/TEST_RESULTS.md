@@ -286,3 +286,11 @@ so nothing here can play a game. What it can do is write down exactly what the c
 
 This proves the emulator produces sound and the pipeline carries it. It does not prove a Windows
 machine plays it, because this one has nothing to play it on.
+
+## 2026-12-11 - Genesis, and a sound failure that says which failure it is
+
+- Genesis Plus GX, SGDK demo, started from the library: 482 frames at 59.9 fps. The proof row was
+  written and ميجا درايف moved to «مدعوم» on it. Three systems now carry evidence: NES, SNES, Genesis.
+- The Windows sink asks `waveOutGetNumDevs` before opening. This machine answers zero, so the
+  session line reads «الصوت: مفيش جهاز صوت على الجهاز ده» instead of a driver code; a device that
+  exists but refuses still shows its code. 2 tests cover the distinction (188 total).
