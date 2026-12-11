@@ -262,6 +262,14 @@ jobs:
             $declinedLine = if ($logPath) { (Get-Content $logPath | Select-String "verify-core declined" | Select-Object -Last 1) }
             if ($declinedLine) { Write-Host ("::warning::" + ($declinedLine.ToString() -replace '%', '%25')) }
             if ($hostProc) { Write-Host "::warning::core-host exit=$($hostProc.ExitCode)" }
+
+            # The core's last words before the fail-fast: the one thing that says where it died.
+            if ($logPath) {
+              $lastWords = Get-Content $logPath | Select-String "core log" | Select-Object -Last 6
+              foreach ($w in $lastWords) {
+                Write-Host ("::warning::" + ($w.ToString() -replace '%', '%25'))
+              }
+            }
             Write-Host ("::warning::" + ($verdict -replace '%', '%25'))
             Get-Content $summary -Tail 6 | ForEach-Object {
               $text = ($_ -replace '%', '%25') -replace '\r', '%0D' -replace '\n', '%0A'
