@@ -14,7 +14,9 @@ public sealed class CoreOptionDefaultsTests
     {
         var options = CoreOptionDefaults.For("flycast");
 
-        Assert.Contains(options, o => o.Key == "flycast_hle_bios" && o.Value == "enabled");
+        // The core's own option table uses the reicast_ prefix for every key; flycast_hle_bios is
+        // not one of them and is silently ignored by the core.
+        Assert.Contains(options, o => o.Key == "reicast_hle_bios" && o.Value == "enabled");
     }
 
     [Fact]

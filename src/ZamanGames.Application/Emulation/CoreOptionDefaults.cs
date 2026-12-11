@@ -13,7 +13,9 @@ public static class CoreOptionDefaults
         {
             // Flycast: high-level emulation of the Dreamcast BIOS, so no external file is needed.
             // It is marked "restart required", which is why it is set before the core initialises.
-            ["flycast"] = new[] { ("flycast_hle_bios", "enabled") },
+            // The key is reicast_hle_bios, not flycast_hle_bios: the core's own option table uses the
+            // older reicast_ prefix for every key, and an unknown key is silently ignored.
+            ["flycast"] = new[] { ("reicast_hle_bios", "enabled") },
         };
 
     /// <summary>The options to set for a core id, or an empty list when the core needs none.</summary>
