@@ -84,3 +84,39 @@ public sealed class LocalizationAndThemeTests
         return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
 }
+
+/// <summary>
+/// Counted phrases: Arabic grammar does not put a number next to a plural noun the way English does.
+/// </summary>
+public sealed class CountedPhraseTests
+{
+    [Theory]
+    [InlineData(0, "0 لعبة")]
+    [InlineData(1, "لعبة واحدة")]
+    [InlineData(2, "لعبتان")]
+    [InlineData(3, "3 ألعاب")]
+    [InlineData(10, "10 ألعاب")]
+    [InlineData(11, "11 لعبة")]
+    [InlineData(40, "40 لعبة")]
+    public void Arabic_counts_follow_the_language_s_own_grammar(int count, string expected) =>
+        Assert.Equal(expected, new ZamanGames.Localization.Localizer(ZamanGames.Localization.AppLanguage.Arabic).Count("games", count));
+
+    [Theory]
+    [InlineData(1, "جهاز واحد")]
+    [InlineData(2, "جهازان")]
+    [InlineData(4, "4 أجهزة")]
+    [InlineData(15, "15 جهاز")]
+    public void Arabic_console_counts_follow_the_same_rules(int count, string expected) =>
+        Assert.Equal(expected, new ZamanGames.Localization.Localizer(ZamanGames.Localization.AppLanguage.Arabic).Count("consoles", count));
+
+    [Theory]
+    [InlineData(1, "1 game")]
+    [InlineData(6, "6 games")]
+    public void English_counts_use_the_english_plural(int count, string expected) =>
+        Assert.Equal(expected, new ZamanGames.Localization.Localizer(ZamanGames.Localization.AppLanguage.English).Count("games", count));
+
+    [Fact]
+    public void An_unknown_counted_noun_is_refused_rather_than_silently_printed() =>
+        Assert.Throws<KeyNotFoundException>(() =>
+            new ZamanGames.Localization.Localizer(ZamanGames.Localization.AppLanguage.Arabic).Count("bananas", 1));
+}

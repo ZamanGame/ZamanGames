@@ -19,6 +19,14 @@ public sealed class Localizer
         ["nav.home"] = ("الرئيسية", "Home"),
         ["nav.library"] = ("مكتبة الألعاب", "Game Library"),
         ["nav.consoles"] = ("الأجهزة", "Consoles"),
+        ["nav.arcade"] = ("ألعاب الأركيد", "Arcade games"),
+        ["nav.retro"] = ("زمن الألعاب", "The eras"),
+        ["section.games"] = ("{0}", "{0}"),
+        ["arcade.summary"] = ("ألعاب الأركيد في المكتبة: {0}", "Arcade games in the library: {0}"),
+        ["eras.joiner"] = ("{0} على {1}", "{0} on {1}"),
+
+        ["arcade.empty"] = ("مفيش ألعاب أركيد في المكتبة لسه", "No arcade games in the library yet"),
+        ["retro.empty"] = ("المكتبة فاضية لسه، ضيف ألعاب الأول", "The library is empty; add games first"),
         ["nav.cores"] = ("مدير الكورات", "Core Manager"),
         ["nav.controllers"] = ("مركز التحكم", "Controller Center"),
         ["nav.saves"] = ("مدير الحفظ", "Save Manager"),
@@ -193,6 +201,13 @@ public sealed class Localizer
         ["action.language"] = ("اللغة", "Language"),
     };
 
+    private static readonly Dictionary<string, (string ArOne, string ArTwo, string ArFew, string ArMany, string EnOne, string EnMany)> Nouns =
+        new(StringComparer.Ordinal)
+        {
+            ["games"] = ("لعبة واحدة", "لعبتان", "ألعاب", "لعبة", "game", "games"),
+            ["consoles"] = ("جهاز واحد", "جهازان", "أجهزة", "جهاز", "console", "consoles"),
+        };
+
     public Localizer(AppLanguage language) => Language = language;
 
     public AppLanguage Language { get; }
@@ -210,6 +225,32 @@ public sealed class Localizer
 
             return Language == AppLanguage.Arabic ? pair.Ar : pair.En;
         }
+    }
+
+    /// <summary>
+    /// A counted phrase in the language's own grammar. Arabic does not take a number and a plural
+    /// noun side by side: one takes the singular, two takes the dual, three to ten takes the broken
+    /// plural and eleven and above goes back to the singular. Writing "6 لعبة" is wrong Arabic, and
+    /// a screen the user reads has to be right.
+    /// </summary>
+    public string Count(string noun, int count)
+    {
+        var words = Nouns.TryGetValue(noun, out var pair)
+            ? pair
+            : throw new KeyNotFoundException($"Unknown counted noun '{noun}'.");
+
+        if (Language != AppLanguage.Arabic)
+        {
+            return $"{count} {(count == 1 ? words.EnOne : words.EnMany)}";
+        }
+
+        return count switch
+        {
+            1 => words.ArOne,
+            2 => words.ArTwo,
+            >= 3 and <= 10 => $"{count} {words.ArFew}",
+            _ => $"{count} {words.ArMany}",
+        };
     }
 
     public string Format(string key, params object[] args) =>

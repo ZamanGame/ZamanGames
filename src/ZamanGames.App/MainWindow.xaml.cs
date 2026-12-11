@@ -269,6 +269,49 @@ public partial class MainWindow : Window
         PageTitleText.Text = _localizer["diag.title"];
     }
 
+    private async void OnArcadeClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowSectionAsync(
+            _localizer["nav.arcade"],
+            _localizer["arcade.empty"],
+            content => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["arcade.summary"],
+                _localizer.Count("games", content.GameCount)),
+            db => new LibrarySectionService(db).ArcadeAsync()).ConfigureAwait(true);
+
+    private async void OnRetroClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowSectionAsync(
+            _localizer["nav.retro"],
+            _localizer["retro.empty"],
+            content => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["eras.joiner"],
+                _localizer.Count("games", content.GameCount),
+                _localizer.Count("consoles", content.ConsoleCount)),
+            db => new LibrarySectionService(db).EraAsync()).ConfigureAwait(true);
+
+    /// <summary>
+    /// A browsing section: real rows from the library, a count of what it was built from, and an
+    /// honest empty state. No placeholder content and no invented games.
+    /// </summary>
+    private async Task ShowSectionAsync(
+        string title,
+        string emptyText,
+        Func<ZamanGames.Application.Library.SectionContent, string> summary,
+        Func<ZamanDbContext, Task<ZamanGames.Application.Library.SectionContent>> load)
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var content = await load(db).ConfigureAwait(true);
+
+        var view = new ZamanGames.App.Views.SectionView();
+        view.Load(content, summary(content), content.GameCount, _localizer, emptyText);
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = title;
+    }
+
     private async void OnConsolesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         await ShowConsolesAsync().ConfigureAwait(true);
@@ -843,6 +886,8 @@ public partial class MainWindow : Window
         NavHome.Text = _localizer["nav.home"];
         NavLibrary.Text = _localizer["nav.library"];
         NavConsoles.Text = _localizer["nav.consoles"];
+        NavArcade.Text = _localizer["nav.arcade"];
+        NavRetro.Text = _localizer["nav.retro"];
         NavCores.Text = _localizer["nav.cores"];
         NavControllers.Text = _localizer["nav.controllers"];
         NavSaves.Text = _localizer["nav.saves"];

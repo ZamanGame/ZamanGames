@@ -226,3 +226,13 @@ Windows, which only a person in front of a Windows desktop can confirm.
 - In the running app (Wine): the log line `closed 4 play sessions left open`, the details screen
   showing durations (16, 41, 44 minutes) where it had said "still open", and the game panel reading
   `التحكم: خريطة الجهاز` with a console profile in the database, `التحكم: الخريطة الافتراضية` without.
+
+## 2026-12-11 - Phase 8: the arcade and eras sections
+
+- `LibrarySectionService`: 6 tests - empty arcade, arcade only, timeline order and counts, consoles
+  with no games left out, four titles plus a remainder, empty library. The tests caught a real
+  defect: grouping by the console entity gave one group per game, because two tracked instances of
+  the same console are not the same object.
+- `Localizer.Count`: 13 tests for the four Arabic forms, the English plural and an unknown noun.
+- In the running app (Wine): «زمن الألعاب» read `6 ألعاب على 4 أجهزة` with four consoles in catalog
+  order; «ألعاب الأركيد» read `0 لعبة` with its empty state. 173 tests in total.

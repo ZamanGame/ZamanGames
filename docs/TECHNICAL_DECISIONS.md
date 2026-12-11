@@ -309,3 +309,10 @@ Running mGBA with a real Game Boy ROM through the session found two things the f
    cannot remove progress.
 5. **A cartridge without a battery reports 0 bytes, and that is the truth.** Libbet has none, so
    the app saves nothing for it rather than writing an empty file that looks like a save.
+
+## TD-028 - Counted phrases come from the language's grammar, not from a number glued to a noun (2026-12-11)
+Arabic does not put a number next to a plural noun: one takes the singular, two takes the dual,
+three to ten takes the broken plural, and eleven and above goes back to the singular. A screen that
+prints "6 لعبة" is wrong Arabic, and the owner reads every word. `Localizer.Count(noun, count)`
+holds the four forms per noun and picks one; an unknown noun throws instead of printing something
+plausible. The section screens carry numbers, never sentences, so the wording stays in one place.
