@@ -82,23 +82,59 @@ public partial class MainWindow : Window
         await RefreshAsync().ConfigureAwait(true);
     }
 
-    private async void OnLibraryClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private async Task RunFileCheckAsync(ZamanGames.App.Views.GameLibraryView view)
+    {
+        view.SetCheckBusy(true);
+        try
+        {
+            var db = App.Services.GetRequiredService<ZamanDbContext>();
+            var report = await new LibraryHealthService(db).CheckAsync().ConfigureAwait(true);
+            await ShowLibraryAsync(string.Format(
+                CultureInfo.InvariantCulture, _localizer["library.checkedFiles"], report.Checked, report.Missing)).ConfigureAwait(true);
+        }
+        finally
+        {
+            view.SetCheckBusy(false);
+        }
+    }
+
+    private async Task ShowLibraryAsync(string? checkStatus = null)
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
         var rows = await db.Games
             .Include(g => g.ConsoleSystem)
             .OrderBy(g => g.Title)
-            .Select(g => new GameCard(g.Title, g.ConsoleSystem!.NameAr))
+            .Select(g => new GameCard(
+                g.Title,
+                g.ConsoleSystem!.NameAr,
+                g.Status == ZamanGames.Domain.Enums.GameStatus.MissingFile ? _localizer["library.missingFile"] : string.Empty))
             .ToListAsync()
             .ConfigureAwait(true);
 
         var consoles = rows.Select(r => r.ConsoleName).Distinct().OrderBy(n => n).ToList();
         var view = new GameLibraryView();
-        view.Load(rows, consoles, _localizer["nav.library"], _localizer["library.empty"]);
+        view.Load(
+            rows,
+            consoles,
+            _localizer["nav.library"],
+            _localizer["library.empty"],
+            new[] { _localizer["library.sortTitleAsc"], _localizer["library.sortTitleDesc"], _localizer["library.sortConsole"] },
+            _localizer["library.checkFiles"],
+            _localizer["library.searchPlaceholder"]);
+        view.CheckFilesRequested += async (_, _) => await RunFileCheckAsync(view).ConfigureAwait(true);
+        if (!string.IsNullOrEmpty(checkStatus))
+        {
+            view.SetCheckStatus(checkStatus!);
+        }
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = _localizer["nav.library"];
+    }
+
+    private async void OnLibraryClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        await ShowLibraryAsync().ConfigureAwait(true);
     }
 
     private void OnHomeClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)

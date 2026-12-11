@@ -13,16 +13,34 @@ public partial class GameLibraryView : UserControl
     private readonly ObservableCollection<GameCard> _all = new();
     private readonly ObservableCollection<GameCard> _visible = new();
 
+    /// <summary>Raised when the user asks to re-check that every game file still exists.</summary>
+    public event EventHandler? CheckFilesRequested;
+
+    /// <summary>Shows the outcome of the last file check next to the button.</summary>
+    public void SetCheckStatus(string text) => CheckStatusText.Text = text;
+
+    public void SetCheckBusy(bool busy) => CheckFilesButton.IsEnabled = !busy;
+
+    private void OnCheckFilesClicked(object sender, RoutedEventArgs e) => CheckFilesRequested?.Invoke(this, EventArgs.Empty);
+
     public GameLibraryView()
     {
         InitializeComponent();
         GamesListBox.ItemsSource = _visible;
         SearchBox.TextChanged += (_, _) => ApplyFilter();
         ConsoleFilterBox.SelectionChanged += (_, _) => ApplyFilter();
+        SortBox.SelectionChanged += (_, _) => ApplyFilter();
     }
 
     /// <summary>Fills the grid from the library. Real rows only; no placeholder data.</summary>
-    public void Load(IEnumerable<GameCard> games, IEnumerable<string> consoles, string title, string emptyText)
+    public void Load(
+        IEnumerable<GameCard> games,
+        IEnumerable<string> consoles,
+        string title,
+        string emptyText,
+        IReadOnlyList<string>? sortOptions = null,
+        string? checkFilesLabel = null,
+        string? searchPlaceholder = null)
     {
         _all.Clear();
         foreach (var game in games)
@@ -31,6 +49,8 @@ public partial class GameLibraryView : UserControl
         }
 
         LibraryTitleText.Text = title;
+        CheckFilesButton.Content = checkFilesLabel ?? "Check files";
+        SearchWatermark.Text = searchPlaceholder ?? string.Empty;
         EmptyStateText.Text = emptyText;
 
         ConsoleFilterBox.Items.Clear();
@@ -41,6 +61,14 @@ public partial class GameLibraryView : UserControl
         }
 
         ConsoleFilterBox.SelectedIndex = 0;
+
+        SortBox.Items.Clear();
+        foreach (var option in sortOptions ?? new[] { "A-Z", "Z-A", "Console" })
+        {
+            SortBox.Items.Add(option);
+        }
+
+        SortBox.SelectedIndex = 0;
         ApplyFilter();
     }
 
@@ -53,6 +81,14 @@ public partial class GameLibraryView : UserControl
             (query.Length == 0 || game.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase))
             && (string.IsNullOrEmpty(console) || string.Equals(game.ConsoleName, console, StringComparison.CurrentCulture)));
 
+        filtered = SortBox.SelectedIndex switch
+        {
+            1 => filtered.OrderByDescending(g => g.Title, StringComparer.CurrentCultureIgnoreCase),
+            2 => filtered.OrderBy(g => g.ConsoleName, StringComparer.CurrentCulture)
+                .ThenBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase),
+            _ => filtered.OrderBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase),
+        };
+
         _visible.Clear();
         foreach (var game in filtered)
         {
@@ -64,4 +100,4 @@ public partial class GameLibraryView : UserControl
 }
 
 /// <summary>One row in the library grid.</summary>
-public sealed record GameCard(string Title, string ConsoleName);
+public sealed record GameCard(string Title, string ConsoleName, string MissingLabel = "");

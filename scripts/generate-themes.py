@@ -26,6 +26,7 @@ TEMPLATE = """<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006
     <SolidColorBrush x:Key="PrimaryBrush" Color="{primary}" />
     <SolidColorBrush x:Key="SecondaryBrush" Color="{secondary}" />
     <SolidColorBrush x:Key="AccentBrush" Color="{accent}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{danger}" />
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4FFFFFF" />
     <SolidColorBrush x:Key="NavBackgroundBrush" Color="{nav}" />
@@ -78,6 +79,7 @@ for theme in TOKENS["themes"]:
             primary=theme["primary"],
             secondary=theme["secondary"],
             accent=theme["accent"],
+            danger=theme["danger"],
         ),
         encoding="utf-8",
     )

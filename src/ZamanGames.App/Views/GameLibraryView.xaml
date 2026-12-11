@@ -16,6 +16,22 @@
             <TextBlock x:Name="LibraryTitleText"
                        Style="{StaticResource TitleText}"
                        FontSize="28" />
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="CheckFilesButton"
+                        MinWidth="150"
+                        Height="32"
+                        Padding="12,0"
+                        FontSize="13"
+                        VerticalContentAlignment="Center"
+                        Click="OnCheckFilesClicked"
+                        Background="{DynamicResource SurfaceBrush}"
+                        Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock x:Name="CheckStatusText"
+                           Style="{StaticResource BodyText}"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           Margin="12,0,0,0" />
+            </StackPanel>
         </DockPanel>
 
         <Grid Grid.Row="1" Margin="0,16,0,16">
@@ -25,15 +41,30 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <TextBox x:Name="SearchBox"
-                     Grid.Column="0"
-                     Width="320"
-                     Height="32"
-                     VerticalContentAlignment="Center"
-                     FlowDirection="LeftToRight"
-                     Background="{DynamicResource SurfaceBrush}"
-                     Foreground="{DynamicResource TextPrimaryBrush}"
-                     BorderBrush="{DynamicResource PrimaryBrush}" />
+            <Grid Grid.Column="0" Width="320" Height="32">
+                <TextBox x:Name="SearchBox"
+                         VerticalContentAlignment="Center"
+                         Background="{DynamicResource SurfaceBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         BorderBrush="{DynamicResource PrimaryBrush}" />
+                <TextBlock x:Name="SearchWatermark"
+                           IsHitTestVisible="False"
+                           VerticalAlignment="Center"
+                           Margin="10,0"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
             <ComboBox x:Name="ConsoleFilterBox"
                       Grid.Column="1"
                       Width="200"
@@ -78,7 +109,8 @@
                             Margin="8">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="120" />
+                                <RowDefinition Height="112" />
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -88,6 +120,8 @@
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,10,0,0" />
                             <TextBlock Grid.Row="2" Text="{Binding ConsoleName}" Style="{StaticResource BodyText}"
                                        FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,4,0,0" />
+                            <TextBlock Grid.Row="3" Text="{Binding MissingLabel}" FontSize="11"
+                                       Foreground="{DynamicResource DangerBrush}" Margin="0,2,0,0" />
                         </Grid>
                     </Border>
                 </DataTemplate>
