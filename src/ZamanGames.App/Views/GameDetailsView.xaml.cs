@@ -35,7 +35,10 @@ public partial class GameDetailsView : UserControl
         string noCoverText,
         string pickArtworkText,
         string saveText,
-        string cancelText)
+        string cancelText,
+        string historyTitle = "",
+        string historyEmptyText = "",
+        IReadOnlyList<string>? historyLines = null)
     {
         GameId = gameId;
         TitleBox.Text = title;
@@ -48,6 +51,12 @@ public partial class GameDetailsView : UserControl
         SaveButton.Content = saveText;
         CancelButton.Content = cancelText;
         EditStatusText.Text = string.Empty;
+        HistoryTitle.Text = historyTitle;
+        HistoryEmptyText.Text = historyEmptyText;
+        var lines = historyLines ?? Array.Empty<string>();
+        HistoryList.ItemsSource = lines;
+        HistoryList.Visibility = lines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        HistoryEmptyText.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowCover(coverPath);
     }
 

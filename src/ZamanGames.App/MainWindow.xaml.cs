@@ -152,6 +152,18 @@ public partial class MainWindow : Window
 
     private async Task ShowGameDetailsAsync(GameCard card)
     {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var plays = await new PlayHistoryService(db).ForGameAsync(card.Id).ConfigureAwait(true);
+        var historyLines = plays
+            .Select(p => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["details.historyLine"],
+                p.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
+                p.DurationSeconds is int seconds
+                    ? string.Format(CultureInfo.CurrentCulture, _localizer["details.historyMinutes"], seconds / 60)
+                    : _localizer["details.historyOpen"]))
+            .ToList();
+
         var view = new ZamanGames.App.Views.GameDetailsView();
         view.Load(
             card.Id,
@@ -165,7 +177,10 @@ public partial class MainWindow : Window
             _localizer["details.noCover"],
             _localizer["details.pickArtwork"],
             _localizer["details.save"],
-            _localizer["details.cancel"]);
+            _localizer["details.cancel"],
+            _localizer["details.history"],
+            _localizer["details.historyEmpty"],
+            historyLines);
 
         view.SaveRequested += async (_, _) => await SaveGameDetailsAsync(view, card).ConfigureAwait(true);
         view.CancelRequested += async (_, _) => await ShowLibraryAsync().ConfigureAwait(true);
