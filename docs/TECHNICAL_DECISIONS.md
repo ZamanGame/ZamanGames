@@ -113,3 +113,17 @@ What this fixes for the project:
 
 The owner's words are the authority for this decision. Earlier documents that described a
 `ProcessAdapter` per engine are superseded from this date.
+
+## TD-016 - The GitHub mirror is public for good (2026-12-11, owner decision)
+Owner decision on 2026-12-11 15:59 EET: "خلي عام علي طول" (keep it public permanently). This
+supersedes the temporary public-during-a-run plan in TD-011.
+
+- `github.com/ZamanGame/ZamanGames` is public permanently and is never returned to private.
+- Public repositories do not consume the free Actions allowance, so the Windows lane is free
+  and no longer competes with the previous project's usage.
+- The workflow runs on pushes to `main` and on pull requests. Manual dispatch stays available.
+- GitLab (`zamangames1/zamangames`) remains the private source of truth.
+- Every push passes `scripts/security-scan.sh` in both CI systems, and a finding fails the
+  build. There are no exceptions: anything that must stay secret cannot go in the repository.
+- The commit identity `Zaman Games <zamangames.eg@gmail.com>` is the project address published
+  on the website, so it stays.

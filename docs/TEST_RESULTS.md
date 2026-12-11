@@ -83,3 +83,29 @@ this file, nothing in this project is claimed to be verified on Windows.
 | Controller input, vibration | needs Windows device APIs | Phase 7, on Windows |
 | Installer behaviour (UAC, shortcuts, upgrade, uninstall) | needs Windows | Phase 11, on Windows |
 | Arabic/RTL rendering on real Windows | Wine spot checks are not an acceptance gate | Windows runner lane + owner test |
+
+## 2026-12-11 - First real Windows runs (GitHub Actions, windows-latest, public mirror)
+
+The mirror `github.com/ZamanGame/ZamanGames` became public at 16:07 EET on the owner's
+instruction, which unblocked the Windows lane (public-repository minutes are free). Every run
+below is a real `windows-latest` job, not Wine.
+
+| Run | Commit | Duration | Result | What it proved |
+|---|---|---|---|---|
+| #4 | `97e686f` | 1 min 42 s | Failed | Security scan passed, build passed, **12 of 32 tests failed on Windows** in `Dispose`: a pooled SQLite connection kept the temp `.db` locked, so deleting the temp folder threw `IOException`. A Linux-only blind spot. |
+| #5 | `f195a3d` | 2 min 0 s | Failed | Same failure (the run was already queued before the fix). |
+| #6 | `2ad8062` | 1 min 51 s | Failed | Same failure. |
+| #7 | `6eaaf1c` | 2 min 11 s | Failed | **Tests green on Windows (9 s)**: the `TempFiles` fix (clear the SQLite pool, retry the delete) worked. The failure moved to the self-test step: the published app is a GUI subsystem binary, so `& exe --self-test` returned immediately and `$LASTEXITCODE` was empty even though the app logged `self-test finished usable=True outcome=Created`. |
+| #8 | `8cafe5b` | 1 min 45 s | **Success** | First fully green Windows run: security scan (3 s), restore (45 s), build (20 s), **39/39 tests**, publish `win-x64`, and the self-test creating the real database at `C:\Users\runneradmin\AppData\Local\ZamanGames\data\zamangames.db`. Artifacts: `test-results` (7.07 KB) and `win-x64-publish` (65.4 MB). Only annotation: the Node 20 deprecation warning from `actions/checkout@v4`, `setup-dotnet@v4`, `upload-artifact@v4`. |
+
+Run #8: https://github.com/ZamanGame/ZamanGames/actions/runs/48800509617
+
+### What the green Windows run proves, and what it does not
+
+Proves: the solution restores, builds and publishes on real Windows with the .NET 10 SDK; all
+39 automated tests pass on Windows (file system, SQLite, logging, DI, EF Core migrations); the
+published executable composes its services, creates and migrates the database and writes a log.
+
+Does not prove: window rendering, Arabic shaping and fonts, DPI scaling, GPU behaviour,
+controller input, installer behaviour, or that a game launches. Those still need a person in
+front of a Windows machine, and the app still has no real emulator core.

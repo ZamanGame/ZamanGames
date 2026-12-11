@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 16:00 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 16:25 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -22,22 +22,24 @@ used only to run Windows jobs (nothing has run there yet).
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
 | Missing files | `Check files` sets `MissingFile` on games whose file is gone, never deletes rows; relocation re-points a record to a moved file | 4 tests + the button clicked in the running app: 3 seeded games reported missing, each card showed the red `الملف ناقص` label |
 | Linux CI | Restore, build, test on .NET 10 | Two pipelines passed (1 min 25 s, 1 min 30 s) |
-| Windows CI | Workflow exists, manual dispatch only | **Never executed.** Blocked by GitHub billing, see below |
+| Windows CI | Real `windows-latest` job: scan, build, 39/39 tests, publish, self-test | Run #8 green in 1 min 45 s, https://github.com/ZamanGame/ZamanGames/actions/runs/48800509617 |
 
-## Verified only on Linux (Wine), never on Windows
+## Where each claim was verified
 
-Everything visual in this file was checked on a Linux machine running the app under Wine and
-capturing screenshots. That proves the process starts, reads its data and renders Arabic and
-English correctly. It does **not** prove Windows font rendering, DPI, GPU behaviour, controller
-input or installer behaviour. Nothing in this project is claimed as Windows-verified.
+**On real Windows** (GitHub `windows-latest`, run #8): restore, build, publish, all 39 tests,
+the database creation and the self-test.
+
+**Only on Linux under Wine** (screenshots): everything visual - the shell, themes, RTL/LTR,
+the first-run wizard, the library grid, the header layout, the details panel. Wine proves the
+process starts, reads its data and renders Arabic and English; it does **not** prove Windows
+font rendering, DPI, GPU behaviour, controller input or installer behaviour. No visual claim in
+this file is Windows-verified, and the app still has no real emulator core.
 
 ## Blocked
 
-- **Windows verification lane.** The private GitHub mirror and its workflow exist, but private
-  repository jobs cannot start: the account's included Actions usage for December 2026 was
-  already consumed by the previous project's workflows. Plan agreed with the owner: make the
-  mirror public only while an approved run is active, run one manual dispatch, return it to
-  private in the same minute, and record the run in `TEST_RESULTS.md`.
+- **Windows verification lane.** Unblocked: the mirror is public permanently (owner decision
+  2026-12-11 15:59) and the workflow runs on push to `main` and on pull requests. First green
+  run: #8, 1 min 45 s, 39/39 tests.
 
 ## Open risks
 
@@ -47,6 +49,6 @@ input or installer behaviour. Nothing in this project is claimed as Windows-veri
 
 ## Next actionable tasks
 
-1. Finish Phase 3: metadata and artwork editing, then the game details panel.
+1. Finish Phase 3: the details panel is in; next are the remaining library actions and the console screen.
 2. Phase 4: configurable storage locations with multiple roots and external drives.
 3. Phase 5: real Zaman Core discovery, dependency checks and diagnostics before any engine work.
