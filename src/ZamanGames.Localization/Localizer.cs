@@ -182,6 +182,9 @@ public sealed class Localizer
         ["preflight.startFailed"] = (
             "البرنامج ما قدرش يشغّل الكور",
             "the app could not start the core"),
+        ["play.coreNeedsGraphics"] = (
+            "كور {0} محتاج سياق رسومات OpenGL، والنسخة دي لسه مش بتوفره، فمش بيشغّل اللعبة. لسه مش مدعوم",
+            "the {0} core needs an OpenGL context and this build does not provide one yet, so it cannot run the game"),
         ["play.biosMissing"] = (
             "{0} محتاج ملفات BIOS عشان يشتغل. حطّها في المجلد: {1} — الملفات الناقصة: {2}",
             "{0} needs BIOS files to run. Put them in: {1} - missing: {2}"),

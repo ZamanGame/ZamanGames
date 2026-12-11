@@ -644,11 +644,12 @@ public partial class MainWindow : Window
         var crash = await Task.Run(() => CorePreflight.Check(choice.Core.Path, game.FilePath)).ConfigureAwait(true);
         if (crash is not null)
         {
-            details.SetStatus(string.Format(
-                CultureInfo.CurrentCulture,
-                _localizer["play.coreCrashed"],
-                choice.Core.CoreId,
-                _localizer[crash]));
+            // A core that needs a graphics context has not crashed: it said it cannot run here. The
+            // screen says that instead of putting "crashed" around it.
+            var template = crash == "preflight.needsGraphics" ? "play.coreNeedsGraphics" : "play.coreCrashed";
+            details.SetStatus(crash == "preflight.needsGraphics"
+                ? string.Format(CultureInfo.CurrentCulture, _localizer[template], choice.Core.CoreId)
+                : string.Format(CultureInfo.CurrentCulture, _localizer[template], choice.Core.CoreId, _localizer[crash]));
             return;
         }
 
