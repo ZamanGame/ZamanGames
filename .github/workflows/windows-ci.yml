@@ -189,6 +189,10 @@ jobs:
             "---- log tail ----" | Add-Content $summary
             $tail | Add-Content $summary
 
+            $graphics = Get-Content $log.FullName | Select-String "verify-core graphics" | Select-Object -Last 1
+            if ($graphics) { $verdict = $graphics.ToString() }
+            $refused = Get-Content $log.FullName | Select-String "verify-core could not load" | Select-Object -Last 1
+            if ($refused) { $verdict = $refused.ToString() }
             $line = Get-Content $log.FullName | Select-String "verify-core finished" | Select-Object -Last 1
             if ($line) { $verdict = $line.ToString() }
             if (-not $line) { throw "the app wrote no verify-core line" }

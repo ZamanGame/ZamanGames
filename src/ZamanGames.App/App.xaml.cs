@@ -105,6 +105,14 @@ public partial class App : System.Windows.Application
         using var session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, audio);
 
         CoreOptionDefaults.Apply(session, CoreOptionDefaults.CoreIdFromPath(corePath));
+
+        // Which graphics context the core was given, in one line: a machine with no usable OpenGL
+        // says so here instead of leaving a core's refusal unexplained.
+        Services.Logger.LogInformation(
+            new EventId(1011, "VERIFY_CORE_GRAPHICS"),
+            "verify-core graphics={Graphics}",
+            session.Graphics?.Diagnostics() ?? "none");
+
         var started = session.Start(gamePath);
         if (!started.Loaded)
         {
