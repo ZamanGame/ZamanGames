@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ZamanGames.Application.Emulation;
@@ -51,6 +52,23 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // Verification mode used by CI on real Windows: run a real game on a real core through the
+        // same session the window uses, then write the proof row from that run. It is the same gate
+        // the window applies when a session stops, so a console can only reach Supported from a run
+        // that actually happened.
+        var verifyIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--verify-core", StringComparison.OrdinalIgnoreCase));
+        if (verifyIndex >= 0 && e.Args.Length > verifyIndex + 5)
+        {
+            var verify = RunVerifyCore(
+                e.Args[verifyIndex + 1],
+                e.Args[verifyIndex + 2],
+                int.TryParse(e.Args[verifyIndex + 3], out var frameCount) ? frameCount : 0,
+                e.Args[verifyIndex + 4],
+                e.Args[verifyIndex + 5]);
+            Shutdown(verify);
+            return;
+        }
+
         base.OnStartup(e);
 
         if (!result.Usable)
@@ -66,6 +84,106 @@ public partial class App : System.Windows.Application
 
         ShowFirstRunIfNeeded();
         new MainWindow().Show();
+    }
+
+    /// <summary>
+    /// Runs a game on a real core and writes the proof row for the console it belongs to. A run that
+    /// delivers too few frames, or no picture at all, records nothing and exits non-zero: the gate is
+    /// the row, and the row is only written from a run that happened.
+    /// </summary>
+    private static int RunVerifyCore(string corePath, string gamePath, int frames, string consoleSlug, string gameTitle)
+    {
+        if (frames <= 0)
+        {
+            Services.Logger.LogError(new EventId(1007, "VERIFY_CORE_BAD_ARGS"), "verify-core needs a frame count above zero");
+            return 4;
+        }
+
+        var input = new KeyboardInputSource();
+        input.Press("START");
+        using var audio = new AudioOutput();
+        using var session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, audio);
+
+        CoreOptionDefaults.Apply(session, CoreOptionDefaults.CoreIdFromPath(corePath));
+        var started = session.Start(gamePath);
+        if (!started.Loaded)
+        {
+            Services.Logger.LogError(
+                new EventId(1008, "VERIFY_CORE_FAILED"),
+                "verify-core could not load the game: {Error}",
+                started.Error);
+            return 3;
+        }
+
+        var rate = (int)Math.Max(1, Math.Round(session.AvInfo.SampleRate));
+        var audioOpen = audio.Start(new ZamanGames.App.Audio.WaveOutAudioSink(), rate);
+        var fps = session.AvInfo.Fps > 1 ? session.AvInfo.Fps : 60;
+
+        using var runner = new LibretroRunner(() => session.Run(1), fps);
+        runner.Start();
+        var deadline = DateTime.UtcNow.AddSeconds(45);
+        while (runner.Stats.Frames < frames && runner.Stats.Error is null && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(100);
+        }
+
+        runner.Stop();
+        var stats = runner.Stats;
+        audio.Stop();
+
+        var picture = session.LastFrame;
+        var lit = picture is null ? 0 : picture.Count(b => b != 0);
+        var consoleId = 0;
+        using (var db = new ZamanGames.Database.ZamanDbContext(
+                   new DbContextOptionsBuilder<ZamanGames.Database.ZamanDbContext>()
+                       .UseSqlite($"Data Source={AppPaths.DatabasePath}")
+                       .Options))
+        {
+            var console = db.ConsoleSystems.FirstOrDefault(c => c.Slug == consoleSlug);
+            if (console is null)
+            {
+                Services.Logger.LogError(
+                    new EventId(1009, "VERIFY_CORE_NO_CONSOLE"),
+                    "verify-core found no console with slug {Slug}",
+                    consoleSlug);
+                return 5;
+            }
+
+            consoleId = console.Id;
+            var verification = new ZamanGames.Application.Library.SystemVerificationService(db);
+            var outcome = verification.RecordRunAsync(
+                    console.Id,
+                    CoreOptionDefaults.CoreIdFromPath(corePath),
+                    (int)stats.Frames,
+                    stats.ActualFps,
+                    null,
+                    gameTitle)
+                .GetAwaiter()
+                .GetResult();
+
+            Services.Logger.LogInformation(
+                new EventId(1010, "VERIFY_CORE"),
+                "verify-core finished frames={Frames} rate={Rate} target={Target} audioOpen={AudioOpen} litBytes={Lit} pictureBytes={PictureBytes} console={Console} recorded={Recorded} refused={Refused} becameSupported={BecameSupported} error={Error}",
+                stats.Frames,
+                Math.Round(stats.ActualFps, 1),
+                Math.Round(fps, 2),
+                audioOpen,
+                lit,
+                picture?.Length ?? 0,
+                outcome.ConsoleSlug,
+                outcome.Recorded,
+                outcome.RefusedReason ?? "-",
+                outcome.ConsoleBecameSupported,
+                stats.Error ?? "-");
+
+            if (!outcome.Recorded || lit == 0)
+            {
+                return 6;
+            }
+        }
+
+        _ = consoleId;
+        return 0;
     }
 
     /// <summary>

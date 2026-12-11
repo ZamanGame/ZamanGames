@@ -128,6 +128,62 @@ jobs:
           Write-Host $line
           if ($proc.ExitCode -ne 0) { throw "play-test failed with exit code $($proc.ExitCode)" }
 
+      - name: "Dreamcast on native Windows: a real session writes its own proof row"
+        shell: pwsh
+        run: |
+          # The gate for a hardware-rendered console, on Microsoft's own runtime: a real Flycast
+          # core, a real Dreamcast program, our session and our proof row. Nothing here is stored in
+          # the repository; every download is public.
+          #
+          # A GitHub Windows runner has no graphics driver, and Windows' built-in OpenGL is 1.1,
+          # which no Dreamcast core can use. Mesa's llvmpipe is put next to the executable so the
+          # session gets a real GL 4.5 context in software - the same renderer RetroArch used on the
+          # development machine. The frame is what gets verified, not the drawing speed.
+          $work = Join-Path $env:RUNNER_TEMP "dcverify"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://buildbot.libretro.com/nightly/windows/x86_64/latest/flycast_libretro.dll.zip" `
+            -OutFile (Join-Path $work "flycast.zip")
+          Expand-Archive (Join-Path $work "flycast.zip") -DestinationPath $work -Force
+
+          # Chroma Circuit: a 65 KB SH-4 assembly demo, MIT licensed, published by its author.
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://github.com/richstokes/dreamcast-homebrew/releases/download/continuous/chroma-circuit.elf" `
+            -OutFile (Join-Path $work "chroma.elf")
+
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z" `
+            -OutFile (Join-Path $work "mesa.7z")
+          $sevenZip = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $sevenZip)) { throw "7-Zip is missing on the runner" }
+          & $sevenZip x (Join-Path $work "mesa.7z") "-o$work\mesa" -y | Out-Null
+          $mesaX64 = Join-Path $work "mesa\x64"
+          if (-not (Test-Path (Join-Path $mesaX64 "opengl32.dll"))) { throw "Mesa did not unpack opengl32.dll" }
+
+          # Next to the executable, so the session loads Mesa instead of the 1.1 software GL.
+          $publish = "publish/win-x64"
+          Copy-Item (Join-Path $mesaX64 "*.dll") $publish -Force
+          Write-Host "Mesa files copied into $publish"
+
+          $exe = Join-Path $publish "ZamanGames.App.exe"
+          $core = Join-Path $work "flycast_libretro.dll"
+          $rom = Join-Path $work "chroma.elf"
+          $proc = Start-Process -FilePath $exe `
+            -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
+            -Wait -PassThru
+          Write-Host "verify-core exit code: $($proc.ExitCode)"
+
+          $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
+          $log = Get-ChildItem (Join-Path $dataRoot "logs") -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
+          if (-not $log) { throw "no log file was written" }
+          $line = Get-Content $log.FullName | Select-String "verify-core finished" | Select-Object -Last 1
+          if (-not $line) { throw "the app wrote no verify-core line" }
+          Write-Host $line
+          if (-not ($line -match 'recorded=True')) { throw "the session wrote no proof row: $line" }
+          if (-not ($line -match 'litBytes=[1-9]')) { throw "the frame was blank: $line" }
+          if ($proc.ExitCode -ne 0) { throw "verify-core failed with exit code $($proc.ExitCode)" }
+
       - name: Upload the real core's last frame
         if: always()
         uses: actions/upload-artifact@v4

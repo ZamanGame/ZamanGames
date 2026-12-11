@@ -325,3 +325,15 @@ machine plays it, because this one has nothing to play it on.
 
 Not proven here: Windows itself. Wine is a layout and behaviour spot check; the Windows CI run and a
 real Windows session remain the acceptance gate.
+
+### Dreamcast proof row from a real session, and the same run in CI
+
+- `--verify-core <core> <rom> <frames> <console-slug> <title>` runs a real game on a real core through
+  the session the window uses, then writes the `CoreVerifications` row from that run and exits
+  non-zero if the run was too short, the frame was blank or the row was refused.
+- Local check on the Windows build (Wine): Flycast + `chroma-circuit.elf` (65 KB, MIT, SH-4 assembly
+  demo), 300 frames requested, 302 delivered at 59.8 of 59.83 fps, 1,205,356 of 1,228,800 frame bytes
+  non-zero, `recorded=True`, row `(console 24 dreamcast, Chroma Circuit, flycast, 302, 59.8)`.
+- Windows CI now runs the same command on `windows-latest` with Mesa's llvmpipe next to the
+  executable, because a runner has no graphics driver and Windows' built-in OpenGL is 1.1. The step
+  fails unless the log line says `recorded=True` and the frame had non-zero bytes.
