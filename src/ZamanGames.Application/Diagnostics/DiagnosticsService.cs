@@ -91,7 +91,8 @@ public sealed class DiagnosticsService
             }
             else
             {
-                // A dash, not brackets: mirrored brackets in an RTL sentence read as broken text.
+                // One line per file: a file name and a reason, never a ratio glued to a Latin
+                // string, because a ratio like 0/1 reverses inside an Arabic sentence.
                 failed.Add($"{core.FileName} - {result.Status}");
             }
         }
@@ -99,11 +100,14 @@ public sealed class DiagnosticsService
         if (discovery.Cores.Count > 0)
         {
             checks.Add(new DiagnosticCheck(
-                failed.Count == 0 ? "diag.coresVerified" : "diag.coresUnverified",
+                "diag.coresVerified",
                 failed.Count == 0 ? CheckSeverity.Ok : CheckSeverity.Warning,
-                failed.Count == 0
-                    ? verified.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    : $"{verified}/{discovery.Cores.Count}: {string.Join(", ", failed)}"));
+                verified.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+            foreach (var failure in failed)
+            {
+                checks.Add(new DiagnosticCheck("diag.coreUnverified", CheckSeverity.Warning, failure));
+            }
         }
 
         if (discovery.UnknownFiles.Count > 0)
