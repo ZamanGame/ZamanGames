@@ -162,8 +162,8 @@ public sealed class Localizer
         ["play.audioNoDevice"] = ("الصوت: مفيش جهاز صوت على الجهاز ده", "Sound: there is no audio device on this machine"),
         ["play.audioUnavailable"] = ("الصوت: مخرج غير متاح ({0})", "Audio: output not available ({0})"),
         ["play.coreCrashed"] = (
-            "الكور وقع قبل ما اللعبة تبدأ ({1})، والبرنامج فضل شغال. جرّب كور تاني أو راجع مدير الكورات. الكور اللي وقع: {0}",
-            "The core crashed before the game started ({1}). The app is still running - try another core. The core that crashed: {0}"),
+            "كور {0} وقع قبل ما اللعبة تبدأ ({1})، والبرنامج فضل شغال. جرّب كور تاني أو راجع مدير الكورات",
+            "The {0} core crashed before the game started ({1}). The app is still running - try another core."),
         ["preflight.ended"] = (
             "الكور قفل نفسه قبل ما اللعبة تتحمّل",
             "the core ended before it loaded the game"),
@@ -176,6 +176,9 @@ public sealed class Localizer
         ["preflight.died"] = (
             "الكور قفل فجأة وهو بيحمّل اللعبة",
             "the core stopped suddenly while loading the game"),
+        ["preflight.needsGraphics"] = (
+            "الكور ده محتاج سياق رسومات OpenGL والنسخة دي مش بتوفره لسه",
+            "this core needs an OpenGL context, and this build does not provide one yet"),
         ["preflight.startFailed"] = (
             "البرنامج ما قدرش يشغّل الكور",
             "the app could not start the core"),
