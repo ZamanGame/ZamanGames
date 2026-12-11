@@ -81,13 +81,18 @@
   runs on it. A session that is killed rather than stopped writes no proof, which is correct but
   means an interrupted test proves nothing.
 
-- **Flycast dies in its own code on this machine, so Dreamcast is still Planned.** With the free
-  homebrew CD image (Polyko's Super Jelly Bean Quest, released by Senile Team) the core aborts with
-  "stack smashing detected" on Linux and takes the whole app down under Wine, after asking the
-  frontend for core-option display (55) and a variable (15). The HLE BIOS option is set and tested,
-  so the firmware requirement is gone; the crash is a separate problem and the next step is to trace
-  which call corrupts its stack. No game ran, so no proof row was written and the console stays
-  Planned.
+- **Flycast runs, but its picture is only correct on Linux so far.** The stack smash was a frontend
+  bug, not a core bug: the host refused environment question 57 (disk control interface version)
+  without writing an answer, so the core read its own stack. With every accepted question answered
+  the core boots Polyko's Super Jelly Bean Quest through its HLE BIOS: on Linux the host reads back
+  the real 640x480 boot screen (90 frames, 153887 audio frames), and under Wine it runs 916+ frames
+  at 59.8 fps without crashing. On Windows the readback is still noise: the hidden WGL window was
+  grown from 1x1 to 1920x1080 and the readback switched from the back to the front buffer, which
+  turned dense static into a mostly black frame with scattered dots, so the drawable the core draws
+  into and the rectangle read back still do not line up. Next step is a frontend-owned framebuffer
+  object sized to the frame the core reports, handed to the core through question 36
+  (get_current_framebuffer), instead of reading the window's default framebuffer. No proof row has
+  been written from a Windows session, so the console stays Planned.
 - **A crashing core takes the whole app with it.** A native fault inside a core kills the process,
   which is what happened with Flycast here. Running cores out of process is the fix and is not
   built yet; until then a bad core means the user's session disappears.

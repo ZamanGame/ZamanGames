@@ -8,7 +8,9 @@ namespace ZamanGames.Application.Emulation.Hosting;
 /// it GL 4.5 on this machine and it ran.
 ///
 /// The context is offscreen - a pbuffer on Linux, a hidden window on Windows - because nothing here
-/// is shown: the frame is read back into the same buffer the software cores fill.
+/// is shown: the frame is read back into the same buffer the software cores fill. The window is full
+/// size and never shown: a one-pixel window clips everything a core draws into the default
+/// framebuffer, which reads back as coloured noise.
 /// </summary>
 public sealed class GlContext : IDisposable
 {
@@ -165,8 +167,8 @@ public sealed class GlContext : IDisposable
             WsPopup,
             0,
             0,
-            1,
-            1,
+            1920,
+            1080,
             IntPtr.Zero,
             IntPtr.Zero,
             IntPtr.Zero,
