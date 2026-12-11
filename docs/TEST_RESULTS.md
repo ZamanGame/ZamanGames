@@ -14,6 +14,16 @@ Environment: Ubuntu 22.04.5, .NET SDK 10.0.405, .NET runtime 10.0.16.
 | Clean clone build | `git clone` then build in a new directory | Passed, 0 warnings, 0 errors, 10 s |
 | Clean clone tests | same clone, `dotnet test` | 9 tests, 9 passed |
 
+### GitLab CI (real shared runners, verified in the browser)
+
+| Pipeline | Commit | Jobs | Duration | Result |
+|---|---|---|---|---|
+| #3185826287 | `cad739a` | build, test | 1 min 25 s | **Passed** (both jobs) |
+| #3185902007 | `697aab0` | build, test | 1 min 30 s | **Passed** (both jobs) |
+
+Each pipeline restores packages, builds the whole solution (including the WPF shell) and
+runs the test suite on the `mcr.microsoft.com/dotnet/sdk:10.0` image.
+
 ### What the tests cover
 
 - Core contract version is pinned and matches the runtime API version.
