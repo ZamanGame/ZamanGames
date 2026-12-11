@@ -81,17 +81,19 @@
   runs on it. A session that is killed rather than stopped writes no proof, which is correct but
   means an interrupted test proves nothing.
 
-- **Flycast draws a real picture in the host, but not yet inside the app.** Two frontend bugs are
-  fixed: the host refused environment question 57 without writing an answer, so the core read its own
-  stack and died; and it handed the core the window's default framebuffer, so the readback was
-  noise. The host now makes its own framebuffer at the frame size, answers question 36 with it, and
-  reads from it. Through the host the game boots and the frame is byte-identical on Linux and on the
-  Windows build under Wine (640x480, 180 frames, 214206 audio frames, same PNG). Inside the app the
-  same core still shows coloured noise over ~1250 frames at 59.8 fps, and the difference is thread
-  affinity: the app creates the window, device context and GL context on its UI thread, while the
-  core runs on the loop thread, and a Win32 device context belongs to the thread that took it. The
-  next step is to create the context on the thread that will run the core, which is exactly what the
-  host does and what works. No proof row has been written, so the console stays Planned.
+- **Flycast runs and draws the game, in the host and inside the app.** Three frontend bugs were in
+  the way. The host refused environment question 57 without writing an answer, so the core read its
+  own stack and died. It handed the core the window's default framebuffer, whose size the frontend
+  does not control, so the readback was noise. And the Windows context stored its device context in
+  one field while `MakeCurrent` looked in another, so making the context current silently did
+  nothing: `wglMakeCurrent` was never called, the framebuffer object could not be created, and every
+  frame was read from a context that was not current. With all three fixed, Polyko's Super Jelly Bean
+  Quest boots through the HLE BIOS and the session shows its comic intro inside the app (840 frames
+  at 55.3 of 59.83 fps), the frame dumped from the session itself is real game art, and stopping the
+  session writes a `CoreVerifications` row (flycast, 1577 frames, 57.3 fps), which is what moved
+  Dreamcast to Supported. The session that produced it ran the Windows build under Wine on this
+  machine; a native Windows desktop session has not been run, so treat the row as proof the path
+  works rather than as proof on Microsoft's runtime.
 - **A crashing core takes the whole app with it.** A native fault inside a core kills the process,
   which is what happened with Flycast here. Running cores out of process is the fix and is not
   built yet; until then a bad core means the user's session disappears.

@@ -588,7 +588,7 @@ public sealed class LibretroSession : IDisposable
 
             file.Write(rgb);
 
-            var note = $"{width}x{height} framebuffer={Graphics?.CurrentFramebuffer ?? 0} error={Graphics?.FramebufferError ?? "none"}";
+            var note = $"{width}x{height} framebuffer={Graphics?.CurrentFramebuffer ?? 0} error={Graphics?.FramebufferError ?? "none"} {Graphics?.Diagnostics() ?? ""}";
             File.WriteAllText(path + ".txt", note);
         }
         catch (IOException)

@@ -20,7 +20,11 @@ public sealed class GlContext : IDisposable
         Surface = surface;
         Context = context;
         Window = window;
+        CreatedOnThread = Environment.CurrentManagedThreadId;
     }
+
+    /// <summary>The thread that made this context, which is the only one that can hold it.</summary>
+    public int CreatedOnThread { get; }
 
     private IntPtr Display { get; }
 
@@ -78,6 +82,39 @@ public sealed class GlContext : IDisposable
 
     /// <summary>Why the last framebuffer operation did not work, or null when it did.</summary>
     public string? FramebufferError { get; private set; }
+
+    /// <summary>
+    /// What the driver says about this context and where the framebuffer entry points live, in one
+    /// line, so a difference between two processes can be seen instead of guessed.
+    /// </summary>
+    public string Diagnostics()
+    {
+        var version = "-";
+        var renderer = "-";
+        var versionAddress = GetProcAddress("glGetString");
+        if (versionAddress != IntPtr.Zero)
+        {
+            var getString = Marshal.GetDelegateForFunctionPointer<GlGetStringDelegate>(versionAddress);
+            version = ReadString(getString(GlVersion));
+            renderer = ReadString(getString(GlRenderer));
+        }
+
+        var current = MakeCurrent();
+        var lastError = current ? 0 : Marshal.GetLastWin32Error();
+        var wglGen = OperatingSystem.IsWindows() ? WglGetProcAddress("glGenFramebuffers") : IntPtr.Zero;
+        var module = GetModuleHandle("opengl32.dll");
+        var gen = GetProcAddress("glGenFramebuffers");
+        return $"current={current} err={lastError} madeOn={CreatedOnThread} now={Environment.CurrentManagedThreadId} gl={version} renderer={renderer} gen={gen.ToInt64():x} wgl={wglGen.ToInt64():x} module={module.ToInt64():x}";
+    }
+
+    private static string ReadString(IntPtr pointer) =>
+        pointer == IntPtr.Zero ? "-" : Marshal.PtrToStringAnsi(pointer) ?? "-";
+
+    private const uint GlVersion = 0x1F02;
+    private const uint GlRenderer = 0x1F01;
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr GlGetStringDelegate(uint name);
 
     /// <summary>
     /// A framebuffer this frontend owns, sized to the frame the core reports, so the core draws into
@@ -229,22 +266,19 @@ public sealed class GlContext : IDisposable
     /// on the one that opened the game; without this the core's GL calls and the readback hit a
     /// context that is not current, which reads back as noise or resolves no entry point at all.
     /// </summary>
-    public void MakeCurrent()
+    public bool MakeCurrent()
     {
         if (OperatingSystem.IsWindows())
         {
-            if (Surface != IntPtr.Zero && Context != IntPtr.Zero)
-            {
-                WglMakeCurrent(Surface, Context);
-            }
-
-            return;
+            // On Windows the device context is held in Display: the Windows factory puts the DC
+            // there and leaves Surface empty, which is why making this context current silently
+            // did nothing until the two were told apart.
+            var deviceContext = Surface != IntPtr.Zero ? Surface : Display;
+            return deviceContext != IntPtr.Zero && Context != IntPtr.Zero && WglMakeCurrent(deviceContext, Context);
         }
 
-        if (Display != IntPtr.Zero && Surface != IntPtr.Zero && Context != IntPtr.Zero)
-        {
-            EglMakeCurrent(Display, Surface, Surface, Context);
-        }
+        return Display != IntPtr.Zero && Surface != IntPtr.Zero && Context != IntPtr.Zero &&
+               EglMakeCurrent(Display, Surface, Surface, Context);
     }
 
     /// <summary>
@@ -363,6 +397,11 @@ public sealed class GlContext : IDisposable
 
     private static GlContext? TryCreateWindows()
     {
+        return TryCreateWindowsCore();
+    }
+
+    private static GlContext? TryCreateWindowsCore()
+    {
         var window = CreateWindowEx(
             0,
             "STATIC",
@@ -415,7 +454,7 @@ public sealed class GlContext : IDisposable
             return null;
         }
 
-        return new GlContext(deviceContext, IntPtr.Zero, context, window);
+        return new GlContext(deviceContext, deviceContext, context, window);
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -561,7 +600,7 @@ public sealed class GlContext : IDisposable
     [DllImport("opengl32.dll", EntryPoint = "wglCreateContext")]
     private static extern IntPtr WglCreateContext(IntPtr deviceContext);
 
-    [DllImport("opengl32.dll", EntryPoint = "wglMakeCurrent")]
+    [DllImport("opengl32.dll", EntryPoint = "wglMakeCurrent", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WglMakeCurrent(IntPtr deviceContext, IntPtr context);
 
