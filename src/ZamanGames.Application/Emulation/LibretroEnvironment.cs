@@ -37,6 +37,8 @@ public sealed class LibretroEnvironment
     public const uint GetVariableUpdate = 17;
     public const uint SetControllerInfo = 35;
     public const uint SetContentInfoOverride = 65;
+    public const uint SetCoreOptionsDisplay = 55;
+    public const uint SetCoreOptionsUpdateDisplay = 69;
 
     /// <summary>RETRO_LANGUAGE_ARABIC in the libretro language enum.</summary>
     private const uint LanguageArabic = 11;
@@ -174,6 +176,13 @@ public sealed class LibretroEnvironment
 
                 return true;
 
+            case SetCoreOptionsDisplay:
+            case SetCoreOptionsUpdateDisplay:
+                // The frontend is told to show or hide an option in a menu we do not draw yet.
+                // Accepting costs nothing and refusing makes some cores treat the option list as
+                // broken.
+                return true;
+
             case GetLogInterface:
             default:
                 _declined.Add(command);
@@ -298,12 +307,22 @@ public sealed class LibretroEnvironment
             // A refused option still has to leave the out pointer null. A core that gets "no" and
             // then copies whatever was in the slot overflows its own stack buffer, which is what
             // Flycast did: "stack smashing detected" before it ever loaded a game.
-            Marshal.WriteIntPtr(data, IntPtr.Zero);
+            Marshal.WriteIntPtr(data, IntPtr.Size, IntPtr.Zero);
             return false;
         }
 
+        // struct retro_variable { const char *key; const char *value; }: the answer goes in the
+        // second field. Writing it over the key pointer left the core reading an uninitialised
+        // stack slot as its option value, and Flycast copied that into a fixed buffer and smashed
+        // its own stack.
+        if (Trace)
+        {
+            Console.Error.WriteLine($"  variable {key} = {value}");
+            Console.Error.Flush();
+        }
+
         var pointer = Marshal.StringToCoTaskMemUTF8(value);
-        Marshal.WriteIntPtr(data, pointer);
+        Marshal.WriteIntPtr(data, IntPtr.Size, pointer);
         return true;
     }
 

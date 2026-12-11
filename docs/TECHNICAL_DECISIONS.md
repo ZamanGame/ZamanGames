@@ -374,3 +374,26 @@ child is a plain process and there is no such dialog.
 One defect found and fixed while testing: a core writes its own messages on stdout (Snes9x prints
 `Map_LoROMMap`), and the first version treated that line as a bad protocol answer and refused a core
 that works. The client now reads until it sees a `ready` or `error` line.
+
+## TD-033 - A core that draws with OpenGL needs a context from the frontend (2026-12-11)
+Flycast does not draw into a memory buffer the way Snes9x and mGBA do. It asks the frontend for a
+hardware render context (`RETRO_ENVIRONMENT_SET_HW_RENDER`) and draws through OpenGL, which is why
+RetroArch on this same machine created a GL 4.5 context before it loaded Polyko.cdi and logged
+`Did not load BIOS, using reios` from the core's own HLE BIOS.
+
+What is proven today:
+- The same Flycast core and the same game run 45 seconds in RetroArch on this machine with a real GL
+  context and no fault.
+- The same core under our own host dies with `*** stack smashing detected ***` on Linux as well as
+  under Wine, with a missing ROM as well as a real one, so the fault is in how we answer the core,
+  not in Wine, not in the game and not in the graphics driver.
+- Our host never answers `SET_HW_RENDER`; it is not even reached, because the core dies during
+  `retro_init`, while it is reading its options.
+
+The plan, in order:
+1. Give the host a hidden OpenGL context (WGL on Windows, GLX on Linux) and answer `SET_HW_RENDER`
+   with the callbacks the core needs, including `get_current_framebuffer` and `get_proc_address`.
+2. Read the frame back with `glReadPixels` into the same buffer the software cores fill, so the
+   session view does not learn a second way to draw.
+3. If the context cannot be created, say so in Arabic on the details screen and leave the core
+   planned instead of crashing.

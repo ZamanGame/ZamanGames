@@ -241,18 +241,20 @@ public sealed class LibretroProbeTests : IDisposable
 
         Assert.True(environment.Handle(LibretroEnvironment.SetVariables, entry), "SET_VARIABLES should be accepted");
 
-        var query = Marshal.AllocHGlobal(IntPtr.Size);
+        // struct retro_variable { const char *key; const char *value; }: the frontend writes the
+        // answer into the second field and leaves the key alone. Writing it over the key pointer is
+        // what smashed Flycast's stack.
+        var query = Marshal.AllocHGlobal(IntPtr.Size * 2);
         Marshal.WriteIntPtr(query, key);
+        Marshal.WriteIntPtr(query, IntPtr.Size, IntPtr.Zero);
         Assert.True(environment.Handle(LibretroEnvironment.GetVariable, query), "GET_VARIABLE should answer the default");
-        Assert.Equal("GBC", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(query)));
+        Assert.Equal("GBC", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(query, IntPtr.Size)));
+        Assert.Equal("mgba_colors", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(query)));
 
         environment.SetVariable("mgba_colors", "GB");
 
-        // GET_VARIABLE overwrites the pointer it was given with the answer, so the key has to be
-        // written back before asking again - the same thing a real core does on every call.
-        Marshal.WriteIntPtr(query, key);
         Assert.True(environment.Handle(LibretroEnvironment.GetVariable, query), "GET_VARIABLE should answer the set value");
-        Assert.Equal("GB", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(query)));
+        Assert.Equal("GB", Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(query, IntPtr.Size)));
     }
 
     [Fact]
