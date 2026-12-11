@@ -204,3 +204,22 @@ Phase 5 needs to know whether a file in the cores folder is really a libretro co
 5. **The success path is proven by a two-function fake core built from source in the test suite**
    (`tests/ZamanGames.Tests/fixtures/fake_libretro_core.c`), so no emulator is shipped or
    downloaded to test the probe.
+
+## TD-021 - A libretro launch is headless first (2026-12-11)
+The session and adapter that turn a verified core into a running one:
+
+1. **Start, then run.** `LibretroSession.Start(gamePath)` initialises the core and loads the game
+   once; `Run(frames)` only pumps frames. A core that refuses the game leaves the session
+   unstarted and the reason is returned, never swallowed.
+2. **State follows the core, not the request.** `LibretroLaunchSession.State` becomes `Running`
+   only after the core accepted the game, and `Exited` only after the session is disposed.
+3. **Headless means headless.** Frames and audio are counted, the last frame is kept in memory,
+   and nothing is drawn or played. No screen, no sound, no input yet, so nothing may claim a game
+   is visible or playable.
+4. **An unhealthy core is refused, not tried.** The adapter probes the core before every launch
+   and refuses with the probe's reason instead of failing later inside the core.
+5. **Every callback delegate is kept alive by the session.** A collected thunk would let native
+   code jump into freed memory; the delegates are fields of the session, which outlives the core.
+6. **The success path is proven with the fake core from the test fixtures**, on Linux. The same
+   code path on Windows is not yet proven, because the fixtures are built with the Linux C
+   compiler; the Windows lane still only builds, tests and self-tests the app.

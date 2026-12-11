@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 18:50 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 19:05 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -8,7 +8,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Area | State | Evidence |
 |---|---|---|
 | Solution | 16 projects, only the WPF shell is Windows-bound | `dotnet build ZamanGames.slnx -c Release`: 0 warnings, 0 errors, 8-12 s on a 1 vCPU Linux agent |
-| Automated tests | 81 tests | `dotnet test`: 81 passed, 0 failed, 5-6 s |
+| Automated tests | 85 tests | `dotnet test`: 85 passed, 0 failed, 5-6 s |
 | Clean clone | Builds and tests from a fresh clone | 12 s build, all tests green |
 | Core contracts v1.0 | Adapter, registry, launch pipeline with typed failures | 6 tests, including "never report running unless the engine says so" |
 | Database | 24 tables, 28 indexes, migration applied to a real SQLite file | 3 tests; second launch writes exactly one backup |
@@ -21,6 +21,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Console catalog | 36 systems, owner's order, honest statuses | Test asserts idempotent seeding and PS1 first |
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
 | Scan progress and cancel | The library shows an indeterminate progress bar, a live file counter and a cancel button while a folder is scanned; scan, import and the missing-file check run off the UI thread | 47 tests at the time; both states captured in the running app: the counter advanced 597 -> 9533 on a 12,000-file folder, and cancelling reported "nothing was added" |
+| libretro session and adapter | `LibretroSession` registers the six callbacks a frontend must provide, inits, loads a game, runs frames and tears down; `LibretroCoreAdapter` reports health from the probe and refuses a launch it cannot start, and `LibretroLaunchSession` reports Running only after the core accepted the game | 4 tests (85 total) with the fake core: 3 frames delivered, 48 audio frames, a 320x240 frame of the declared pitch, and the adapter refusing a missing game and an unhealthy core |
 | libretro probe | `LibretroCoreProbe` loads a core, calls `retro_api_version` and `retro_get_system_info`, reads the name, version, valid extensions and the two flags, then unloads it; every failure has a named reason | 5 tests (81 total), including a fake two-function core compiled from C in the test run that comes back `Verified` with the identity it declares; the assertion was proven able to fail by breaking the expected name once |
 | Control center (diagnostics) | `DiagnosticsService` checks the data folder, the database, the storage roots, the cores folder, free disk space and missing library files, and reports ok / warning / failed instead of throwing; `CoreDiscoveryService` finds libretro cores, hashes them and names the known ones | 12 tests (76 total) + the screen opened in the running app: "7 checks: 4 ok, 3 warnings, 0 failed" naming the missing cores folder and 3 missing files |
 | Re-attach after a move | The file check searches the other tracked roots by name and exact size and re-attaches a game only when there is exactly one match; the status line reports checked / missing / re-attached | 3 tests (64 total) + the running app: `alpha.gba` moved to a second root, registered that root, pressed Check files -> "Checked 5, missing 4, re-attached 1 from another location", and the card lost its missing label |
@@ -57,8 +58,8 @@ this file is Windows-verified, and the app still has no real emulator core.
 
 ## Next actionable tasks
 
-1. Phase 5 continued: the callbacks a real launch needs (environment, video, audio, input) on top
-   of the probe, so a verified core can actually run a game.
+1. Phase 6: a renderer and audio output on top of the headless session, so a real core's frames
+   reach the screen; then the first real core through the launch pipeline.
 2. Phase 4 leftover: a launch-time re-check of the root a game lives on (needs the launch
    button, which does not exist yet).
 3. Phase 6: the first real core through the launch pipeline.

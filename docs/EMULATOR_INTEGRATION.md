@@ -2,7 +2,8 @@
 
 > ملخص بالعربي: الجدول ده بيقول الحقيقة دلوقتي: **مفيش محاكي واحد متكامل لحد الآن**. كلهم مرشحين، والاختيار بقى على أساس الكور اللي بيشتغل أحسن (قرار المالك ١١ ديسمبر ٦:٢٧ م)، والترخيص بيتسجل للمعلومة بس مش معيار اختيار. وأي كور لازم يشتغل بلعبة حقيقية قبل ما يتكتب "مدعوم".
 
-**Current state: Phase 5 starting. No engine is integrated and no game has been launched.
+**Current state: Phase 5. The bridge exists and is tested headless (probe, session, adapter);
+no real core has been loaded and no game has run. No engine is integrated and no game has been launched.
 Every row below is a candidate under evaluation. The licence column is recorded for the public
 record only: per the owner's decision of 2026-12-11 18:27 (TD-019) a core is chosen by which one
 works best, not by its licence.**
