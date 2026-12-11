@@ -141,3 +141,20 @@ The last frame was converted by `LibretroFrameConverter` and saved: it shows the
 screen and instructions. What this proves: a real libretro core loads, runs a real ROM, produces
 real frames and real audio through our own code. What it does not prove: the Windows core on
 Windows, frame pacing, or playing with a keyboard.
+
+## 2026-12-11 - The Windows build of mGBA, same ROM, same numbers
+
+`scripts/verify-real-core-windows.sh` published `tools/real-core-check-win` for `win-x64` and ran it
+under Wine against `mgba_libretro.dll` (Windows x86_64, libretro nightly) and Libbet v0.08:
+
+| Measure | Linux core | Windows core (under Wine) |
+|---|---|---|
+| Core reported | 160x144, 59.7275 fps, 131072 Hz | identical |
+| Frames delivered | 600 | 600 |
+| Distinct frames | 84 | 84 |
+| Audio frames produced | 1,318,400 | 1,318,400 |
+| Input polls | 600 | 600 |
+| Wall time | 164 ms | 158 ms |
+
+Same numbers from the Windows binary. This is the Windows **code path** proven; it is still Wine on
+Linux, so the Windows acceptance run on a real Windows machine remains outstanding.

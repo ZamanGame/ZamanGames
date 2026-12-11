@@ -26,7 +26,7 @@ libretro core is "not available" for that system until an alternative core exist
 | PSP | PPSSPP (libretro core) | Libretro core | Reported GPL-2.0-or-later | Candidate |
 | NES | Mesen (libretro core) | Libretro core | Reported GPL-3.0 | Candidate |
 | SNES | Snes9x (libretro core) | Libretro core | Reported custom non-commercial license | Candidate (licence recorded, not a blocker per TD-019) |
-| GB/GBC/GBA | mGBA (libretro core) | Libretro core | Reported MPL-2.0 | **Experimental** - ran Libbet v0.08 on the Linux build (160x144, 600 frames, 84 distinct); the Windows DLL has not run on Windows yet |
+| GB/GBC/GBA | mGBA (libretro core) | Libretro core | Reported MPL-2.0 | **Experimental** - ran Libbet v0.08 with both the Linux build and the Windows DLL (under Wine): 600 frames at 160x144, 84 distinct, 1,318,400 audio frames, identical on both. A real Windows machine is still outstanding |
 | N64 | Mupen64Plus (libretro core) | Libretro core | Reported GPL-2.0 | Candidate |
 | Mega Drive / Genesis | Genesis Plus GX (libretro core) | Libretro core | Reported custom non-commercial license | Candidate (licence recorded, not a blocker per TD-019) |
 | Dreamcast | Flycast (libretro core) | Libretro core | Reported GPL-2.0 | Candidate |

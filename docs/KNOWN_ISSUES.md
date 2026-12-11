@@ -50,9 +50,9 @@
     a burst of emulation produces far more audio than a real device can play and the ring drops it
     (1,287,938 frames dropped in the 600-frame run). The drop is counted, not hidden. A paced run
     loop belongs to the gameplay window.
-13. **The first real core ran on Linux, not on Windows.** mGBA's Linux build ran a real Game Boy
-    ROM through the pipeline. The Windows DLL has not been run on Windows yet, so no system is
-    `Supported`.
+13. **The first real core has run on Wine, not on a real Windows machine.** Both mGBA's Linux build
+    and its Windows DLL ran a real Game Boy ROM through the pipeline (identical numbers), but the
+    Windows DLL ran under Wine. No system is `Supported` until a real Windows machine does it.
 
 ## Risks being watched
 

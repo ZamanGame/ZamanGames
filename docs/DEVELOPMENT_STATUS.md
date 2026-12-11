@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 20:02 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 20:15 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -22,6 +22,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
 | Scan progress and cancel | The library shows an indeterminate progress bar, a live file counter and a cancel button while a folder is scanned; scan, import and the missing-file check run off the UI thread | 47 tests at the time; both states captured in the running app: the counter advanced 597 -> 9533 on a 12,000-file folder, and cancelling reported "nothing was added" |
 | **First real core (Linux)** | mGBA from the libretro nightly build ran **Libbet and the Magic Floor v0.08** (a freely redistributable homebrew Game Boy game) through `LibretroSession` on this machine: 600 frames delivered at 160x144, 84 of them different from each other, 1,318,400 audio frames produced, 600 input polls, and the last frame converted by our own converter and saved as an image showing the game's title screen | `scripts/verify-real-core.sh`; the picture is `zaman-real-core-libbet.png`. This is a **Linux build of the core on Linux**, not the Windows core on Windows: the Windows run is the acceptance gate and has not happened yet |
+| **Windows build of the first real core** | The **Windows** mGBA DLL (libretro nightly, win x86_64) ran the same ROM through the same session under Wine: 600 frames at 160x144, 84 distinct, 1,318,400 audio frames, 600 input polls, identical to the Linux run, and the saved last frame shows the same title screen | `scripts/verify-real-core-windows.sh`; picture `zaman-real-core-libbet-windows.png`. Still **Wine, not a real Windows machine** |
 | Input | `RetroPadState` (16-bit pad), `RetroPadKeyMap` (default bindings), `KeyboardInputSource`, `LibretroInputRouter` answering both `retro_input_poll` and `retro_input_state`, including the whole-pad bitmask | 15 tests; a compiled fake core confirms the frontend answers the buttons it was given (272 = A+Up, then 0 after release); the control center shows `A` when X is held and `Up + A` when Up is also held (zaman-cc3-keyx.png, zaman-cc3-both.png) |
 | Audio | `AudioRingBuffer`, `StreamingResampler`, `AudioOutput` with its own drain thread, `IAudioSink` with a waveOut implementation, and a device probe for the control center | 13 tests; the native check drives 4 frames of 735 batch frames plus 4 single samples through the real callbacks and the frontend received exactly 2944 frames; **no sound has been heard**: this machine has no audio device, and the app reports `مخرج الصوت مش متاح` with the system's own message |
 | Core timing | `retro_get_system_av_info` read after loading: base size, fps and sample rate | native check reads 240x160, 59.7275 fps, 32768 Hz from the fake core |
