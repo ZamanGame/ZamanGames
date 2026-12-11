@@ -83,6 +83,7 @@ public sealed class Localizer
         ["storage.available"] = ("متاح", "Available"),
         ["storage.unavailable"] = ("غير متاح", "Unavailable"),
         ["storage.primary"] = ("أساسي", "Primary"),
+        ["storage.gameCount"] = ("{0} لعبة", "{0} games"),
         ["storage.added"] = ("اتضاف المكان: {0}", "Location added: {0}"),
         ["storage.duplicate"] = ("المكان ده متسجل بالفعل.", "That folder is already tracked."),
         ["storage.notADirectory"] = ("المجلد مش موجود على الجهاز.", "That folder does not exist."),

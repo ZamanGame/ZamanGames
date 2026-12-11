@@ -9,7 +9,7 @@ namespace ZamanGames.App.Views;
 /// <summary>One row in the storage list: the path, whether it is the primary root, and if it is reachable.</summary>
 public sealed class StorageRootRow
 {
-    public StorageRootRow(Guid id, string path, string kindText, string stateText, string primaryMark, bool isPrimary, bool isAvailable, Brush stateBrush)
+    public StorageRootRow(Guid id, string path, string kindText, string stateText, string primaryMark, bool isPrimary, bool isAvailable, Brush stateBrush, string gamesText)
     {
         Id = id;
         Path = path;
@@ -19,7 +19,14 @@ public sealed class StorageRootRow
         IsPrimary = isPrimary;
         IsAvailable = isAvailable;
         StateBrush = stateBrush;
+        GamesText = gamesText;
     }
+
+    /// <summary>How many library games live under this root.</summary>
+    public string GamesText { get; }
+
+    /// <summary>Kind and game count on one line; a single bound string avoids Run.Text's TwoWay default.</summary>
+    public string Summary => $"{KindText} · {GamesText}";
 
     public Guid Id { get; }
 
@@ -81,7 +88,8 @@ public partial class StorageLocationsView : UserControl
         Brush availableBrush,
         Brush unavailableBrush,
         string footer,
-        string title)
+        string title,
+        string gamesFormat)
     {
         TitleText.Text = title;
         AddFolderButton.Content = addFolder;
@@ -102,7 +110,8 @@ public partial class StorageLocationsView : UserControl
                 root.IsPrimary ? primaryMark : string.Empty,
                 root.IsPrimary,
                 root.IsAvailable,
-                root.IsAvailable ? availableBrush : unavailableBrush));
+                root.IsAvailable ? availableBrush : unavailableBrush,
+                string.Format(System.Globalization.CultureInfo.CurrentCulture, gamesFormat, root.GameCount)));
         }
 
         EmptyText.Text = emptyText;

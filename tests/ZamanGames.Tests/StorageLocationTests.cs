@@ -186,6 +186,68 @@ public sealed class StorageLocationTests : IDisposable
     }
 
     [Fact]
+    public async Task Each_root_reports_how_many_games_live_under_it()
+    {
+        using var db = await NewContextAsync();
+        var console = new ConsoleSystem { Slug = "gba", NameEn = "Game Boy Advance", NameAr = "جيم بوي أدفانس" };
+        db.ConsoleSystems.Add(console);
+        await db.SaveChangesAsync();
+
+        var first = NewFolder("first");
+        var second = NewFolder("second");
+        var neighbour = NewFolder("first-extra");
+
+        void AddGame(string path) => db.Games.Add(new Game
+        {
+            Title = Path.GetFileNameWithoutExtension(path),
+            ConsoleSystemId = console.Id,
+            FilePath = path,
+            FileFormat = "gba",
+            FileSizeBytes = 16,
+        });
+
+        AddGame(Path.Combine(first, "a.gba"));
+        AddGame(Path.Combine(first, "b.gba"));
+        AddGame(Path.Combine(second, "c.gba"));
+        AddGame(Path.Combine(neighbour, "d.gba"));
+        await db.SaveChangesAsync();
+
+        var service = new StorageLocationService(db);
+        await service.AddAsync(first);
+        await service.AddAsync(second);
+
+        var roots = await service.ListAsync();
+        Assert.Equal(2, roots.Single(r => r.Path == first).GameCount);
+        Assert.Equal(1, roots.Single(r => r.Path == second).GameCount);
+    }
+
+    [Fact]
+    public async Task A_root_does_not_claim_a_folder_that_only_shares_its_name_prefix()
+    {
+        using var db = await NewContextAsync();
+        var console = new ConsoleSystem { Slug = "gba", NameEn = "Game Boy Advance", NameAr = "جيم بوي أدفانس" };
+        db.ConsoleSystems.Add(console);
+        await db.SaveChangesAsync();
+
+        var root = NewFolder("lib");
+        var lookalike = NewFolder("lib2");
+        db.Games.Add(new Game
+        {
+            Title = "outside",
+            ConsoleSystemId = console.Id,
+            FilePath = Path.Combine(lookalike, "x.gba"),
+            FileFormat = "gba",
+            FileSizeBytes = 16,
+        });
+        await db.SaveChangesAsync();
+
+        var service = new StorageLocationService(db);
+        await service.AddAsync(root);
+
+        Assert.Equal(0, (await service.ListAsync()).Single().GameCount);
+    }
+
+    [Fact]
     public async Task Scanning_can_be_cancelled_between_roots()
     {
         using var db = await NewContextAsync();

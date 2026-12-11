@@ -127,7 +127,8 @@ public partial class MainWindow : Window
             (System.Windows.Media.Brush)FindResource("AccentBrush"),
             (System.Windows.Media.Brush)FindResource("DangerBrush"),
             _localizer["storage.hint"],
-            _localizer["storage.title"]);
+            _localizer["storage.title"],
+            _localizer["storage.gameCount"]);
 
         if (!string.IsNullOrEmpty(status))
         {
@@ -461,6 +462,12 @@ public partial class MainWindow : Window
                 .Run(() => scanner.ScanAsync(new[] { dialog.FolderName }, progress, _scanCancellation.Token), _scanCancellation.Token)
                 .ConfigureAwait(true);
             var summary = await Task.Run(() => importer.ImportAsync(scan)).ConfigureAwait(true);
+
+            // The folder the user picked becomes a tracked root, so the storage screen always
+            // reflects where the library actually lives. Already tracked is not an error.
+            await new ZamanGames.Application.Storage.StorageLocationService(db)
+                .AddAsync(dialog.FolderName)
+                .ConfigureAwait(true);
             ScanStatusText.Text = string.Format(
                 CultureInfo.InvariantCulture,
                 _localizer["library.imported"],

@@ -23,7 +23,8 @@ public sealed record StorageRootInfo(
     bool IsPrimary,
     bool IsAvailable,
     int Priority,
-    DateTimeOffset? LastCheckedAt);
+    DateTimeOffset? LastCheckedAt,
+    int GameCount);
 
 /// <summary>How many roots exist, how many are reachable right now, how many are not.</summary>
 public sealed record StorageCheckSummary(int Total, int Available, int Unavailable);
@@ -63,11 +64,16 @@ public sealed class StorageLocationService
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        var paths = await _db.Games
+            .Select(g => g.FilePath)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         return rows
             .OrderByDescending(s => s.IsPrimary)
             .ThenBy(s => s.Priority)
             .ThenBy(s => s.Path, StringComparer.OrdinalIgnoreCase)
-            .Select(ToInfo)
+            .Select(s => ToInfo(s, kind == StorageKind.Games ? CountUnder(paths, s.Path) : 0))
             .ToList();
     }
 
@@ -260,8 +266,20 @@ public sealed class StorageLocationService
         return new StorageScanSummary(scanned, added, duplicates, unsupported, unavailable);
     }
 
-    private static StorageRootInfo ToInfo(StorageLocation s) =>
-        new(s.Id, s.Path, s.Kind, s.IsPrimary, s.IsAvailable, s.Priority, s.LastCheckedAt);
+    private static StorageRootInfo ToInfo(StorageLocation s, int gameCount) =>
+        new(s.Id, s.Path, s.Kind, s.IsPrimary, s.IsAvailable, s.Priority, s.LastCheckedAt, gameCount);
+
+    /// <summary>
+    /// Games whose file sits under this root. The trailing separator matters: a root at
+    /// <c>/games</c> must not claim a file under <c>/games-extra</c>.
+    /// </summary>
+    private static int CountUnder(IReadOnlyCollection<string> gamePaths, string root)
+    {
+        var prefix = Normalize(root) + Path.DirectorySeparatorChar;
+        return gamePaths.Count(p =>
+            p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(Normalize(p), Normalize(root), StringComparison.OrdinalIgnoreCase));
+    }
 
     private static string Normalize(string path) =>
         path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
