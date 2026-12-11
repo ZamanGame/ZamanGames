@@ -207,6 +207,13 @@ jobs:
             $env:GALLIUM_DRIVER = 'llvmpipe'
             $env:MESA_LOADER_DRIVER_OVERRIDE = 'llvmpipe'
             $env:LIBGL_ALWAYS_SOFTWARE = '1'
+            # One frame first: it says whether the core dies while loading and booting or only after
+            # it has been running for a while.
+            $oneFrame = Start-Process -FilePath $exe `
+              -ArgumentList @('--verify-core', $core, $rom, '1', 'dreamcast', 'Chroma Circuit') `
+              -Wait -PassThru
+            "verify-core 1 frame exit code: $($oneFrame.ExitCode)" | Add-Content $summary
+
             $proc = Start-Process -FilePath $exe `
               -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
               -Wait -PassThru
@@ -261,11 +268,12 @@ jobs:
             $logPath = if ($log) { $log.FullName } else { "" }
             $declinedLine = if ($logPath) { (Get-Content $logPath | Select-String "verify-core declined" | Select-Object -Last 1) }
             if ($declinedLine) { Write-Host ("::warning::" + ($declinedLine.ToString() -replace '%', '%25')) }
+            if ($oneFrame) { Write-Host "::warning::one-frame exit=$($oneFrame.ExitCode)" }
             if ($hostProc) { Write-Host "::warning::core-host exit=$($hostProc.ExitCode)" }
 
             # The core's last words before the fail-fast: the one thing that says where it died.
             if ($logPath) {
-              $lastWords = Get-Content $logPath | Select-String "core log" | Select-Object -Last 6
+              $lastWords = Get-Content $logPath | Select-String "core log" | Select-Object -Last 7
               foreach ($w in $lastWords) {
                 Write-Host ("::warning::" + ($w.ToString() -replace '%', '%25'))
               }
