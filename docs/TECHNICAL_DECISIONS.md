@@ -70,3 +70,20 @@ before anything about the repository's visibility changes.
 writes a structured log line and exits with 0 (usable) or 2 (failed) without opening a
 window. It exists so the Windows CI lane can verify real Windows behaviour (file paths,
 SQLite, logging, DI) instead of only compiling, and it doubles as a support diagnostic.
+
+## TD-013 - OpenCode measured on a real task (2026-12-11)
+Owner instruction: OpenCode is the working tool for code teams, so it must be measured, not
+assumed. Two attempts were made on the same bounded task (write `FirstRunWindow.xaml`, no
+repository exploration, exact element names supplied in the prompt), using
+`opencode run --model opencode/deepseek-v4.1-flash-free`.
+
+| Attempt | Prompt shape | Wall time | Output |
+|---|---|---|---|
+| 1 | "read these files first, then create two files" | 105 s, killed by the session limit | 0 files; it spent the whole window grepping the repository and never wrote |
+| 2 | "do not read any files, write exactly this file from the contract in this prompt" | 120 s, killed | 1 file, 110 lines, written at the very end of the window: all 15 required `x:Name` elements present, 21 `DynamicResource` uses, no hardcoded colour, 4 click handlers named exactly as specified |
+
+Conclusion: the model can produce a contract-following WPF file, but it needs about two
+minutes per file and it overshoots any shorter window, which does not fit a 35-minute work
+session that also builds, tests and verifies visually. The screen was therefore written
+directly and OpenCode's file kept as evidence. Next attempt, when there is a longer window:
+a stronger free model, one file per invocation, and a 6-minute budget.

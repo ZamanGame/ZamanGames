@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ZamanGames.Infrastructure;
 
 namespace ZamanGames.App;
 
@@ -36,7 +38,37 @@ public partial class App : Application
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             Shutdown(1);
+            return;
         }
+
+        ShowFirstRunIfNeeded();
+        new MainWindow().Show();
+    }
+
+    private static void ShowFirstRunIfNeeded()
+    {
+        var settings = Services.GetRequiredService<SettingsStore>();
+        var completed = settings.GetAsync("firstrun.completed").GetAwaiter().GetResult();
+        if (string.Equals(completed, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var themes = new Theming.ThemeService(Current.Resources);
+        var wizard = new FirstRunWindow(themes);
+        wizard.ShowDialog();
+
+        if (!wizard.Completed)
+        {
+            // Closed without finishing: keep the defaults and ask again on the next launch.
+            return;
+        }
+
+        settings.SetLanguageAsync(wizard.SelectedLanguage).GetAwaiter().GetResult();
+        settings.SetThemeAsync(wizard.SelectedThemeId).GetAwaiter().GetResult();
+        settings.SetAsync("firstrun.gamesRoot", wizard.GamesRootPath).GetAwaiter().GetResult();
+        settings.SetAsync("firstrun.completed", "true").GetAwaiter().GetResult();
+        Services.Logger.LogInformation(new EventId(1004, "FIRST_RUN_COMPLETED"), "first run completed");
     }
 
     protected override void OnExit(ExitEventArgs e)
