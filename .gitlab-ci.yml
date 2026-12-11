@@ -1,0 +1,40 @@
+# ZamanGames CI
+# Linux agents: restore, build the whole solution (including the WPF app via
+# EnableWindowsTargeting) and run the automated tests. Real Windows runtime
+# verification runs on Windows runners and is tracked separately.
+
+stages: [build, test]
+
+default:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  before_script:
+    - dotnet --info | head -20
+  cache:
+    key: nuget-$CI_COMMIT_REF_SLUG
+    paths: [.nuget/packages]
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
+
+build:
+  stage: build
+  script:
+    - dotnet restore ZamanGames.slnx
+    - dotnet build ZamanGames.slnx -c Release --no-restore
+  artifacts:
+    paths: [src/ZamanGames.App/bin/Release/net10.0-windows/]
+    expire_in: 3 days
+
+test:
+  stage: test
+  needs: [build]
+  script:
+    - dotnet test ZamanGames.slnx -c Release --no-build --logger "trx;LogFileName=test-results.trx"
+  artifacts:
+    when: always
+    reports:
+      junit: "**/test-results.trx"
+    expire_in: 7 days

@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ZamanGames.App/ZamanGames.App.csproj" />
+    <Project Path="src/ZamanGames.Application/ZamanGames.Application.csproj" />
+    <Project Path="src/ZamanGames.Controllers/ZamanGames.Controllers.csproj" />
+    <Project Path="src/ZamanGames.Core.Contracts/ZamanGames.Core.Contracts.csproj" />
+    <Project Path="src/ZamanGames.Core.Runtime/ZamanGames.Core.Runtime.csproj" />
+    <Project Path="src/ZamanGames.Core/ZamanGames.Core.csproj" />
+    <Project Path="src/ZamanGames.Database/ZamanGames.Database.csproj" />
+    <Project Path="src/ZamanGames.Diagnostics/ZamanGames.Diagnostics.csproj" />
+    <Project Path="src/ZamanGames.Domain/ZamanGames.Domain.csproj" />
+    <Project Path="src/ZamanGames.Emulation.Abstractions/ZamanGames.Emulation.Abstractions.csproj" />
+    <Project Path="src/ZamanGames.Emulation.Adapters/ZamanGames.Emulation.Adapters.csproj" />
+    <Project Path="src/ZamanGames.Emulation/ZamanGames.Emulation.csproj" />
+    <Project Path="src/ZamanGames.Infrastructure/ZamanGames.Infrastructure.csproj" />
+    <Project Path="src/ZamanGames.Localization/ZamanGames.Localization.csproj" />
+    <Project Path="src/ZamanGames.Metadata/ZamanGames.Metadata.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ZamanGames.Tests/ZamanGames.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZamanGames.Core.Contracts\ZamanGames.Core.Contracts.csproj" />
+    <ProjectReference Include="..\ZamanGames.Domain\ZamanGames.Domain.csproj" />
+    <ProjectReference Include="..\ZamanGames.Diagnostics\ZamanGames.Diagnostics.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

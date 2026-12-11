@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZamanGames.Application\ZamanGames.Application.csproj" />
+    <ProjectReference Include="..\ZamanGames.Core\ZamanGames.Core.csproj" />
+    <ProjectReference Include="..\ZamanGames.Infrastructure\ZamanGames.Infrastructure.csproj" />
+    <ProjectReference Include="..\ZamanGames.Controllers\ZamanGames.Controllers.csproj" />
+    <ProjectReference Include="..\ZamanGames.Metadata\ZamanGames.Metadata.csproj" />
+    <ProjectReference Include="..\ZamanGames.Localization\ZamanGames.Localization.csproj" />
+    <ProjectReference Include="..\ZamanGames.Diagnostics\ZamanGames.Diagnostics.csproj" />
+    <ProjectReference Include="..\ZamanGames.Emulation\ZamanGames.Emulation.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>
