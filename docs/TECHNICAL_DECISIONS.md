@@ -344,3 +344,22 @@ therefore asks the user for nothing, and `BiosCatalog` no longer lists it.
 Firmware stays the user's file where a core genuinely needs it: Beetle PSX wants one region BIOS, so
 `BiosService` looks in `<data>/bios/ps1/`, names the files it is waiting for, and never downloads
 anything. Source for the Flycast option and its default: the core's own `libretro_core_options.h`.
+
+## TD-032 - Cores run out of process, because a core that faults must not end the session (2026-12-11)
+A libretro core is native code from someone else. When it faults, the fault is in this process, and
+the whole app goes with it: Flycast did exactly that here, and the user's window vanished with no
+message. Managed code cannot catch that.
+
+The fix, in order of work:
+1. A `ZamanGames.CoreHost` console process that loads one core, runs it, and speaks a small line
+   protocol over stdin/stdout: `load <core> <rom>`, `run <frames>`, `stop`. Frames and audio travel
+   over a shared memory ring the host writes and the app reads; input travels the other way as a
+   button bitmask per frame.
+2. The app's session view talks to that host instead of loading the core. When the host exits with a
+   non-zero code, the app shows one Arabic line naming the core and saying the game stopped, plus a
+   button back to the library. The app itself never dies.
+3. The headless check tools keep loading cores in process: they are diagnostics, and a crash there is
+   a result, not a lost session.
+
+Until step 2 lands, a crashing core still takes the window with it; that is recorded as an open issue
+rather than hidden.

@@ -295,6 +295,10 @@ public sealed class LibretroEnvironment
         var key = Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(data));
         if (string.IsNullOrEmpty(key) || !_variables.TryGetValue(key, out var value))
         {
+            // A refused option still has to leave the out pointer null. A core that gets "no" and
+            // then copies whatever was in the slot overflows its own stack buffer, which is what
+            // Flycast did: "stack smashing detected" before it ever loaded a game.
+            Marshal.WriteIntPtr(data, IntPtr.Zero);
             return false;
         }
 
