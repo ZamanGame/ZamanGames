@@ -124,10 +124,15 @@
     version (24.3.4 and 26.3.1 behave identically).
   - A one-frame run dies the same way, so the fail-fast is inside the boot itself, not after the core
     has been running.
-  The remaining candidates are the core's own Windows build - its SH-4 dynarec or its ELF loader - and
-  the ROM's boot path. The next checks are a different Dreamcast program and a run with the high-level
-  BIOS turned off, which refuses instead of booting and so separates "REIOS is the trigger" from "the
-  core dies before emulation starts".
+  - Also ruled out: the ROM (a second Dreamcast program dies identically), the BIOS setting (with the
+    high-level BIOS turned off the core still dies instead of refusing for lack of firmware) and
+    threaded rendering (drawing on the run thread instead of the core's own changed nothing).
+  Five variables have been eliminated and every configuration dies with the same `0xC0000409` on the
+  same first frame, while the same session code, core and ROM run on Linux and under Wine. What is
+  left is the core's own Windows build in this environment. The realistic ways forward are a real
+  Windows machine the owner controls, a different Flycast build, or accepting Wine as the verification
+  environment with this limitation written down - a decision for the owner, not something to keep
+  probing at.
 
 ## Risks being watched
 
