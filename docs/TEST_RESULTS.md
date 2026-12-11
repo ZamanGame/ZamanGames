@@ -337,3 +337,9 @@ real Windows session remain the acceptance gate.
 - Windows CI now runs the same command on `windows-latest` with Mesa's llvmpipe next to the
   executable, because a runner has no graphics driver and Windows' built-in OpenGL is 1.1. The step
   fails unless the log line says `recorded=True` and the frame had non-zero bytes.
+- **That step does not pass yet.** Runs 69, 70, 71, 72 and 73 all fail in it with `verify exit=3`:
+  the app opens the session, logs the graphics context, and Flycast refuses the game with no reason
+  of its own recorded. The next step is to log the core's own messages in this mode (the retro_log
+  callback already exists and is silent unless tracing) and to confirm which OpenGL the process
+  actually loaded, since a runner may be resolving `opengl32.dll` from the system rather than the
+  Mesa copy beside the executable.
