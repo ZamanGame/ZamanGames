@@ -42,17 +42,31 @@ public sealed class GlContext : IDisposable
     {
         try
         {
-            return OperatingSystem.IsWindows() ? TryCreateWindows() : TryCreateLinux();
+            var context = OperatingSystem.IsWindows() ? TryCreateWindows() : TryCreateLinux();
+            if (context is null && string.IsNullOrEmpty(CreationError))
+            {
+                CreationError = "the platform gave no context";
+            }
+
+            return context;
         }
-        catch (DllNotFoundException)
+        catch (DllNotFoundException ex)
         {
+            CreationError = $"no driver library: {ex.Message}";
             return null;
         }
-        catch (EntryPointNotFoundException)
+        catch (EntryPointNotFoundException ex)
         {
+            CreationError = $"no entry point: {ex.Message}";
             return null;
         }
     }
+
+    /// <summary>
+    /// Why the last attempt to make a context failed, step by step. A machine that cannot give one is
+    /// a normal case, but "none" alone says nothing about which step refused.
+    /// </summary>
+    public static string CreationError { get; private set; } = "";
 
     /// <summary>The address of a GL function, for the core's own loading of extensions.</summary>
     public IntPtr GetProcAddress(string name)
@@ -436,12 +450,14 @@ public sealed class GlContext : IDisposable
 
         if (window == IntPtr.Zero)
         {
+            CreationError = $"CreateWindowEx failed ({Marshal.GetLastWin32Error()})";
             return null;
         }
 
         var deviceContext = GetDC(window);
         if (deviceContext == IntPtr.Zero)
         {
+            CreationError = "GetDC failed";
             DestroyWindow(window);
             return null;
         }
@@ -457,16 +473,34 @@ public sealed class GlContext : IDisposable
         };
 
         var format = ChoosePixelFormat(deviceContext, ref descriptor);
-        if (format == 0 || !SetPixelFormat(deviceContext, format, ref descriptor))
+        if (format == 0)
         {
+            CreationError = "ChoosePixelFormat found no format";
+            ReleaseDC(window, deviceContext);
+            DestroyWindow(window);
+            return null;
+        }
+
+        if (!SetPixelFormat(deviceContext, format, ref descriptor))
+        {
+            CreationError = $"SetPixelFormat failed ({Marshal.GetLastWin32Error()})";
             ReleaseDC(window, deviceContext);
             DestroyWindow(window);
             return null;
         }
 
         var context = WglCreateContext(deviceContext);
-        if (context == IntPtr.Zero || !WglMakeCurrent(deviceContext, context))
+        if (context == IntPtr.Zero)
         {
+            CreationError = $"wglCreateContext failed ({Marshal.GetLastWin32Error()})";
+            ReleaseDC(window, deviceContext);
+            DestroyWindow(window);
+            return null;
+        }
+
+        if (!WglMakeCurrent(deviceContext, context))
+        {
+            CreationError = $"wglMakeCurrent failed ({Marshal.GetLastWin32Error()})";
             ReleaseDC(window, deviceContext);
             DestroyWindow(window);
             return null;
@@ -608,14 +642,14 @@ public sealed class GlContext : IDisposable
     [DllImport("user32.dll", EntryPoint = "ReleaseDC")]
     private static extern int ReleaseDC(IntPtr window, IntPtr deviceContext);
 
-    [DllImport("gdi32.dll", EntryPoint = "ChoosePixelFormat")]
+    [DllImport("gdi32.dll", EntryPoint = "ChoosePixelFormat", SetLastError = true)]
     private static extern int ChoosePixelFormat(IntPtr deviceContext, ref PixelFormatDescriptor descriptor);
 
-    [DllImport("gdi32.dll", EntryPoint = "SetPixelFormat")]
+    [DllImport("gdi32.dll", EntryPoint = "SetPixelFormat", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetPixelFormat(IntPtr deviceContext, int format, ref PixelFormatDescriptor descriptor);
 
-    [DllImport("opengl32.dll", EntryPoint = "wglCreateContext")]
+    [DllImport("opengl32.dll", EntryPoint = "wglCreateContext", SetLastError = true)]
     private static extern IntPtr WglCreateContext(IntPtr deviceContext);
 
     [DllImport("opengl32.dll", EntryPoint = "wglMakeCurrent", SetLastError = true)]

@@ -116,7 +116,7 @@ public partial class App : System.Windows.Application
         Services.Logger.LogInformation(
             new EventId(1011, "VERIFY_CORE_GRAPHICS"),
             "verify-core graphics={Graphics}",
-            session.Graphics?.Diagnostics() ?? "none");
+            session.Graphics?.Diagnostics() ?? ("none: " + ZamanGames.Application.Emulation.Hosting.GlContext.CreationError));
 
         var started = session.Start(gamePath);
         if (!started.Loaded)
