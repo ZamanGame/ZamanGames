@@ -601,6 +601,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Firmware is the user's to supply and ours to look for. When it is missing the screen says
+        // which names and which folder, and nothing is downloaded on their behalf.
+        var bios = new ZamanGames.Application.Bios.BiosService(AppPaths.DataRoot).Check(game.ConsoleSystem?.Slug);
+        if (bios.NeedsBios && !bios.Satisfied)
+        {
+            details.SetStatus(string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["play.biosMissing"],
+                game.ConsoleSystem?.NameAr ?? string.Empty,
+                ZamanGames.Localization.Bidi.Isolate(bios.FolderPath),
+                ZamanGames.Localization.Bidi.Isolate(string.Join("، ", bios.Missing))));
+            return;
+        }
+
         var coresPath = Path.Combine(AppPaths.DataRoot, "cores");
         var report = await new CoreDiscoveryService().DiscoverAsync(coresPath).ConfigureAwait(true);
         var choice = CoreResolver.ForSystem(report, game.ConsoleSystem?.Slug);
@@ -628,7 +642,7 @@ public partial class MainWindow : Window
         var view = new GameSessionView();
         view.SetLabels(
             _localizer["play.stop"],
-            _localizer["play.hint"],
+            _localizer[ZamanGames.Application.Emulation.Input.ControllerHint.KeyFor(game.ConsoleSystem?.Slug)],
             _localizer["play.frames"],
             _localizer["play.rate"],
             _localizer["play.audio"],

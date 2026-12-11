@@ -335,3 +335,12 @@ delivered, the rate it reached and when, and that row is what moves a console to
 shorter than sixty frames is refused with the reason, because a core that dies after two frames has
 not shown it can run a game. `SystemVerificationService.ApplyAsync` re-derives the status from the
 evidence, so deleting the proof takes the claim away with it.
+
+## TD-031 - The product sets the core options that make a core run without firmware (2026-12-11)
+Flycast's HLE BIOS switch (`flycast_hle_bios`) ships **disabled** and the core expects the frontend to
+decide; the owner's rule is that a core runs with no external BIOS file. `CoreOptionDefaults` sets it
+to enabled before the core initialises, because the option is marked "restart required". Dreamcast
+therefore asks the user for nothing, and `BiosCatalog` no longer lists it.
+Firmware stays the user's file where a core genuinely needs it: Beetle PSX wants one region BIOS, so
+`BiosService` looks in `<data>/bios/ps1/`, names the files it is waiting for, and never downloads
+anything. Source for the Flycast option and its default: the core's own `libretro_core_options.h`.

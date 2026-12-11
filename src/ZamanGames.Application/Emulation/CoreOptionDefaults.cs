@@ -1,0 +1,43 @@
+namespace ZamanGames.Application.Emulation;
+
+/// <summary>
+/// The core options the product sets itself, so a user never has to open a core's settings to make
+/// a game run. Each entry is a decision with a reason, not a preference: Flycast ships its HLE BIOS
+/// switch off and expects a frontend to decide, and the owner's rule is that a core runs without an
+/// external BIOS, so it is turned on here.
+/// </summary>
+public static class CoreOptionDefaults
+{
+    private static readonly Dictionary<string, (string Key, string Value)[]> Options =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            // Flycast: high-level emulation of the Dreamcast BIOS, so no external file is needed.
+            // It is marked "restart required", which is why it is set before the core initialises.
+            ["flycast"] = new[] { ("flycast_hle_bios", "enabled") },
+        };
+
+    /// <summary>The options to set for a core id, or an empty list when the core needs none.</summary>
+    public static IReadOnlyList<(string Key, string Value)> For(string? coreId) =>
+        coreId is not null && Options.TryGetValue(coreId.Trim(), out var pairs)
+            ? pairs
+            : Array.Empty<(string, string)>();
+
+    /// <summary>Applies them to a session that has not started yet.</summary>
+    public static void Apply(LibretroSession session, string? coreId)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        foreach (var (key, value) in For(coreId))
+        {
+            session.SetCoreOption(key, value);
+        }
+    }
+
+    /// <summary>"flycast_libretro.dll" becomes "flycast".</summary>
+    public static string CoreIdFromPath(string corePath)
+    {
+        var name = Path.GetFileNameWithoutExtension(corePath);
+        const string suffix = "_libretro";
+        return name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ? name[..^suffix.Length] : name;
+    }
+}

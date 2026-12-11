@@ -132,6 +132,15 @@ public sealed class Localizer
         ["play.hint"] = (
             "الأسهم للحركة، وZ وX وA وS للأزرار، وEnter للبدء، وQ وW للأزرار العلوية",
             "Arrows to move, Z X A S for the buttons, Enter to start, Q and W for the shoulders"),
+        ["play.hint.nintendo"] = (
+            "الأسهم للحركة، وX لزر A وZ لزر B، وEnter للبدء",
+            "Arrows to move, X for A and Z for B, Enter to start"),
+        ["play.hint.snes"] = (
+            "الأسهم للحركة، وX لـA وZ لـB وA لـY وS لـX، وEnter للبدء",
+            "Arrows to move, X for A, Z for B, A for Y, S for X, Enter to start"),
+        ["play.hint.sega"] = (
+            "الأسهم للحركة، وZ لزر A وX لزر B وA لزر C، وEnter للبدء",
+            "Arrows to move, Z for A, X for B, A for C, Enter to start"),
         ["play.frames"] = ("الإطارات: {0}", "Frames: {0}"),
         ["play.rate"] = ("السرعة: {0} إطار/ثانية من {1}", "Rate: {0} of {1} fps"),
         ["play.audio"] = ("الصوت: اتشغّل {0}، اتسقط {1}", "Audio: {0} played, {1} dropped"),
@@ -152,6 +161,9 @@ public sealed class Localizer
         ["play.stateFailed"] = ("الحالة مش اتحفظت: {0}", "The state was not saved: {0}"),
         ["play.audioNoDevice"] = ("الصوت: مفيش جهاز صوت على الجهاز ده", "Sound: there is no audio device on this machine"),
         ["play.audioUnavailable"] = ("الصوت: مخرج غير متاح ({0})", "Audio: output not available ({0})"),
+        ["play.biosMissing"] = (
+            "{0} محتاج ملفات BIOS عشان يشتغل. حطّها في المجلد: {1} — الملفات الناقصة: {2}",
+            "{0} needs BIOS files to run. Put them in: {1} - missing: {2}"),
         ["play.noCore"] = ("مفيش كور لده لسه: {0}", "No core for this yet: {0}"),
         ["play.noCore.system"] = ("مفيش كور لجهاز «{0}» في مجلد الكورات", "No core for {0} in the cores folder"),
         ["play.noCore.folder"] = ("مجلد الكورات مش موجود: {0}", "The cores folder is not there: {0}"),

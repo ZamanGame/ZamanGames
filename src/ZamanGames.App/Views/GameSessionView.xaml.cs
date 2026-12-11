@@ -179,6 +179,12 @@ public partial class GameSessionView : UserControl, IDisposable
         {
             _audio = new AudioOutput();
             _session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, _audio);
+
+            // Set before the core initialises: some options only take effect on init, and the
+            // product's own defaults are what make a core run without the user opening settings.
+            ZamanGames.Application.Emulation.CoreOptionDefaults.Apply(
+                _session,
+                ZamanGames.Application.Emulation.CoreOptionDefaults.CoreIdFromPath(corePath));
             var started = _session.Start(gamePath);
             if (!started.Loaded)
             {

@@ -131,6 +131,12 @@ public sealed class LibretroSession : IDisposable
     /// <summary>The pixel format the core settled on, which a renderer must convert from.</summary>
     public LibretroPixelFormat PixelFormat => _environmentState.PixelFormat;
 
+    /// <summary>
+    /// Sets a core option before the core initialises. Options are the core's own switches; the
+    /// frontend's job is to have an answer ready when the core asks, not to leave it guessing.
+    /// </summary>
+    public void SetCoreOption(string key, string value) => _environmentState.SetVariable(key, value);
+
     /// <summary>Environment commands the core asked for that are not implemented yet.</summary>
     public IReadOnlyCollection<uint> DeclinedCommands => _environmentState.DeclinedCommands;
 

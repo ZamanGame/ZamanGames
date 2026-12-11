@@ -294,3 +294,13 @@ machine plays it, because this one has nothing to play it on.
 - The Windows sink asks `waveOutGetNumDevs` before opening. This machine answers zero, so the
   session line reads «الصوت: مفيش جهاز صوت على الجهاز ده» instead of a driver code; a device that
   exists but refuses still shows its code. 2 tests cover the distinction (188 total).
+
+## 2026-12-11 - Dreamcast needs no BIOS, and the product makes sure of it
+
+- `CoreOptionDefaults` sets `flycast_hle_bios=enabled` before the core initialises; the core's own
+  header lists that option with the default `disabled`, which is why setting it is the product's job.
+- `BiosCatalog` no longer lists Dreamcast. A test pins that, so a later change cannot quietly bring
+  back a firmware requirement the owner refused.
+- `BiosService` still handles the one system that genuinely needs files (PlayStation: any one of the
+  three region BIOS files in `<data>/bios/ps1/`), names the missing files and downloads nothing.
+- 10 tests for this (208 in total).

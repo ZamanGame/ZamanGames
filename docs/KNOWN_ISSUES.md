@@ -81,6 +81,10 @@
   runs on it. A session that is killed rather than stopped writes no proof, which is correct but
   means an interrupted test proves nothing.
 
+- **Dreamcast has no game run yet.** The core option that removes the BIOS requirement is set by the
+  product and covered by a test, but no Dreamcast game has been started through the library, so the
+  console stays Planned until one runs. A free homebrew CD image is needed for that run.
+
 ## Risks being watched
 
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which

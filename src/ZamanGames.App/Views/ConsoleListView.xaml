@@ -17,8 +17,9 @@
         <TextBlock x:Name="SummaryText" Grid.Row="1" FontSize="13" Margin="0,0,0,12"
                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
 
-        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="10,6">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="10,6" ClipToBounds="True">
+            <!-- Clipped to the card: a scrolled row must not be drawn over the card's own edge. -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" ClipToBounds="True">
                 <!-- The vertical scrollbar sits on the left in an RTL layout; this margin keeps it
                      off the row content instead of drawing over it. -->
                 <ItemsControl x:Name="ConsolesItems" Margin="16,0,0,0">
