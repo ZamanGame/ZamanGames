@@ -261,3 +261,13 @@ input-bitmask answer.
 - In the running app: the 240p Test Suite was started from the library, ran, and stopped. The row
   written was `fceumm / 240p Test Suite / 725 frames / 60.1 fps`, and the consoles screen then showed
   Nintendo as "مدعوم" while the other systems stayed "مخطط". 186 tests in total.
+
+### The two proof rows the app wrote
+
+| Core | Game | Frames | Rate | Console after |
+| --- | --- | --- | --- | --- |
+| fceumm | 240p Test Suite | 725 | 60.1 fps | NES -> مدعوم |
+| snes9x | StarWars Mode 7 | 481 | 60.1 fps | SNES -> مدعوم |
+
+Both games were started from the library screen and stopped with the session's own stop button, so
+the row came from the product's own session and not from a script.
