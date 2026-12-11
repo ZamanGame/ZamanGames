@@ -114,6 +114,8 @@ public sealed class Localizer
         ["diag.coresFound"] = ("كورات libretro موجودة: {0}", "libretro cores found: {0}"),
         ["diag.coresNone"] = ("مفيش كورات libretro في المجلد", "No libretro cores in that folder"),
         ["diag.unknownFiles"] = ("ملفات تانية في مجلد الكورات: {0}", "Other files in the cores folder: {0}"),
+        ["diag.coresVerified"] = ("كورات اتأكد إنها libretro: {0}", "Cores that answered as libretro: {0}"),
+        ["diag.coresUnverified"] = ("كورات مش متحقق منها: {0}", "Cores that did not verify: {0}"),
         ["diag.diskFree"] = ("مساحة فاضية: {0} جيجا", "Free space: {0} GB"),
         ["diag.diskLow"] = ("المساحة الفاضية قليلة: {0} جيجا", "Low free space: {0} GB"),
         ["diag.diskUnknown"] = ("مساحة القرص مش معروفة", "Disk space is unknown"),

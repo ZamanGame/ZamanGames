@@ -152,7 +152,12 @@ public partial class MainWindow : Window
             _localizer["diag.title"],
             _localizer["diag.rerun"],
             _localizer["diag.hint"],
-            check => string.Format(CultureInfo.CurrentCulture, _localizer[check.Id], check.Detail),
+            // The detail is a path, a number or a file name: isolated so a Latin value inside an
+            // Arabic sentence keeps its order on screen.
+            check => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer[check.Id],
+                ZamanGames.Localization.Bidi.Isolate(check.Detail)),
             severity => severity switch
             {
                 ZamanGames.Application.Diagnostics.CheckSeverity.Ok => _localizer["diag.ok"],

@@ -187,3 +187,20 @@ selling. Licensing therefore stops being a selection criterion.
   binary must state what they contain. Recording is a fact-keeping duty, not a gate.
 - **The product stays free.** MIT for this repository, no paid tier, no selling, and the code
   stays public on GitHub. The Windows mirror being public is permanent (TD-016).
+
+## TD-020 - A core is probed, never assumed (2026-12-11)
+Phase 5 needs to know whether a file in the cores folder is really a libretro core. The probe:
+
+1. **Loads the library, calls `retro_api_version` and `retro_get_system_info`, then unloads it.**
+   No callback is registered, no game is loaded, no frame is run. The probe answers "is this a
+   libretro core, and what does it call itself" and nothing else.
+2. **A verified core is still not a playable core.** Verification means the file answered the API
+   calls with version 1. It does not mean a game runs; that only comes from a real launch.
+3. **Every failure has a name.** File missing, failed to load, not a libretro core, unsupported
+   API version - each is reported with the reason instead of being counted as fine.
+4. **Loading a core runs code from that file.** That is inherent to a libretro frontend, so the
+   probe runs only when the user opens the control center and asks for the checks; it never runs
+   in the background, and it only touches files named `*_libretro.{dll,so,dylib}`.
+5. **The success path is proven by a two-function fake core built from source in the test suite**
+   (`tests/ZamanGames.Tests/fixtures/fake_libretro_core.c`), so no emulator is shipped or
+   downloaded to test the probe.

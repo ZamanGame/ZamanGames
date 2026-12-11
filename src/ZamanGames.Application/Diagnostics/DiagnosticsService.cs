@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ZamanGames.Application.Emulation;
 using ZamanGames.Database;
 using ZamanGames.Domain.Enums;
 
@@ -22,7 +23,8 @@ public sealed record DiagnosticsReport(
     IReadOnlyList<DiagnosticCheck> Checks,
     int CoresFound,
     int CoresKnown,
-    int UnknownFiles)
+    int UnknownFiles,
+    int CoresVerified)
 {
     public bool HasFailure => Checks.Any(c => c.Severity == CheckSeverity.Failed);
 }
@@ -40,12 +42,18 @@ public sealed class DiagnosticsService
     private readonly ZamanDbContext _db;
     private readonly string _dataRoot;
     private readonly CoreDiscoveryService _discovery;
+    private readonly LibretroCoreProbe _probe;
 
-    public DiagnosticsService(ZamanDbContext db, string dataRoot, CoreDiscoveryService? discovery = null)
+    public DiagnosticsService(
+        ZamanDbContext db,
+        string dataRoot,
+        CoreDiscoveryService? discovery = null,
+        LibretroCoreProbe? probe = null)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _dataRoot = dataRoot ?? string.Empty;
         _discovery = discovery ?? new CoreDiscoveryService();
+        _probe = probe ?? new LibretroCoreProbe();
     }
 
     public async Task<DiagnosticsReport> RunAsync(
@@ -69,6 +77,35 @@ public sealed class DiagnosticsService
             discovery.Cores.Count > 0 ? CheckSeverity.Ok : CheckSeverity.Warning,
             discovery.Cores.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
+        // A discovered core is only "verified" when it answers the libretro API call. Loading a
+        // core runs the code in that file, so this happens only when the user asks for diagnostics.
+        var verified = 0;
+        var failed = new List<string>();
+        foreach (var core in discovery.Cores)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = _probe.Probe(core.Path);
+            if (result.IsVerified)
+            {
+                verified++;
+            }
+            else
+            {
+                // A dash, not brackets: mirrored brackets in an RTL sentence read as broken text.
+                failed.Add($"{core.FileName} - {result.Status}");
+            }
+        }
+
+        if (discovery.Cores.Count > 0)
+        {
+            checks.Add(new DiagnosticCheck(
+                failed.Count == 0 ? "diag.coresVerified" : "diag.coresUnverified",
+                failed.Count == 0 ? CheckSeverity.Ok : CheckSeverity.Warning,
+                failed.Count == 0
+                    ? verified.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    : $"{verified}/{discovery.Cores.Count}: {string.Join(", ", failed)}"));
+        }
+
         if (discovery.UnknownFiles.Count > 0)
         {
             checks.Add(new DiagnosticCheck(
@@ -80,7 +117,7 @@ public sealed class DiagnosticsService
         checks.Add(CheckDiskSpace());
         checks.Add(await CheckLibraryAsync(cancellationToken).ConfigureAwait(false));
 
-        return new DiagnosticsReport(checks, discovery.Cores.Count, discovery.KnownCount, discovery.UnknownFiles.Count);
+        return new DiagnosticsReport(checks, discovery.Cores.Count, discovery.KnownCount, discovery.UnknownFiles.Count, verified);
     }
 
     private DiagnosticCheck CheckDataRoot()
