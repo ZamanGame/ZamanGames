@@ -625,6 +625,12 @@ public partial class MainWindow : Window
         var history = new PlayHistoryService(db);
         var historyId = await history.RecordStartAsync(game.Id, DateTimeOffset.UtcNow).ConfigureAwait(true);
 
+        view.SetSlots(
+            _localizer["play.slot"],
+            _localizer["play.slotEmpty"],
+            _localizer["play.slotInfo"],
+            _localizer["play.deleteState"],
+            _localizer["play.stateDeleted"]);
         view.SetControls(controlsLabel);
         view.Stopped += async (_, _) =>
         {

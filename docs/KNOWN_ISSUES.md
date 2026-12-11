@@ -65,8 +65,9 @@
     the next start with their real duration and the reason recorded; the screen shows the durations.
     What remains is that the recorded duration runs to the next start, not to the moment the app
     died, which is the closest honest approximation available.
-17. **Save states are one slot per game in the UI.** The store supports slots; the session screen
-    uses slot 0 only, and there is no list of states with dates and sizes yet.
+17. **Save states showed one slot and no dates - fixed 2026-12-11.** The game screen now offers four
+    slots, shows the selected slot's date and size (or that it is empty), and can delete a slot
+    without touching the battery save.
 
 ## Risks being watched
 

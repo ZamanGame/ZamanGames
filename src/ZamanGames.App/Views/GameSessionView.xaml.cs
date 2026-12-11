@@ -34,6 +34,14 @@ public partial class GameSessionView : UserControl, IDisposable
     private string _stateLoadedLabel = "State loaded";
     private string _stateNoneLabel = "No saved state yet";
     private string _stateFailedLabel = "The state was not saved: {0}";
+    private string _slotLabel = "Slot {0}";
+    private string _slotEmptyLabel = "empty";
+    private string _slotInfoLabel = "{0} · {1} bytes";
+    private string _stateDeletedLabel = "State deleted";
+    private int _slot;
+
+    /// <summary>How many state slots the screen offers.</summary>
+    private const int SlotCount = 4;
 
     public GameSessionView()
     {
@@ -46,6 +54,65 @@ public partial class GameSessionView : UserControl, IDisposable
 
     /// <summary>Whether a core is really running.</summary>
     public bool IsRunning => _runner is { IsRunning: true };
+
+    /// <summary>Sets the slot labels and fills the slot list.</summary>
+    public void SetSlots(string slotLabel, string emptyLabel, string infoLabel, string deleteLabel, string deletedLabel)
+    {
+        _slotLabel = slotLabel;
+        _slotEmptyLabel = emptyLabel;
+        _slotInfoLabel = infoLabel;
+        _stateDeletedLabel = deletedLabel;
+        DeleteStateButton.Content = deleteLabel;
+
+        SlotBox.Items.Clear();
+        for (var slot = 0; slot < SlotCount; slot++)
+        {
+            SlotBox.Items.Add(string.Format(CultureInfo.CurrentCulture, _slotLabel, slot + 1));
+        }
+
+        SlotBox.SelectedIndex = 0;
+        RefreshSlotLine();
+    }
+
+    /// <summary>
+    /// Describes the selected slot: empty, or the date it was written and its size. A slot the user
+    /// cannot see the state of is a slot they will overwrite by accident.
+    /// </summary>
+    private void RefreshSlotLine()
+    {
+        if (_saves is null || _gameId == Guid.Empty)
+        {
+            SlotText.Text = _slotEmptyLabel;
+            return;
+        }
+
+        var info = _saves.DescribeState(_gameId, _slot);
+        SlotText.Text = info is null
+            ? _slotEmptyLabel
+            : string.Format(
+                CultureInfo.CurrentCulture,
+                _slotInfoLabel,
+                info.WrittenAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
+                info.SizeBytes.ToString("N0", CultureInfo.CurrentCulture));
+    }
+
+    private void OnSlotChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        _slot = Math.Max(0, SlotBox.SelectedIndex);
+        RefreshSlotLine();
+    }
+
+    private void OnDeleteStateClicked(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (_saves is null || _gameId == Guid.Empty)
+        {
+            return;
+        }
+
+        _saves.DeleteState(_gameId, _slot);
+        RefreshSlotLine();
+        SaveText.Text = _stateDeletedLabel;
+    }
 
     /// <summary>Names the controller mapping in force, so it is visible where it applies.</summary>
     public void SetControls(string label) => ControlsText.Text = label;
@@ -236,7 +303,8 @@ public partial class GameSessionView : UserControl, IDisposable
             return;
         }
 
-        _saves.SaveState(_gameId, state);
+        _saves.SaveState(_gameId, state, _slot);
+        RefreshSlotLine();
         SaveText.Text = string.Format(
             CultureInfo.CurrentCulture,
             _stateSavedLabel,
@@ -251,7 +319,7 @@ public partial class GameSessionView : UserControl, IDisposable
             return;
         }
 
-        var state = _saves.LoadState(_gameId);
+        var state = _saves.LoadState(_gameId, _slot);
         if (state is null)
         {
             SaveText.Text = _stateNoneLabel;

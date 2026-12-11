@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 21:31 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 21:36 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -21,6 +21,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Console catalog | 36 systems, owner's order, honest statuses | Test asserts idempotent seeding and PS1 first |
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
 | Scan progress and cancel | The library shows an indeterminate progress bar, a live file counter and a cancel button while a folder is scanned; scan, import and the missing-file check run off the UI thread | 47 tests at the time; both states captured in the running app: the counter advanced 597 -> 9533 on a 12,000-file folder, and cancelling reported "nothing was added" |
+| State slots | The game screen offers four state slots with the selected slot's date and size, and a delete that leaves the battery save alone | 9 store tests (153 total); in the running app the slot line read `12/11/2026 9:36 · 202,816 بايت` after a save |
 | Controllers | `ControllerProfileService` resolves the mapping for a game at three levels (this game, then its console, then global), reads it as key-to-button pairs and refuses to half-apply a profile whose JSON cannot be read; the game screen names the level in force | 8 tests (153 total); in the running app with a console profile in the database the panel read `التحكم: خريطة الجهاز` instead of the default |
 | Open sessions | A play session left open by a killed app is closed on the next start with its real duration and the reason recorded | 2 tests; in the running app the log said `closed 4 play sessions left open` and the history changed from "still open" to 16, 41 and 44 minutes |
 | Saves | `SaveDataStore` keeps one battery save and per-slot state snapshots per game, copying the previous file to `.bak` before every write and never deleting a battery save from a cleanup path; the session reads the battery save out of the core and puts it back before the first frame, and makes/restores state snapshots through `retro_serialize` | 9 tests (143 total); in the running app (Wine) «حفظ الحالة» wrote **202,816 bytes** and the panel said so, and «تحميل الحالة» reported the state was loaded while the game kept running (467 then 588 frames at 59.7-59.8 fps) |
