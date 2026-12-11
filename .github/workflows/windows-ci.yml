@@ -70,6 +70,47 @@ jobs:
           Get-Content $log.FullName
           if ($code -ne 0) { throw "self-test failed with exit code $code" }
 
+      - name: "Real core on Windows: run a real game through the pipeline"
+        shell: pwsh
+        run: |
+          # The acceptance gate for the first real engine: a real libretro core, a real Game Boy
+          # ROM, our own session code, on a real Windows machine. Both downloads are public and
+          # neither binary is stored in the repository.
+          $work = Join-Path $env:RUNNER_TEMP "realcore"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://buildbot.libretro.com/nightly/windows/x86_64/latest/mgba_libretro.dll.zip" `
+            -OutFile (Join-Path $work "mgba.zip")
+          Expand-Archive (Join-Path $work "mgba.zip") -DestinationPath $work -Force
+
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb" `
+            -OutFile (Join-Path $work "libbet.gb")
+
+          dotnet publish tools/real-core-check-win/RealCoreCheckWin.csproj -c Release -o (Join-Path $work "app")
+
+          $exe = Join-Path $work "app\RealCoreCheckWin.exe"
+          if (-not (Test-Path $exe)) { throw "the real-core check did not publish: $exe" }
+
+          $output = & $exe (Join-Path $work "mgba_libretro.dll") (Join-Path $work "libbet.gb") 600 (Join-Path $work "frame.bmp") 2>&1
+          $code = $LASTEXITCODE
+          $output | ForEach-Object { Write-Host $_ }
+          if ($code -ne 0) { throw "the real core run failed with exit code $code" }
+          if (-not ($output -match 'loaded=True')) { throw "the core did not load the game" }
+          if (-not ($output -match 'delivered=600')) { throw "the core did not deliver 600 frames" }
+          if (-not ($output -match 'distinct frames')) { throw "the frame hash line is missing" }
+          if (-not (Test-Path (Join-Path $work "frame.bmp"))) { throw "no frame image was written" }
+
+      - name: Upload the real core's last frame
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-core-frame
+          path: ${{ runner.temp }}/realcore/frame.bmp
+          if-no-files-found: warn
+          retention-days: 3
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
