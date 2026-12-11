@@ -103,8 +103,26 @@ public sealed class GlContext : IDisposable
         var lastError = current ? 0 : Marshal.GetLastWin32Error();
         var wglGen = OperatingSystem.IsWindows() ? WglGetProcAddress("glGenFramebuffers") : IntPtr.Zero;
         var module = GetModuleHandle("opengl32.dll");
+        var modulePath = LoadedModulePath(module);
         var gen = GetProcAddress("glGenFramebuffers");
-        return $"current={current} err={lastError} madeOn={CreatedOnThread} now={Environment.CurrentManagedThreadId} gl={version} renderer={renderer} gen={gen.ToInt64():x} wgl={wglGen.ToInt64():x} module={module.ToInt64():x}";
+        return $"current={current} err={lastError} madeOn={CreatedOnThread} now={Environment.CurrentManagedThreadId} gl={version} renderer={renderer} gen={gen.ToInt64():x} wgl={wglGen.ToInt64():x} opengl32={modulePath}";
+    }
+
+    /// <summary>
+    /// The file a loaded module actually came from. Windows resolves a few names from its own list
+    /// before it looks beside the executable, so a DLL copied next to the app is not proof that the
+    /// process loaded it; the path is.
+    /// </summary>
+    private static string LoadedModulePath(IntPtr module)
+    {
+        if (module == IntPtr.Zero || !OperatingSystem.IsWindows())
+        {
+            return "-";
+        }
+
+        var buffer = new char[512];
+        var length = GetModuleFileName(module, buffer, buffer.Length);
+        return length <= 0 ? "-" : new string(buffer, 0, (int)length);
     }
 
     private static string ReadString(IntPtr pointer) =>
@@ -610,6 +628,9 @@ public sealed class GlContext : IDisposable
 
     [DllImport("opengl32.dll", EntryPoint = "wglGetProcAddress", CharSet = CharSet.Ansi)]
     private static extern IntPtr WglGetProcAddress(string name);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetModuleFileNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetModuleFileName(IntPtr module, [Out] char[] buffer, int size);
 
     [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode)]
     private static extern IntPtr GetModuleHandle(string module);

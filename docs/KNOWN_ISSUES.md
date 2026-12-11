@@ -98,6 +98,17 @@
   which is what happened with Flycast here. Running cores out of process is the fix and is not
   built yet; until then a bad core means the user's session disappears.
 
+- **KI-01: the Dreamcast check on native Windows does not pass yet.** The `windows-ci` job has a step
+  that runs a real Flycast session on `windows-latest` and expects a proof row. It downloads the core,
+  a 65 KB MIT-licensed SH-4 demo, and Mesa's llvmpipe, copies Mesa next to the executable, and runs
+  `--verify-core`. It fails with `verify exit=3`, the core refused the game, with no reason recorded
+  from the core itself. The leading hypothesis is that Windows resolves `opengl32.dll` from its own
+  known list and ignores the Mesa copy beside the executable, leaving the session on the built-in
+  OpenGL 1.1 that no Dreamcast core can use. The step is `continue-on-error: true` so this known
+  failure cannot hide a different regression, it still throws and still exits non-zero on its own,
+  and it becomes required again in the same commit that makes it pass. The same command on the
+  Windows build under Wine passes (303 frames, 1,205,566 non-zero frame bytes, `recorded=True`).
+
 ## Risks being watched
 
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which

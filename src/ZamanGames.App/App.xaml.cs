@@ -99,6 +99,11 @@ public partial class App : System.Windows.Application
             return 4;
         }
 
+        // The core's own words, in the app log: a refusal usually comes with a reason that only the
+        // core knows, and this mode has no window to show it in.
+        ZamanGames.Application.Emulation.LibretroEnvironment.CoreLog = (level, text) =>
+            Services.Logger.LogInformation(new EventId(1012, "CORE_LOG"), "core log {Level}: {Text}", level, text);
+
         var input = new KeyboardInputSource();
         input.Press("START");
         using var audio = new AudioOutput();

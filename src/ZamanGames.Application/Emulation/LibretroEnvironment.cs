@@ -65,15 +65,36 @@ public sealed class LibretroEnvironment
 
     private static readonly IntPtr LogPointer = Marshal.GetFunctionPointerForDelegate(LogCallback);
 
+    /// <summary>
+    /// Where a core's own messages go when the frontend wants them somewhere other than the error
+    /// stream: a core that refuses a game usually says why in its own words, and a window has no
+    /// console to read.
+    /// </summary>
+    public static Action<uint, string>? CoreLog { get; set; }
+
     private static void OnCoreLog(uint level, IntPtr format, IntPtr args)
     {
         _ = args;
+        var text = Marshal.PtrToStringUTF8(format) ?? "";
+
+        var sink = CoreLog;
+        if (sink is not null)
+        {
+            try
+            {
+                sink(level, text);
+            }
+            catch (Exception)
+            {
+                // A logging sink that throws must never take the core down with it.
+            }
+        }
+
         if (!Trace)
         {
             return;
         }
 
-        var text = Marshal.PtrToStringUTF8(format);
         Console.Error.WriteLine($"core log {level}: {text}");
         Console.Error.Flush();
     }
