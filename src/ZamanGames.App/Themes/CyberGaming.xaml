@@ -1,18 +1,20 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Cyber Gaming (default theme), tokens from docs/design/tokens.json -->
+    <!-- Generated from docs/design/tokens.json by scripts/generate-themes.py. Do not edit by hand. -->
+    <!-- Theme: Cyber Gaming / سايبر جيمنج -->
     <Color x:Key="BackgroundColor">#080B16</Color>
     <Color x:Key="PrimaryColor">#176BFF</Color>
     <Color x:Key="SecondaryColor">#8B5CF6</Color>
     <Color x:Key="AccentColor">#00E5FF</Color>
 
-    <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}" />
-    <SolidColorBrush x:Key="SurfaceBrush" Color="#0F1424" />
-    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}" />
-    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource SecondaryColor}" />
-    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#080B16" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#171A24" />
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#176BFF" />
+    <SolidColorBrush x:Key="SecondaryBrush" Color="#8B5CF6" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#00E5FF" />
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4FFFFFF" />
+    <SolidColorBrush x:Key="NavBackgroundBrush" Color="#0F121D" />
 
     <FontFamily x:Key="UiFont">Segoe UI, Noto Sans Arabic, Tahoma</FontFamily>
 

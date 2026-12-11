@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\ZamanGames.Database\ZamanGames.Database.csproj" />
     <ProjectReference Include="..\..\src\ZamanGames.Infrastructure\ZamanGames.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ZamanGames.Diagnostics\ZamanGames.Diagnostics.csproj" />
+    <ProjectReference Include="..\..\src\ZamanGames.Localization\ZamanGames.Localization.csproj" />
   </ItemGroup>
 
 </Project>

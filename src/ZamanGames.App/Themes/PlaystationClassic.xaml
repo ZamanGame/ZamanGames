@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Generated from docs/design/tokens.json by scripts/generate-themes.py. Do not edit by hand. -->
+    <!-- Theme: PlayStation Classic / بلايستيشن كلاسيك -->
+    <Color x:Key="BackgroundColor">#101820</Color>
+    <Color x:Key="PrimaryColor">#003791</Color>
+    <Color x:Key="SecondaryColor">#0070D1</Color>
+    <Color x:Key="AccentColor">#B8C5D6</Color>
+
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#101820" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1E262D" />
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#003791" />
+    <SolidColorBrush x:Key="SecondaryBrush" Color="#0070D1" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#B8C5D6" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4FFFFFF" />
+    <SolidColorBrush x:Key="NavBackgroundBrush" Color="#171F27" />
+
+    <FontFamily x:Key="UiFont">Segoe UI, Noto Sans Arabic, Tahoma</FontFamily>
+
+    <Style x:Key="TitleText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="BodyText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+
+    <Style x:Key="CardBorder" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="24" />
+    </Style>
+</ResourceDictionary>
