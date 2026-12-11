@@ -31,7 +31,8 @@
                 <TextBlock x:Name="NavRetro" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10"
                            Foreground="{DynamicResource TextSecondaryBrush}" Cursor="Hand"
                            MouseLeftButtonUp="OnRetroClicked" />
-                <TextBlock x:Name="NavCores" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10" />
+                <TextBlock x:Name="NavCores" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10"
+                           MouseLeftButtonUp="OnCoresClicked" Cursor="Hand" />
                 <TextBlock x:Name="NavControllers" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10"
                            MouseLeftButtonUp="OnControlCenterClicked" Cursor="Hand" />
                 <TextBlock x:Name="NavSaves" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10" />

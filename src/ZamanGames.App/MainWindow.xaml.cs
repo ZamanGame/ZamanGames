@@ -312,6 +312,121 @@ public partial class MainWindow : Window
         PageTitleText.Text = title;
     }
 
+    private async void OnCoresClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        await ShowCoresAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Core manager. It lists the cores actually on the machine, with the file and size they really
+    /// are, and the consoles a real session has proved them on - a core nothing has run yet says so
+    /// instead of looking installed and ready.
+    /// </summary>
+    private async Task ShowCoresAsync()
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var panel = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Vertical };
+
+        panel.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            Text = _localizer["cores.title"],
+            FontSize = 26,
+            FontWeight = System.Windows.FontWeights.Bold,
+            Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
+            Margin = new Thickness(0, 0, 0, 6),
+        });
+
+        panel.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            Text = _localizer["cores.subtitle"],
+            Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 18),
+        });
+
+        var files = Directory.Exists(AppPaths.CoresRoot)
+            ? Directory.GetFiles(AppPaths.CoresRoot).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray()
+            : Array.Empty<string>();
+
+        var proofs = await db.CoreVerifications
+            .GroupBy(v => v.CoreId)
+            .Select(g => new { CoreId = g.Key, Count = g.Count() })
+            .ToListAsync()
+            .ConfigureAwait(true);
+
+        if (files.Length == 0)
+        {
+            panel.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = _localizer["cores.empty"],
+                Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+        else
+        {
+            panel.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = string.Format(CultureInfo.CurrentCulture, _localizer["cores.count"], files.Length),
+                Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+                Margin = new Thickness(0, 0, 0, 12),
+            });
+        }
+
+        foreach (var file in files)
+        {
+            var coreId = ZamanGames.Application.Emulation.CoreOptionDefaults.CoreIdFromPath(file);
+            var size = new FileInfo(file).Length;
+            var proved = proofs.FirstOrDefault(p => string.Equals(p.CoreId, coreId, StringComparison.OrdinalIgnoreCase));
+
+            var row = new System.Windows.Controls.Border
+            {
+                Background = (System.Windows.Media.Brush)FindResource("SurfaceBrush"),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(18, 14, 18, 14),
+                Margin = new Thickness(0, 0, 0, 10),
+            };
+
+            var text = new System.Windows.Controls.StackPanel();
+            text.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = Path.GetFileName(file),
+                FontSize = 16,
+                Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
+            });
+            text.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = string.Format(CultureInfo.CurrentCulture, "{0} · {1:0.0} MB", ZamanGames.Localization.Bidi.Isolate(coreId), size / (1024.0 * 1024.0)),
+                FontSize = 13,
+                Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+                Margin = new Thickness(0, 4, 0, 0),
+            });
+            text.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = proved is null
+                    ? _localizer["cores.unproven"]
+                    : string.Format(CultureInfo.CurrentCulture, _localizer["cores.proven"], ZamanGames.Localization.Bidi.Isolate($"{proved.Count}")),
+                FontSize = 13,
+                Foreground = (System.Windows.Media.Brush)FindResource(proved is null ? "TextSecondaryBrush" : "AccentBrush"),
+                Margin = new Thickness(0, 4, 0, 0),
+            });
+
+            row.Child = text;
+            panel.Children.Add(row);
+        }
+
+        var host = new System.Windows.Controls.ScrollViewer
+        {
+            Content = panel,
+            VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+        };
+
+        PageHost.Content = host;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.cores"];
+    }
+
     private async void OnConsolesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         await ShowConsolesAsync().ConfigureAwait(true);

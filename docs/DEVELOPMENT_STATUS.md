@@ -90,3 +90,12 @@ this file is Windows-verified, and the app still has no real emulator core.
 2. Phase 4 leftover: a launch-time re-check of the root a game lives on (needs the launch
    button, which does not exist yet).
 3. Phase 6: the first real core through the launch pipeline.
+
+## Core manager screen (unverified)
+
+The sidebar's «مدير الكورات» now has a handler and a screen that lists the core files actually in
+`<data>/cores`, each with its file name, core id, size in MB, and the consoles a real session has
+proved it on (counted from `CoreVerifications`). A core nothing has run says «لسه ما اتأكدش على أي
+نظام» instead of looking ready. It is wired, builds and the suite is green, but **it has not been
+looked at yet**: the screenshot attempt ran an older build, so the next run must open it, look at it,
+and only then call it done.

@@ -106,4 +106,7 @@ public static class AppPaths
     public static string DatabasePath => Path.Combine(DataRoot, "data", "zamangames.db");
 
     public static string BackupRoot => Path.Combine(DataRoot, "backups");
+
+    /// <summary>Where the cores themselves live: one file per core, named as libretro names them.</summary>
+    public static string CoresRoot => Path.Combine(DataRoot, "cores");
 }
