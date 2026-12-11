@@ -555,7 +555,9 @@ public partial class MainWindow : Window
             _localizer["play.hint"],
             _localizer["play.frames"],
             _localizer["play.rate"],
-            _localizer["play.audio"]);
+            _localizer["play.audio"],
+            _localizer["play.audioUnavailable"],
+            (System.Windows.Media.Brush)FindResource("DangerBrush"));
 
         _keyboard.ReleaseAll();
         var error = view.Start(choice.Core.Path, game.FilePath, _keyboard, new ZamanGames.App.Audio.WaveOutAudioSinkFactory());

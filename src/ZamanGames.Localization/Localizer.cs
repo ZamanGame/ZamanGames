@@ -127,6 +127,7 @@ public sealed class Localizer
         ["play.frames"] = ("الفريمات: {0}", "Frames: {0}"),
         ["play.rate"] = ("السرعة: {0} من {1} فريم/ثانية", "Rate: {0} of {1} fps"),
         ["play.audio"] = ("الصوت: اتشغّل {0}، اتسقط {1}", "Audio: {0} played, {1} dropped"),
+        ["play.audioUnavailable"] = ("الصوت: مخرج غير متاح ({0})", "Audio: output not available ({0})"),
         ["play.noCore"] = ("مفيش كور لده لسه: {0}", "No core for this yet: {0}"),
         ["play.failed"] = ("التشغيل فشل: {0}", "The launch failed: {0}"),
         ["diag.inputMap"] = ("أزرار مربوطة: {0}", "Mapped keys: {0}"),

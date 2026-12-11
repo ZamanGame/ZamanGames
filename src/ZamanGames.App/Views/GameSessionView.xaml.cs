@@ -24,6 +24,9 @@ public partial class GameSessionView : UserControl, IDisposable
     private string _framesLabel = "Frames: {0}";
     private string _rateLabel = "Rate: {0} / {1} fps";
     private string _audioLabel = "Audio: {0} played, {1} dropped";
+    private string _audioUnavailableLabel = "Audio: output not available ({0})";
+    private System.Windows.Media.Brush? _warningBrush;
+    private string? _audioError;
 
     public GameSessionView()
     {
@@ -38,13 +41,22 @@ public partial class GameSessionView : UserControl, IDisposable
     public bool IsRunning => _runner is { IsRunning: true };
 
     /// <summary>Sets the labels this view shows; the window owns the language.</summary>
-    public void SetLabels(string stop, string hint, string frames, string rate, string audio)
+    public void SetLabels(
+        string stop,
+        string hint,
+        string frames,
+        string rate,
+        string audio,
+        string audioUnavailable,
+        System.Windows.Media.Brush? warningBrush)
     {
         StopButton.Content = stop;
         HintText.Text = hint;
         _framesLabel = frames;
         _rateLabel = rate;
         _audioLabel = audio;
+        _audioUnavailableLabel = audioUnavailable;
+        _warningBrush = warningBrush;
     }
 
     /// <summary>
@@ -68,8 +80,9 @@ public partial class GameSessionView : UserControl, IDisposable
             var rate = (int)Math.Max(1, Math.Round(_session.AvInfo.SampleRate));
             if (!_audio.Start(sinkFactory.Create(rate), rate))
             {
-                // No device is not a failed launch: the game runs and the panel says there is no sound.
-                AudioText.Text = _audio.Error ?? string.Empty;
+                // No device is not a failed launch: the game runs and the panel says there is no
+                // sound, in one labelled line, once.
+                _audioError = _audio.Error ?? "-";
             }
 
             _session.FrameReady += OnFrameReady;
@@ -123,17 +136,27 @@ public partial class GameSessionView : UserControl, IDisposable
             (_runner?.TargetFps ?? 0).ToString("0.00", CultureInfo.CurrentCulture));
 
         var audio = _audio?.Stats;
-        if (audio is not null && audio.DeviceOpen)
+        if (audio is { DeviceOpen: true })
         {
             AudioText.Text = string.Format(
                 CultureInfo.CurrentCulture,
                 _audioLabel,
                 audio.FramesPlayed,
                 audio.FramesDropped);
+            AudioText.Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush");
+        }
+        else if (_audioError is not null)
+        {
+            // One line, with its label, in the warning colour. Never a bare code and never twice.
+            AudioText.Text = string.Format(
+                CultureInfo.CurrentCulture,
+                _audioUnavailableLabel,
+                ZamanGames.Localization.Bidi.Isolate(_audioError));
+            AudioText.Foreground = _warningBrush ?? (System.Windows.Media.Brush)FindResource("DangerBrush");
         }
 
         StateText.Text = _coreName is null ? string.Empty : _coreName;
-        ErrorText.Text = stats.Error ?? _audio?.Error ?? string.Empty;
+        ErrorText.Text = stats.Error ?? string.Empty;
 
         if (!stats.Running && stats.Error is not null)
         {
