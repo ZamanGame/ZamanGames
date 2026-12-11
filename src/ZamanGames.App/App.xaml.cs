@@ -176,7 +176,7 @@ public partial class App : System.Windows.Application
 
             Services.Logger.LogInformation(
                 new EventId(1010, "VERIFY_CORE"),
-                "verify-core finished frames={Frames} rate={Rate} target={Target} audioOpen={AudioOpen} litBytes={Lit} pictureBytes={PictureBytes} console={Console} recorded={Recorded} refused={Refused} becameSupported={BecameSupported} error={Error}",
+                "verify-core finished frames={Frames} rate={Rate} target={Target} audioOpen={AudioOpen} litBytes={Lit} pictureBytes={PictureBytes} console={Console} recorded={Recorded} refused={Refused} becameSupported={BecameSupported} declined={Declined} error={Error}",
                 stats.Frames,
                 Math.Round(stats.ActualFps, 1),
                 Math.Round(fps, 2),
@@ -187,6 +187,7 @@ public partial class App : System.Windows.Application
                 outcome.Recorded,
                 outcome.RefusedReason ?? "-",
                 outcome.ConsoleBecameSupported,
+                string.Join(",", session.DeclinedCommands),
                 stats.Error ?? "-");
 
             if (!outcome.Recorded || lit == 0)
