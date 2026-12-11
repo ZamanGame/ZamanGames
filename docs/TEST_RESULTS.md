@@ -215,3 +215,14 @@ Windows, which only a person in front of a Windows desktop can confirm.
   from the core; the battery save is 0 because that cartridge has none.
 - In the running app: «حفظ الحالة» wrote 202,816 bytes and the panel said `اتحفظت الحالة: 202,816`,
   then «تحميل الحالة» said `اتحمّلت الحالة` with the game still running.
+
+## 2026-12-11 - Controllers and open sessions
+
+- `ControllerProfileService`: 8 tests - no mapping, global, console beats global, game beats both,
+  another console's mapping ignored, another game's mapping ignored, mapping read as pairs, broken
+  JSON reporting nothing. 153 tests in total.
+- `CloseOpenSessionsAsync`: 2 tests - an open session is closed with its real duration and reason,
+  a properly closed one is left alone.
+- In the running app (Wine): the log line `closed 4 play sessions left open`, the details screen
+  showing durations (16, 41, 44 minutes) where it had said "still open", and the game panel reading
+  `التحكم: خريطة الجهاز` with a console profile in the database, `التحكم: الخريطة الافتراضية` without.

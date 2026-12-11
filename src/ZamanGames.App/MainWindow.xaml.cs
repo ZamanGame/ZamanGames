@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using ZamanGames.App.Theming;
 using ZamanGames.App.Views;
+using ZamanGames.Application.Controllers;
 using ZamanGames.Application.Diagnostics;
 using ZamanGames.Application.Emulation;
 using ZamanGames.Application.Emulation.Input;
@@ -33,11 +34,16 @@ public partial class MainWindow : Window
     // the same instance, so the mapping proved on screen is the mapping a core gets.
     private readonly KeyboardInputSource _keyboard = new(portCount: 1);
 
+    // The source the window feeds keys into: the built-in keyboard map, or the game's own mapping
+    // when a controller profile applies to it.
+    private KeyboardInputSource _activeInput;
+
     public MainWindow()
     {
         InitializeComponent();
         _themes = new ThemeService(System.Windows.Application.Current.Resources);
         _settings = App.Services.GetRequiredService<SettingsStore>();
+        _activeInput = _keyboard;
         Loaded += OnLoaded;
         PreviewKeyDown += OnWindowPreviewKeyDown;
         PreviewKeyUp += OnWindowPreviewKeyUp;
@@ -147,25 +153,37 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (PageHost.Content is not DiagnosticsView view || !_keyboard.Press(e.Key.ToString()))
+        if (PageHost.Content is GameSessionView)
+        {
+            _activeInput.Press(e.Key.ToString());
+            return;
+        }
+
+        if (PageHost.Content is not DiagnosticsView view || !_activeInput.Press(e.Key.ToString()))
         {
             return;
         }
 
         view.ShowPressedButtons(
-            ZamanGames.Application.Emulation.Input.RetroPadNames.Describe(_keyboard.Poll(0)),
+            ZamanGames.Application.Emulation.Input.RetroPadNames.Describe(_activeInput.Poll(0)),
             _localizer["diag.inputNone"]);
     }
 
     private void OnWindowPreviewKeyUp(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (PageHost.Content is not DiagnosticsView view || !_keyboard.Release(e.Key.ToString()))
+        if (PageHost.Content is GameSessionView)
+        {
+            _activeInput.Release(e.Key.ToString());
+            return;
+        }
+
+        if (PageHost.Content is not DiagnosticsView view || !_activeInput.Release(e.Key.ToString()))
         {
             return;
         }
 
         view.ShowPressedButtons(
-            ZamanGames.Application.Emulation.Input.RetroPadNames.Describe(_keyboard.Poll(0)),
+            ZamanGames.Application.Emulation.Input.RetroPadNames.Describe(_activeInput.Poll(0)),
             _localizer["diag.inputNone"]);
     }
 
@@ -175,7 +193,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ReleaseKeyboard()
     {
-        _keyboard.ReleaseAll();
+        _activeInput.ReleaseAll();
         if (PageHost.Content is DiagnosticsView view)
         {
             view.ShowPressedButtons(null, _localizer["diag.inputNone"]);
@@ -565,12 +583,32 @@ public partial class MainWindow : Window
             _localizer["play.stateNone"],
             _localizer["play.stateFailed"]);
 
-        _keyboard.ReleaseAll();
+        // A controller mapping made for this game, then for its console, then the global one; with
+        // none of them the built-in keyboard map applies and the panel says so.
+        var profileChoice = await new ControllerProfileService(db)
+            .ResolveAsync(game.Id, game.ConsoleSystemId)
+            .ConfigureAwait(true);
+        var mapping = profileChoice.Found
+            ? ControllerProfileService.ReadMapping(profileChoice.Profile!)
+            : Array.Empty<KeyValuePair<string, uint>>();
+        _activeInput = mapping.Count > 0
+            ? new KeyboardInputSource(RetroPadKeyMap.FromPairs(mapping))
+            : _keyboard;
+
+        var controlsLabel = profileChoice.Level switch
+        {
+            ZamanGames.Domain.Enums.ControllerProfileScope.Game => _localizer["play.controlsGame"],
+            ZamanGames.Domain.Enums.ControllerProfileScope.Console => _localizer["play.controlsConsole"],
+            ZamanGames.Domain.Enums.ControllerProfileScope.Global => _localizer["play.controlsGlobal"],
+            _ => _localizer["play.controlsDefault"],
+        };
+
+        _activeInput.ReleaseAll();
         var saves = new ZamanGames.Application.Saves.SaveDataStore(Path.Combine(AppPaths.DataRoot, "saves"));
         var error = view.Start(
             choice.Core.Path,
             game.FilePath,
-            _keyboard,
+            _activeInput,
             new ZamanGames.App.Audio.WaveOutAudioSinkFactory(),
             game.Id,
             saves);
@@ -587,9 +625,11 @@ public partial class MainWindow : Window
         var history = new PlayHistoryService(db);
         var historyId = await history.RecordStartAsync(game.Id, DateTimeOffset.UtcNow).ConfigureAwait(true);
 
+        view.SetControls(controlsLabel);
         view.Stopped += async (_, _) =>
         {
-            _keyboard.ReleaseAll();
+            _activeInput.ReleaseAll();
+            _activeInput = _keyboard;
             await history.RecordEndAsync(historyId, DateTimeOffset.UtcNow, "user stopped").ConfigureAwait(true);
             await ShowLibraryAsync().ConfigureAwait(true);
         };

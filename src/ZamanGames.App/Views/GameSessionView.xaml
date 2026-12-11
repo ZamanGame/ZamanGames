@@ -54,6 +54,8 @@
                                Foreground="{DynamicResource TextPrimaryBrush}" />
                     <TextBlock x:Name="AudioText" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="ControlsText" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBlock x:Name="SaveText" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBlock x:Name="ErrorText" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"

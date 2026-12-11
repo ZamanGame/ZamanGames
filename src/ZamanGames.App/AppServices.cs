@@ -69,6 +69,17 @@ public sealed class AppServices : IDisposable
             {
                 Logger.LogInformation(new EventId(1005, "CONSOLE_CATALOG_SEEDED"), "seeded {Count} console systems", seeded);
             }
+
+            // A session that was never closed is what a killed app leaves behind: close it now, so
+            // the history shows a bounded play instead of one that looks like it is still running.
+            var closed = new PlayHistoryService(scope.ServiceProvider.GetRequiredService<ZamanDbContext>())
+                .CloseOpenSessionsAsync(DateTimeOffset.UtcNow, "closed when the app started again")
+                .GetAwaiter()
+                .GetResult();
+            if (closed > 0)
+            {
+                Logger.LogInformation(new EventId(1006, "PLAY_SESSIONS_CLOSED"), "closed {Count} play sessions left open", closed);
+            }
         }
         else
         {

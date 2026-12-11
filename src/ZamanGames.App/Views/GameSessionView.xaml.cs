@@ -47,6 +47,9 @@ public partial class GameSessionView : UserControl, IDisposable
     /// <summary>Whether a core is really running.</summary>
     public bool IsRunning => _runner is { IsRunning: true };
 
+    /// <summary>Names the controller mapping in force, so it is visible where it applies.</summary>
+    public void SetControls(string label) => ControlsText.Text = label;
+
     /// <summary>Sets the labels this view shows; the window owns the language.</summary>
     public void SetLabels(
         string stop,

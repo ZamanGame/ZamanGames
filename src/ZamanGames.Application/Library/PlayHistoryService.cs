@@ -39,6 +39,36 @@ public sealed class PlayHistoryService
         _db.PlayHistory.CountAsync(h => h.GameId == gameId, cancellationToken);
 
     /// <summary>Records a session that reached a running engine. The caller owns the start time.</summary>
+    /// <summary>
+    /// Closes every play session that was never closed, which is what a killed app leaves behind.
+    /// The duration is measured to the moment the app started again, and the reason says so, so the
+    /// history shows a bounded session instead of one that looks like it is still running.
+    /// </summary>
+    public async Task<int> CloseOpenSessionsAsync(
+        DateTimeOffset now,
+        string reason,
+        CancellationToken cancellationToken = default)
+    {
+        var open = await _db.PlayHistory
+            .Where(p => p.EndedAt == null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var row in open)
+        {
+            row.EndedAt = now;
+            row.DurationSeconds = (int)Math.Max(0, (now - row.StartedAt).TotalSeconds);
+            row.ExitReason = reason;
+        }
+
+        if (open.Count > 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return open.Count;
+    }
+
     public async Task<long> RecordStartAsync(
         Guid gameId,
         DateTimeOffset startedAt,
