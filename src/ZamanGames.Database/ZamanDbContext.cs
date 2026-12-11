@@ -13,6 +13,7 @@ public sealed class ZamanDbContext : DbContext
 
     // Catalog
     public DbSet<ConsoleSystem> ConsoleSystems => Set<ConsoleSystem>();
+    public DbSet<CoreVerification> CoreVerifications => Set<CoreVerification>();
     public DbSet<GameGenre> GameGenres => Set<GameGenre>();
     public DbSet<Game> Games => Set<Game>();
     public DbSet<GameMetadata> GameMetadata => Set<GameMetadata>();
@@ -58,6 +59,14 @@ public sealed class ZamanDbContext : DbContext
         });
 
         b.Entity<GameGenre>(e => e.HasIndex(x => x.Slug).IsUnique());
+
+        b.Entity<CoreVerification>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.ConsoleSystemId, x.VerifiedAtUtc });
+            e.HasOne(x => x.ConsoleSystem).WithMany()
+                .HasForeignKey(x => x.ConsoleSystemId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         b.Entity<Game>(e =>
         {

@@ -692,6 +692,19 @@ public partial class MainWindow : Window
             _activeInput.ReleaseAll();
             _activeInput = _keyboard;
             await history.RecordEndAsync(historyId, DateTimeOffset.UtcNow, "user stopped").ConfigureAwait(true);
+
+            // A run that delivered real frames is the evidence behind calling this console
+            // supported. It is recorded here, from the session that produced it, so the status on
+            // the consoles screen comes from a game that actually ran.
+            var verification = new ZamanGames.Application.Library.SystemVerificationService(db);
+            await verification.RecordRunAsync(
+                game.ConsoleSystemId,
+                choice.Core.CoreId,
+                view.FramesDelivered,
+                view.ActualFps,
+                game.Id,
+                game.Title).ConfigureAwait(true);
+
             await ShowLibraryAsync().ConfigureAwait(true);
         };
 

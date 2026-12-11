@@ -251,3 +251,13 @@ The first frame of each is kept: `zaman-snes-frame.png`, `zaman-nes-frame.png`.
 6 new tests (179 total) cover the environment calls that crashed Mesen: content info as an array,
 as one pipe-separated string, with no extensions, with a null pointer, controller info, and the
 input-bitmask answer.
+
+## 2026-12-11 - A console becomes supported because a game ran on it
+
+- `SystemVerificationService`: 6 tests - a real run records game, core and frames; a run under the
+  sixty-frame floor is refused with the reason and records nothing; a run with no core is refused;
+  the first run promotes the console and says it did; a console with no evidence never becomes
+  supported; `ApplyAsync` brings a console in line with evidence already recorded.
+- In the running app: the 240p Test Suite was started from the library, ran, and stopped. The row
+  written was `fceumm / 240p Test Suite / 725 frames / 60.1 fps`, and the consoles screen then showed
+  Nintendo as "مدعوم" while the other systems stayed "مخطط". 186 tests in total.

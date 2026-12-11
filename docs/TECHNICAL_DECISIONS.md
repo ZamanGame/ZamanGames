@@ -327,3 +327,11 @@ router does handle controllers) and writes the value for `GET_INPUT_BITMASKS`, w
 answered with a yes and no number.
 `GET_CORE_OPTIONS_VERSION` stays at 1: answering 0 sends a core to the older `SET_VARIABLES` path,
 and Snes9x segfaults when it takes that path.
+
+## TD-030 - A console is supported because a game ran on it, not because a table says so (2026-12-11)
+`ConsoleSystems.SupportStatus` used to be a value in a source table, which meant "supported" was an
+opinion someone typed. A `CoreVerifications` row now records the game, the core, the frames the core
+delivered, the rate it reached and when, and that row is what moves a console to Supported. A run
+shorter than sixty frames is refused with the reason, because a core that dies after two frames has
+not shown it can run a game. `SystemVerificationService.ApplyAsync` re-derives the status from the
+evidence, so deleting the proof takes the claim away with it.

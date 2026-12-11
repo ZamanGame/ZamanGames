@@ -55,6 +55,16 @@ public partial class GameSessionView : UserControl, IDisposable
     /// <summary>Whether a core is really running.</summary>
     public bool IsRunning => _runner is { IsRunning: true };
 
+    /// <summary>
+    /// Frames the core actually delivered before the session stopped. Kept after shutdown, because
+    /// the proof that a console works is how many frames it produced, and that number has to
+    /// survive the session that produced it.
+    /// </summary>
+    public int FramesDelivered { get; private set; }
+
+    /// <summary>The rate the run reached, in frames per second, kept for the same reason.</summary>
+    public double ActualFps { get; private set; }
+
     /// <summary>Sets the slot labels and fills the slot list.</summary>
     public void SetSlots(string slotLabel, string emptyLabel, string infoLabel, string deleteLabel, string deletedLabel)
     {
@@ -212,6 +222,8 @@ public partial class GameSessionView : UserControl, IDisposable
     public void Shutdown()
     {
         WriteBatterySave();
+        FramesDelivered = _runner is null ? FramesDelivered : (int)_runner.Stats.Frames;
+        ActualFps = _runner?.Stats.ActualFps ?? ActualFps;
         _timer.Stop();
         _session?.FrameReady -= OnFrameReady;
         _runner?.Stop();

@@ -258,6 +258,46 @@ namespace ZamanGames.Database.Migrations
                     b.ToTable("CoreRegistry");
                 });
 
+            modelBuilder.Entity("ZamanGames.Domain.Entities.CoreVerification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("ActualFps")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("ConsoleSystemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CoreId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FramesDelivered")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("GameId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GameTitle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("VerifiedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsoleSystemId", "VerifiedAtUtc");
+
+                    b.ToTable("CoreVerifications");
+                });
+
             modelBuilder.Entity("ZamanGames.Domain.Entities.CoreVersionRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -877,6 +917,17 @@ namespace ZamanGames.Database.Migrations
                         .IsRequired();
 
                     b.Navigation("Engine");
+                });
+
+            modelBuilder.Entity("ZamanGames.Domain.Entities.CoreVerification", b =>
+                {
+                    b.HasOne("ZamanGames.Domain.Entities.ConsoleSystem", "ConsoleSystem")
+                        .WithMany()
+                        .HasForeignKey("ConsoleSystemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ConsoleSystem");
                 });
 
             modelBuilder.Entity("ZamanGames.Domain.Entities.CoreVersionRecord", b =>

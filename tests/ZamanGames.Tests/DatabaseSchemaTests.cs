@@ -32,11 +32,12 @@ public sealed class DatabaseSchemaTests : IDisposable
             .Where(n => !n.StartsWith("sqlite_", StringComparison.Ordinal) && !n.StartsWith("__", StringComparison.Ordinal))
             .ToList();
 
-        Assert.True(tables.Count == 24, $"tables={tables.Count}: {string.Join(",", tables.OrderBy(x => x))}");
+        Assert.True(tables.Count == 25, $"tables={tables.Count}: {string.Join(",", tables.OrderBy(x => x))}");
         Assert.Contains("Games", tables);
         Assert.Contains("CoreRegistry", tables);
         Assert.Contains("StorageLocations", tables);
         Assert.Contains("SaveFiles", tables);
+        Assert.Contains("CoreVerifications", tables);
     }
 
     [Fact]

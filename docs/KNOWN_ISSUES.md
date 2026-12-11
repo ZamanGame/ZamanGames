@@ -76,9 +76,10 @@
   is accepted or declined. FCEUmm runs the same ROM through the same code, so NES is covered by
   FCEUmm and Mesen is not offered for it. Re-test when Mesen publishes a new build; the trace is
   `ZAMAN_TRACE_ENV=1`.
-- **NES and SNES are proven at the core level, not yet through the app window.** FCEUmm and Snes9x
-  both load a real game and deliver frames through the product's session (180 and 181 frames, one
-  distinct frame per emulated change), but neither has been opened from the library screen yet.
+- **Only NES has a recorded verification so far.** FCEUmm and Snes9x both play from the library
+  screen, but the proof row is written when a session stops, and the SNES session that ran was
+  started on a build without that code. The next SNES run records it and moves the console to
+  supported the same way NES did.
 
 ## Risks being watched
 
