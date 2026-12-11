@@ -18,13 +18,7 @@ public sealed class DatabaseSchemaTests : IDisposable
             .UseSqlite($"Data Source={_dbPath}")
             .Options);
 
-    public void Dispose()
-    {
-        if (File.Exists(_dbPath))
-        {
-            File.Delete(_dbPath);
-        }
-    }
+    public void Dispose() => TempFiles.DeleteFile(_dbPath);
 
     [Fact]
     public void Migrations_create_the_full_schema()

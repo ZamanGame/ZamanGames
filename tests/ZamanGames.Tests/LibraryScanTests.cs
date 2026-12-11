@@ -11,13 +11,7 @@ public sealed class LibraryScanTests : IDisposable
 
     public LibraryScanTests() => Directory.CreateDirectory(_root);
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-    }
+    public void Dispose() => TempFiles.DeleteDirectory(_root);
 
     private string WriteFile(string relativePath, int bytes = 64)
     {

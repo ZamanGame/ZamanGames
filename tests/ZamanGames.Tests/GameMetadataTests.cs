@@ -12,13 +12,7 @@ public sealed class GameMetadataTests : IDisposable
 
     public GameMetadataTests() => Directory.CreateDirectory(_root);
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-    }
+    public void Dispose() => TempFiles.DeleteDirectory(_root);
 
     private async Task<(ZamanDbContext Db, Game Game)> SetupAsync()
     {
