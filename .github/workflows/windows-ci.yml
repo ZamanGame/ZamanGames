@@ -38,7 +38,7 @@ jobs:
       - name: Publish win-x64
         run: dotnet publish src/ZamanGames.App -c Release -r win-x64 --self-contained true -o publish/win-x64
 
-      - name: Self-test (real Windows: compose services, create and migrate the database, write a log)
+      - name: "Self-test: compose services, create and migrate the database, write a log"
         shell: pwsh
         run: |
           $exe = "publish/win-x64/ZamanGames.App.exe"
