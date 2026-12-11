@@ -192,3 +192,16 @@ https://github.com/ZamanGame/ZamanGames/actions/runs/48851831834
 What it proves: a real libretro core runs a real game through our pipeline on real Windows.
 What it does not prove: the app's own window, keyboard and sound on Windows - those were verified
 under Wine only, and the runner has no audio device either.
+
+## 2026-12-11 - Real Windows: the app itself plays a game (run #36)
+
+`ZamanGames.App.exe --play-test <core> <rom>` plays a game for three seconds through the same
+pieces the window uses and exits 0 only when frames were produced. Run #36 (`9bd96ee`) ran it on
+`windows-latest`: **success in 2 min 58 s**, step 11 green.
+
+Under Wine on this machine the same mode reports: `frames=180 rate=59.7 target=59.73 audioOpen=False
+audioPlayed=0 audioDropped=386560 audioError=waveOut 2`, exit code 0.
+
+What it proves: the app's own composition (keyboard source, waveOut sink, session, paced loop)
+plays a real game on real Windows. What it does not prove: the window's drawing and the panel on
+Windows, which only a person in front of a Windows desktop can confirm.
