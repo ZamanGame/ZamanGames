@@ -182,6 +182,13 @@ jobs:
             $exe = Join-Path $publish "ZamanGames.App.exe"
             $core = Join-Path $work "flycast_libretro.dll"
             $rom = Join-Path $work "chroma.elf"
+
+            # Mesa picks its own driver from what the machine offers, and on a runner that is D3D12
+            # over the Basic Render Driver - which the core died on. The software rasterizer is what
+            # this check needs: the frame is verified, not the drawing speed.
+            $env:GALLIUM_DRIVER = 'llvmpipe'
+            $env:MESA_LOADER_DRIVER_OVERRIDE = 'llvmpipe'
+            $env:LIBGL_ALWAYS_SOFTWARE = '1'
             $proc = Start-Process -FilePath $exe `
               -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
               -Wait -PassThru
