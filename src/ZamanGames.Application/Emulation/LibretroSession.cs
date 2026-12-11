@@ -459,7 +459,12 @@ public sealed class LibretroSession : IDisposable
         // copied out with glReadPixels. BGRX byte order is what XRGB8888 means on the wire.
         if (data == HardwareFrameValid && width > 0 && height > 0)
         {
-            var pixels = ReadHardwareFrame((int)width, (int)height);
+            // The core drew into whatever framebuffer it was handed before this callback ran. Make
+            // sure one exists at this frame's size, then read from the one this frame is actually
+            // in: the default framebuffer until a frontend framebuffer exists, ours afterwards.
+            var drawnInto = Graphics?.CurrentFramebuffer ?? 0;
+            Graphics?.EnsureFramebuffer((int)width, (int)height);
+            var pixels = ReadHardwareFrame((int)width, (int)height, drawnInto);
             if (pixels is not null)
             {
                 LastFrame = pixels;
@@ -482,7 +487,7 @@ public sealed class LibretroSession : IDisposable
     }
 
     /// <summary>Copies the current framebuffer out of the graphics context, or null if it cannot.</summary>
-    private byte[]? ReadHardwareFrame(int width, int height)
+    private byte[]? ReadHardwareFrame(int width, int height, uint framebuffer)
     {
         if (Graphics is null)
         {
@@ -508,7 +513,13 @@ public sealed class LibretroSession : IDisposable
                 Marshal.GetDelegateForFunctionPointer<GlFinishDelegate>(finishAddress)();
             }
 
+            Graphics.BindFramebuffer(framebuffer);
             readPixels(0, 0, width, height, GlBgra, GlUnsignedByte, buffer);
+            if (framebuffer != 0)
+            {
+                Graphics.BindFramebuffer(0);
+            }
+
             var frame = new byte[length];
             Marshal.Copy(buffer, frame, 0, length);
 

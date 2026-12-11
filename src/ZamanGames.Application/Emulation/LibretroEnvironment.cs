@@ -302,11 +302,12 @@ public sealed class LibretroEnvironment
     private static GlContext? _sharedGraphics;
 
     /// <summary>
-    /// The framebuffer a hardware-rendered core draws into. Zero is the context's own default
-    /// framebuffer, which is where the pbuffer or hidden window surface is bound, and what the
-    /// readback in the session copies from.
+    /// The framebuffer a hardware-rendered core draws into: one this frontend made at the size the
+    /// core reports, so the rectangle read back is the rectangle drawn. Zero means no framebuffer
+    /// has been made yet, which is the context's default - the first frame lands there.
     /// </summary>
-    private static UIntPtr OnGetCurrentFramebuffer() => UIntPtr.Zero;
+    private static UIntPtr OnGetCurrentFramebuffer() =>
+        _sharedGraphics is null ? UIntPtr.Zero : _sharedGraphics.CurrentFramebuffer;
 
     private static IntPtr OnGetProcAddress(IntPtr name)
     {

@@ -66,8 +66,144 @@ public sealed class GlContext : IDisposable
         return EglGetProcAddress(name);
     }
 
+    private readonly Dictionary<string, Delegate> _entryPoints = new(StringComparer.Ordinal);
+
+    private uint _framebuffer;
+    private uint _framebufferTexture;
+    private int _framebufferWidth;
+    private int _framebufferHeight;
+
+    /// <summary>The framebuffer a hardware-rendered core draws into, or zero before one is made.</summary>
+    public uint CurrentFramebuffer => _framebuffer;
+
+    /// <summary>
+    /// A framebuffer this frontend owns, sized to the frame the core reports, so the core draws into
+    /// a rectangle the frontend controls. A core left on the window's default framebuffer draws at a
+    /// size the frontend never asked for: that is why the Linux pbuffer, already the size of the
+    /// frame, reads back a real picture while the Windows window read back noise. The first call
+    /// creates it; a call with a new frame size replaces it. Returns zero if the driver cannot.
+    /// </summary>
+    public uint EnsureFramebuffer(int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+        {
+            return _framebuffer;
+        }
+
+        if (_framebuffer != 0 && width == _framebufferWidth && height == _framebufferHeight)
+        {
+            return _framebuffer;
+        }
+
+        ReleaseFramebuffer();
+
+        uint texture = 0;
+        uint framebuffer = 0;
+        try
+        {
+            var genTextures = EntryPoint<GlGenTexturesDelegate>("glGenTextures");
+            var bindTexture = EntryPoint<GlBindTextureDelegate>("glBindTexture");
+            var texImage = EntryPoint<GlTexImage2DDelegate>("glTexImage2D");
+            var texParameter = EntryPoint<GlTexParameteriDelegate>("glTexParameteri");
+            var genFramebuffers = EntryPoint<GlGenFramebuffersDelegate>("glGenFramebuffers");
+            var bindFramebuffer = EntryPoint<GlBindFramebufferDelegate>("glBindFramebuffer");
+            var attach = EntryPoint<GlFramebufferTexture2DDelegate>("glFramebufferTexture2D");
+            var status = EntryPoint<GlCheckFramebufferStatusDelegate>("glCheckFramebufferStatus");
+
+            genTextures(1, ref texture);
+            bindTexture(GlTexture2D, texture);
+            texImage(GlTexture2D, 0, GlRgba8, width, height, 0, GlRgba, GlUnsignedByte, IntPtr.Zero);
+            texParameter(GlTexture2D, GlTextureMinFilter, GlLinear);
+            texParameter(GlTexture2D, GlTextureMagFilter, GlLinear);
+
+            genFramebuffers(1, ref framebuffer);
+            bindFramebuffer(GlFramebufferTarget, framebuffer);
+            attach(GlFramebufferTarget, GlColorAttachment0, GlTexture2D, texture, 0);
+            var complete = status(GlFramebufferTarget) == GlFramebufferComplete;
+
+            bindFramebuffer(GlFramebufferTarget, 0);
+            bindTexture(GlTexture2D, 0);
+
+            if (!complete)
+            {
+                DeleteFramebuffer(framebuffer, texture);
+                return 0;
+            }
+
+            _framebuffer = framebuffer;
+            _framebufferTexture = texture;
+            _framebufferWidth = width;
+            _framebufferHeight = height;
+            return framebuffer;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            DeleteFramebuffer(framebuffer, texture);
+            return 0;
+        }
+    }
+
+    /// <summary>Binds a framebuffer for reading; zero goes back to the window or pbuffer default.</summary>
+    public void BindFramebuffer(uint framebuffer) =>
+        EntryPoint<GlBindFramebufferDelegate>("glBindFramebuffer")(GlFramebufferTarget, framebuffer);
+
+    private void ReleaseFramebuffer()
+    {
+        if (_framebuffer == 0 && _framebufferTexture == 0)
+        {
+            return;
+        }
+
+        DeleteFramebuffer(_framebuffer, _framebufferTexture);
+        _framebuffer = 0;
+        _framebufferTexture = 0;
+        _framebufferWidth = 0;
+        _framebufferHeight = 0;
+    }
+
+    private void DeleteFramebuffer(uint framebuffer, uint texture)
+    {
+        try
+        {
+            if (framebuffer != 0)
+            {
+                EntryPoint<GlGenFramebuffersDelegate>("glDeleteFramebuffers")(1, ref framebuffer);
+            }
+
+            if (texture != 0)
+            {
+                EntryPoint<GlGenTexturesDelegate>("glDeleteTextures")(1, ref texture);
+            }
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // A driver that will not delete them still gives back the context on exit.
+        }
+    }
+
+    private T EntryPoint<T>(string name)
+        where T : Delegate
+    {
+        if (_entryPoints.TryGetValue(name, out var cached))
+        {
+            return (T)cached;
+        }
+
+        var address = GetProcAddress(name);
+        if (address == IntPtr.Zero)
+        {
+            throw new EntryPointNotFoundException(name);
+        }
+
+        var created = Marshal.GetDelegateForFunctionPointer<T>(address);
+        _entryPoints[name] = created;
+        return created;
+    }
+
     public void Dispose()
     {
+        ReleaseFramebuffer();
+
         if (OperatingSystem.IsWindows())
         {
             if (Context != IntPtr.Zero)
@@ -245,6 +381,43 @@ public sealed class GlContext : IDisposable
         public uint VisibleMask;
         public uint DamageMask;
     }
+
+    // ---- Framebuffer objects -----------------------------------------------------------------
+
+    private const uint GlTexture2D = 0x0DE1;
+    private const uint GlRgba = 0x1908;
+    private const uint GlUnsignedByte = 0x1401;
+    private const int GlRgba8 = 0x8058;
+    private const uint GlTextureMinFilter = 0x2801;
+    private const uint GlTextureMagFilter = 0x2800;
+    private const int GlLinear = 0x2601;
+    private const uint GlFramebufferTarget = 0x8D40;
+    private const uint GlColorAttachment0 = 0x8CE0;
+    private const uint GlFramebufferComplete = 0x8CD5;
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlGenTexturesDelegate(int count, ref uint textures);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlBindTextureDelegate(uint target, uint texture);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlTexImage2DDelegate(uint target, int level, int internalFormat, int width, int height, int border, uint format, uint type, IntPtr pixels);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlTexParameteriDelegate(uint target, uint parameter, int value);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlGenFramebuffersDelegate(int count, ref uint framebuffers);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlBindFramebufferDelegate(uint target, uint framebuffer);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlFramebufferTexture2DDelegate(uint target, uint attachment, uint textureTarget, uint texture, int level);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate uint GlCheckFramebufferStatusDelegate(uint target);
 
     [DllImport("libEGL.so.1", EntryPoint = "eglGetDisplay")]
     private static extern IntPtr EglGetDisplay(IntPtr nativeDisplay);
