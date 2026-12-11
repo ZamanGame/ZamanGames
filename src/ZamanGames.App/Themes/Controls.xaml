@@ -162,7 +162,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border Background="{DynamicResource SecondaryBrush}" CornerRadius="3" Opacity="0.7" />
+                    <!-- A scrollbar is furniture, not a status: a neutral grey keeps it from
+                         reading as a colour code next to the status pills. -->
+                    <Border Background="{DynamicResource TextSecondaryBrush}" CornerRadius="3" Opacity="0.35" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

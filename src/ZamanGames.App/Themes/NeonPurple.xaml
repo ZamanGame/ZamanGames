@@ -12,6 +12,7 @@
     <SolidColorBrush x:Key="PrimaryBrush" Color="#6D28D9" />
     <SolidColorBrush x:Key="SecondaryBrush" Color="#A855F7" />
     <SolidColorBrush x:Key="AccentBrush" Color="#EC4899" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="#43D17A" />
     <SolidColorBrush x:Key="DangerBrush" Color="#FF5C8A" />
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4FFFFFF" />

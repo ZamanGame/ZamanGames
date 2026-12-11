@@ -331,6 +331,7 @@ public partial class MainWindow : Window
         var accent = (System.Windows.Media.Brush)FindResource("AccentBrush");
         var secondary = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush");
         var danger = (System.Windows.Media.Brush)FindResource("DangerBrush");
+        var success = (System.Windows.Media.Brush)FindResource("SuccessBrush");
 
         var view = new ZamanGames.App.Views.ConsoleListView();
         view.Load(
@@ -346,11 +347,13 @@ public partial class MainWindow : Window
                 ZamanGames.Domain.Enums.SupportStatus.Experimental => _localizer["consoles.status.experimental"],
                 _ => _localizer["consoles.status.planned"],
             },
+            // One colour per meaning, and no two meanings share one: green for supported, orange
+            // for in development, purple for experimental, grey for planned.
             status => status switch
             {
-                ZamanGames.Domain.Enums.SupportStatus.Supported => accent,
+                ZamanGames.Domain.Enums.SupportStatus.Supported => success,
                 ZamanGames.Domain.Enums.SupportStatus.InDevelopment => accent,
-                ZamanGames.Domain.Enums.SupportStatus.Experimental => accent,
+                ZamanGames.Domain.Enums.SupportStatus.Experimental => (System.Windows.Media.Brush)FindResource("SecondaryBrush"),
                 _ => secondary,
             });
 
