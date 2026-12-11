@@ -1,9 +1,11 @@
 # Emulator Integration Status
 
-> ملخص بالعربي: الجدول ده بيقول الحقيقة دلوقتي: **مفيش محاكي واحد متكامل لحد الآن**. كلهم مرشحين، وكل واحد لازم يتأكد ترخيصه وتكامله ويشتغل بلعبة حقيقية قبل ما يتكتب "مدعوم".
+> ملخص بالعربي: الجدول ده بيقول الحقيقة دلوقتي: **مفيش محاكي واحد متكامل لحد الآن**. كلهم مرشحين، والاختيار بقى على أساس الكور اللي بيشتغل أحسن (قرار المالك ١١ ديسمبر ٦:٢٧ م)، والترخيص بيتسجل للمعلومة بس مش معيار اختيار. وأي كور لازم يشتغل بلعبة حقيقية قبل ما يتكتب "مدعوم".
 
-**Current state: Phase 0. No engine is integrated, no engine license has been verified,
-no game has been launched. Every row below is a candidate under evaluation.**
+**Current state: Phase 5 starting. No engine is integrated and no game has been launched.
+Every row below is a candidate under evaluation. The licence column is recorded for the public
+record only: per the owner's decision of 2026-12-11 18:27 (TD-019) a core is chosen by which one
+works best, not by its licence.**
 
 **Loading path (owner instruction 2026-12-11, TD-015): libretro cores only.** No standalone
 emulator is launched and no process adapter is written. A row whose engine has no usable
@@ -13,21 +15,22 @@ libretro core is "not available" for that system until an alternative core exist
 
 | System | Candidate engine | Integration kind | License (unverified, to confirm) | Status |
 |---|---|---|---|---|
-| PS1 | Beetle PSX (libretro) | Libretro core | Reported GPL-2.0; confirm current text | Candidate. DuckStation is out: reported non-commercial licence, and no standalone substitute (TD-015) |
+| PS1 | DuckStation (libretro core) or Beetle PSX | Libretro core | DuckStation: reported non-commercial; Beetle PSX: reported GPL-2.0 | Both are candidates again since TD-019; the one that works better is picked, licence recorded either way |
 | PS2 | PCSX2 (libretro core) | Libretro core | Reported LGPL-3.0; confirm current text | Candidate |
 | PS3 | RPCS3 (libretro core) | Libretro core | Reported GPL-2.0; confirm current text | Candidate (owner amendment: PS3 in V1) |
 | PSP | PPSSPP (libretro core) | Libretro core | Reported GPL-2.0-or-later | Candidate |
 | NES | Mesen (libretro core) | Libretro core | Reported GPL-3.0 | Candidate |
-| SNES | Snes9x (libretro core) | Libretro core | Reported custom non-commercial license; redistribution rules must be confirmed | Candidate |
+| SNES | Snes9x (libretro core) | Libretro core | Reported custom non-commercial license | Candidate (licence recorded, not a blocker per TD-019) |
 | GB/GBC/GBA | mGBA (libretro core) | Libretro core | Reported MPL-2.0 | Candidate |
 | N64 | Mupen64Plus (libretro core) | Libretro core | Reported GPL-2.0 | Candidate |
-| Mega Drive / Genesis | Genesis Plus GX (libretro core) | Libretro core | Reported custom non-commercial license; confirm | Candidate |
+| Mega Drive / Genesis | Genesis Plus GX (libretro core) | Libretro core | Reported custom non-commercial license | Candidate (licence recorded, not a blocker per TD-019) |
 | Dreamcast | Flycast (libretro core) | Libretro core | Reported GPL-2.0 | Candidate |
 | Arcade | MAME (libretro core) | Libretro core | Reported GPL-2.0 with special-case clauses | Candidate |
 
-The license column is recorded from general knowledge only. **No license in this table has
-been read in this project.** Each one is verified from the engine's own repository before an
-adapter is written, and the result is recorded in `THIRD_PARTY_LICENSES.md`.
+The licence column is recorded from general knowledge only. **No licence in this table has been
+read in this project.** Each one is read from the core's own repository before that core ships,
+and the result is recorded in `THIRD_PARTY_LICENSES.md`. Per TD-019 the licence is recorded, not
+used to filter: the core that works best is the one that ships.
 
 ## PS3 specifics (owner amendment, 2026-12-11)
 

@@ -65,6 +65,11 @@ The WPF shell compiles on Linux via `EnableWindowsTargeting`; running it require
 
 MIT - see [LICENSE](LICENSE). Copyright (c) 2026 Sana Software / سنا للبرمجيات.
 
+ZamanGames is free and open source: no paid tier, nothing sold, and the code stays public on
+GitHub. Cores are picked by which one works best, not by which licence is easiest (owner
+decision 2026-12-11 18:27, TD-019); the licence of every core is still recorded for the public
+record in [THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).
+
 ZamanGames does not bundle or distribute ROMs, commercial games, BIOS files,
 firmware, encryption keys or proprietary system files. Users supply files they
 are legally entitled to use. Third-party engine licenses are documented in

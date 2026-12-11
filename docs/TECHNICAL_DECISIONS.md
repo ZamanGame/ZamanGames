@@ -107,6 +107,8 @@ What this fixes for the project:
 4. **Licensing decides which core, not which emulator.** When a core's licence is
    non-commercial (DuckStation is the known case) the system gets an alternative core that is
    redistributable, not a standalone emulator with the same engine.
+   *Superseded on 2026-12-11 18:27 by TD-019: the owner made the product free, open source and
+   non-commercial, so the licence is recorded and no longer selects the core.*
 5. **Phases 5 and 6 are planned on this basis.** Core discovery, download, verification and
    the launch pipeline are libretro-core operations; no engine-specific process management is
    designed.
@@ -164,3 +166,24 @@ tracked roots:
    re-attach is visible the moment it happens, and the card stops showing the missing label.
 5. **Untracked locations are not searched.** The search covers only roots the user registered,
    so the app never wanders the disk on its own.
+
+## TD-019 - The licence is not how a core is chosen (2026-12-11, owner decision)
+Owner decision on 2026-12-11 18:27 EET, relayed from three voice messages: the product is not
+commercial, it is free, open source, and the code is public on GitHub, with no monopoly and no
+selling. Licensing therefore stops being a selection criterion.
+
+- **A core is chosen by what works, not by its licence.** The best-working libretro core for a
+  system wins; a permissive licence is not a tie-breaker and a restrictive one is not a reason to
+  pick a worse core.
+- **This supersedes point 4 of TD-015** (the rule that a non-commercial core forced an
+  alternative). Points 1, 2, 3 and 5 of TD-015 stand unchanged: libretro cores only, every V1
+  engine must be a libretro core or the system is marked unavailable, the development adapter
+  stays, and Phases 5-6 are planned on libretro operations.
+- **DuckStation is back as a PS1 candidate.** It was dropped only for its reported non-commercial
+  terms; with licensing out of the criteria its libretro core is a normal candidate again, and the
+  PS1 core is decided by which one works better.
+- **Licences are still recorded, never used to filter.** `THIRD_PARTY_LICENSES.md` keeps the
+  licence of every core the product ships or loads, because a public repository and a published
+  binary must state what they contain. Recording is a fact-keeping duty, not a gate.
+- **The product stays free.** MIT for this repository, no paid tier, no selling, and the code
+  stays public on GitHub. The Windows mirror being public is permanent (TD-016).
