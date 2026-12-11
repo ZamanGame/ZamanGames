@@ -94,18 +94,25 @@ public partial class App : System.Windows.Application
         var sound = audio.Stats;
         audio.Stop();
 
+        // Saves are part of the play path too: a state must be produced, and a battery save must be
+        // reported with its real size (a cartridge without a battery honestly reports 0).
+        var state = session.SaveState();
+        var battery = session.ReadSaveRam();
+
         Services.Logger.LogInformation(
             new EventId(1004, "PLAY_TEST"),
-            "play-test finished frames={Frames} rate={Rate} target={Target} audioOpen={AudioOpen} audioPlayed={Played} audioDropped={Dropped} audioError={AudioError}",
+            "play-test finished frames={Frames} rate={Rate} target={Target} audioOpen={AudioOpen} audioPlayed={Played} audioDropped={Dropped} audioError={AudioError} stateBytes={StateBytes} saveRamBytes={SaveRamBytes}",
             stats.Frames,
             Math.Round(stats.ActualFps, 1),
             Math.Round(fps, 2),
             audioOpen,
             sound.FramesPlayed,
             sound.FramesDropped,
-            sound.Error ?? "-");
+            sound.Error ?? "-",
+            state?.Length ?? 0,
+            battery.Length);
 
-        return stats.Frames > 60 ? 0 : 4;
+        return stats.Frames > 60 && state is { Length: > 0 } ? 0 : 4;
     }
 
     private static void ShowFirstRunIfNeeded()

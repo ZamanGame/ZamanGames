@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using ZamanGames.Application.Emulation;
 using ZamanGames.Application.Emulation.Audio;
 using ZamanGames.Application.Emulation.Input;
+using ZamanGames.Application.Saves;
 
 namespace ZamanGames.App.Views;
 
@@ -27,6 +28,12 @@ public partial class GameSessionView : UserControl, IDisposable
     private string _audioUnavailableLabel = "Audio: output not available ({0})";
     private System.Windows.Media.Brush? _warningBrush;
     private string? _audioError;
+    private SaveDataStore? _saves;
+    private Guid _gameId;
+    private string _stateSavedLabel = "State saved: {0}";
+    private string _stateLoadedLabel = "State loaded";
+    private string _stateNoneLabel = "No saved state yet";
+    private string _stateFailedLabel = "The state was not saved: {0}";
 
     public GameSessionView()
     {
@@ -48,7 +55,13 @@ public partial class GameSessionView : UserControl, IDisposable
         string rate,
         string audio,
         string audioUnavailable,
-        System.Windows.Media.Brush? warningBrush)
+        System.Windows.Media.Brush? warningBrush,
+        string saveState = "Save state",
+        string loadState = "Load state",
+        string stateSaved = "State saved: {0}",
+        string stateLoaded = "State loaded",
+        string stateNone = "No saved state yet",
+        string stateFailed = "The state was not saved: {0}")
     {
         StopButton.Content = stop;
         HintText.Text = hint;
@@ -57,14 +70,28 @@ public partial class GameSessionView : UserControl, IDisposable
         _audioLabel = audio;
         _audioUnavailableLabel = audioUnavailable;
         _warningBrush = warningBrush;
+        SaveStateButton.Content = saveState;
+        LoadStateButton.Content = loadState;
+        _stateSavedLabel = stateSaved;
+        _stateLoadedLabel = stateLoaded;
+        _stateNoneLabel = stateNone;
+        _stateFailedLabel = stateFailed;
     }
 
     /// <summary>
     /// Loads a game into a core and starts the loop. It returns the reason it could not, instead of
     /// showing a blank picture and leaving the user to guess.
     /// </summary>
-    public string? Start(string corePath, string gamePath, IInputSource input, IAudioSinkFactory sinkFactory)
+    public string? Start(
+        string corePath,
+        string gamePath,
+        IInputSource input,
+        IAudioSinkFactory sinkFactory,
+        Guid gameId = default,
+        SaveDataStore? saves = null)
     {
+        _gameId = gameId;
+        _saves = saves;
         try
         {
             _audio = new AudioOutput();
@@ -77,6 +104,17 @@ public partial class GameSessionView : UserControl, IDisposable
             }
 
             _coreName = Path.GetFileNameWithoutExtension(corePath);
+
+            // A battery save from an earlier session goes back into the core before the first frame,
+            // so the game continues instead of starting over.
+            if (_saves is not null && gameId != Guid.Empty)
+            {
+                var battery = _saves.LoadBattery(gameId);
+                if (battery is { Length: > 0 })
+                {
+                    _session.WriteSaveRam(battery);
+                }
+            }
             var rate = (int)Math.Max(1, Math.Round(_session.AvInfo.SampleRate));
             if (!_audio.Start(sinkFactory.Create(rate), rate))
             {
@@ -103,6 +141,7 @@ public partial class GameSessionView : UserControl, IDisposable
     /// <summary>Stops everything this view started. Safe to call twice.</summary>
     public void Shutdown()
     {
+        WriteBatterySave();
         _timer.Stop();
         _session?.FrameReady -= OnFrameReady;
         _runner?.Stop();
@@ -162,6 +201,61 @@ public partial class GameSessionView : UserControl, IDisposable
         {
             _timer.Stop();
         }
+    }
+
+    /// <summary>Writes the core's battery save to disk, if the game has one.</summary>
+    private void WriteBatterySave()
+    {
+        if (_saves is null || _session is null || _gameId == Guid.Empty)
+        {
+            return;
+        }
+
+        var battery = _session.ReadSaveRam();
+        if (battery.Length > 0)
+        {
+            _saves.SaveBattery(_gameId, battery);
+        }
+    }
+
+    private void OnSaveStateClicked(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (_session is null || _saves is null || _gameId == Guid.Empty)
+        {
+            SaveText.Text = _stateNoneLabel;
+            return;
+        }
+
+        var state = _session.SaveState();
+        if (state is null)
+        {
+            SaveText.Text = string.Format(CultureInfo.CurrentCulture, _stateFailedLabel, _session.StateSize);
+            return;
+        }
+
+        _saves.SaveState(_gameId, state);
+        SaveText.Text = string.Format(
+            CultureInfo.CurrentCulture,
+            _stateSavedLabel,
+            state.Length.ToString("N0", CultureInfo.CurrentCulture));
+    }
+
+    private void OnLoadStateClicked(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (_session is null || _saves is null || _gameId == Guid.Empty)
+        {
+            SaveText.Text = _stateNoneLabel;
+            return;
+        }
+
+        var state = _saves.LoadState(_gameId);
+        if (state is null)
+        {
+            SaveText.Text = _stateNoneLabel;
+            return;
+        }
+
+        SaveText.Text = _session.LoadState(state) ? _stateLoadedLabel : _stateNoneLabel;
     }
 
     private void OnStopClicked(object sender, System.Windows.RoutedEventArgs e)

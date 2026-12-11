@@ -296,3 +296,16 @@ Running mGBA with a real Game Boy ROM through the session found two things the f
    now a sorted set of distinct commands.
 2. **`GET_VARIABLE_UPDATE` was treated as unimplemented.** Returning false there is the correct
    answer ("no option changed"), not a gap, so it is answered explicitly and not recorded.
+
+## TD-027 - Saves are read from the core and kept with a backup (2026-12-11)
+1. **The core owns the save; we copy it.** Battery save data is read through
+   `retro_get_memory_data`/`retro_get_memory_size` as a copy, so a core that keeps writing cannot
+   change what was read, and a save of the wrong size is refused rather than partly written.
+2. **A state is whatever the core can serialise.** The size comes from `retro_serialize_size`; a
+   core that cannot make one reports 0 and the button says so instead of writing an empty file.
+3. **The previous file is kept as a backup.** Every write copies the existing file to `.bak` first,
+   because a save lost to a crash is a lost playthrough.
+4. **Deleting a state never touches the battery save.** Cleanup paths can remove snapshots; they
+   cannot remove progress.
+5. **A cartridge without a battery reports 0 bytes, and that is the truth.** Libbet has none, so
+   the app saves nothing for it rather than writing an empty file that looks like a save.

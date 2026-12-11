@@ -205,3 +205,13 @@ audioPlayed=0 audioDropped=386560 audioError=waveOut 2`, exit code 0.
 What it proves: the app's own composition (keyboard source, waveOut sink, session, paced loop)
 plays a real game on real Windows. What it does not prove: the window's drawing and the panel on
 Windows, which only a person in front of a Windows desktop can confirm.
+
+## 2026-12-11 - Saves: state snapshots and the battery save
+
+- `SaveDataStore`: 9 tests for round-trip, backup on rewrite, separate slots, delete-state leaving
+  the battery save alone, two games kept apart, and an empty root refused. 143 tests in total.
+- `ZamanGames.App.exe --play-test` under Wine with mGBA and Libbet:
+  `frames=180 rate=59.7 target=59.73 ... stateBytes=202816 saveRamBytes=0`, exit 0. The state came
+  from the core; the battery save is 0 because that cartridge has none.
+- In the running app: «حفظ الحالة» wrote 202,816 bytes and the panel said `اتحفظت الحالة: 202,816`,
+  then «تحميل الحالة» said `اتحمّلت الحالة` with the game still running.

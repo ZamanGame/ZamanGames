@@ -557,10 +557,23 @@ public partial class MainWindow : Window
             _localizer["play.rate"],
             _localizer["play.audio"],
             _localizer["play.audioUnavailable"],
-            (System.Windows.Media.Brush)FindResource("DangerBrush"));
+            (System.Windows.Media.Brush)FindResource("DangerBrush"),
+            _localizer["play.saveState"],
+            _localizer["play.loadState"],
+            _localizer["play.stateSaved"],
+            _localizer["play.stateLoaded"],
+            _localizer["play.stateNone"],
+            _localizer["play.stateFailed"]);
 
         _keyboard.ReleaseAll();
-        var error = view.Start(choice.Core.Path, game.FilePath, _keyboard, new ZamanGames.App.Audio.WaveOutAudioSinkFactory());
+        var saves = new ZamanGames.Application.Saves.SaveDataStore(Path.Combine(AppPaths.DataRoot, "saves"));
+        var error = view.Start(
+            choice.Core.Path,
+            game.FilePath,
+            _keyboard,
+            new ZamanGames.App.Audio.WaveOutAudioSinkFactory(),
+            game.Id,
+            saves);
         if (error is not null)
         {
             view.Dispose();

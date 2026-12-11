@@ -33,3 +33,13 @@ any adapter is written or any binary is packaged.
 No ROMs, BIOS files, firmware, encryption keys or proprietary system files are part of this
 repository or its releases. `.gitignore` blocks them. Users supply files they are legally
 entitled to use.
+
+## mGBA (libretro core) - MPL-2.0, verified 2026-12-11
+
+- Source: https://github.com/mgba-emu/mgba - its own `LICENSE` file was fetched on 2026-12-11 and
+  begins "Mozilla Public License Version 2.0".
+- The core file used for testing is mGBA's libretro target, built by libretro's buildbot
+  (`buildbot.libretro.com`, nightly channel). No core file is stored in this repository; the
+  verification scripts download it at run time.
+- MPL-2.0 is a file-level copyleft: it does not affect the licence of this project's own code, and
+  it requires that mGBA's own source stays available under MPL-2.0, which it is.

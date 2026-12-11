@@ -61,6 +61,13 @@
     and its Windows DLL ran a real Game Boy ROM through the pipeline (identical numbers), but the
     Windows DLL ran under Wine. No system is `Supported` until a real Windows machine does it.
 
+16. **A killed app leaves an open play session.** Stopping a game records its end, but if the app is
+    closed or killed mid-game the play history keeps an entry with no duration ("still open"). Two
+    such entries are visible in the details screen from this session's own testing. Closing open
+    sessions on the next start is the fix and is not written yet.
+17. **Save states are one slot per game in the UI.** The store supports slots; the session screen
+    uses slot 0 only, and there is no list of states with dates and sizes yet.
+
 ## Risks being watched
 
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which

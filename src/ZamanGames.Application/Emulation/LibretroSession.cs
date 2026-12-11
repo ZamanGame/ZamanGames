@@ -65,6 +65,14 @@ public sealed class LibretroSession : IDisposable
     private readonly RetroUnloadGameDelegate _unloadGame;
     private readonly RetroRunDelegate _run;
     private readonly RetroGetSystemAvInfoDelegate _getAvInfo;
+    private readonly RetroGetMemoryDataDelegate _getMemoryData;
+    private readonly RetroGetMemorySizeDelegate _getMemorySize;
+    private readonly RetroSerializeSizeDelegate _serializeSize;
+    private readonly RetroSerializeDelegate _serialize;
+    private readonly RetroUnserializeDelegate _unserialize;
+
+    /// <summary>RETRO_MEMORY_SAVE_RAM: the battery save a game keeps in the cartridge.</summary>
+    private const uint MemorySaveRam = 0;
 
     private bool _initialized;
     private bool _started;
@@ -102,6 +110,11 @@ public sealed class LibretroSession : IDisposable
         _unloadGame = Load<RetroUnloadGameDelegate>("retro_unload_game");
         _run = Load<RetroRunDelegate>("retro_run");
         _getAvInfo = Load<RetroGetSystemAvInfoDelegate>("retro_get_system_av_info");
+        _getMemoryData = Load<RetroGetMemoryDataDelegate>("retro_get_memory_data");
+        _getMemorySize = Load<RetroGetMemorySizeDelegate>("retro_get_memory_size");
+        _serializeSize = Load<RetroSerializeSizeDelegate>("retro_serialize_size");
+        _serialize = Load<RetroSerializeDelegate>("retro_serialize");
+        _unserialize = Load<RetroUnserializeDelegate>("retro_unserialize");
 
         Call<RetroSetEnvironmentDelegate>("retro_set_environment")(_environment);
         Call<RetroSetVideoRefreshDelegate>("retro_set_video_refresh")(_videoRefresh);
@@ -279,6 +292,111 @@ public sealed class LibretroSession : IDisposable
         }
     }
 
+    /// <summary>How many bytes of battery save the loaded game keeps in memory.</summary>
+    public int SaveRamSize => _started ? (int)_getMemorySize(MemorySaveRam) : 0;
+
+    /// <summary>How large a state snapshot is, or 0 when the core cannot make one.</summary>
+    public int StateSize => _started ? (int)_serializeSize() : 0;
+
+    /// <summary>
+    /// The battery save as it stands in memory. It is a copy: a core that keeps writing while the
+    /// caller holds this array cannot change what was read.
+    /// </summary>
+    public byte[] ReadSaveRam()
+    {
+        if (!_started)
+        {
+            return Array.Empty<byte>();
+        }
+
+        var size = SaveRamSize;
+        var pointer = _getMemoryData(MemorySaveRam);
+        if (size <= 0 || pointer == IntPtr.Zero)
+        {
+            return Array.Empty<byte>();
+        }
+
+        var data = new byte[size];
+        Marshal.Copy(pointer, data, 0, size);
+        return data;
+    }
+
+    /// <summary>
+    /// Puts a battery save back into the core, so a game continues where it stopped. A save of the
+    /// wrong size is refused rather than partly copied: half a save is worse than none.
+    /// </summary>
+    public bool WriteSaveRam(ReadOnlySpan<byte> data)
+    {
+        if (!_started || data.IsEmpty)
+        {
+            return false;
+        }
+
+        var size = SaveRamSize;
+        var pointer = _getMemoryData(MemorySaveRam);
+        if (size <= 0 || pointer == IntPtr.Zero || data.Length != size)
+        {
+            return false;
+        }
+
+        var buffer = data.ToArray();
+        Marshal.Copy(buffer, 0, pointer, size);
+        return true;
+    }
+
+    /// <summary>A state snapshot of the running game, or null when the core cannot make one.</summary>
+    public byte[]? SaveState()
+    {
+        if (!_started)
+        {
+            return null;
+        }
+
+        var size = StateSize;
+        if (size <= 0)
+        {
+            return null;
+        }
+
+        var buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            if (!_serialize(buffer, (nuint)size))
+            {
+                return null;
+            }
+
+            var data = new byte[size];
+            Marshal.Copy(buffer, data, 0, size);
+            return data;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <summary>Restores a state snapshot. A core that refuses it is reported, not assumed loaded.</summary>
+    public bool LoadState(ReadOnlySpan<byte> data)
+    {
+        if (!_started || data.IsEmpty)
+        {
+            return false;
+        }
+
+        var buffer = Marshal.AllocHGlobal(data.Length);
+        try
+        {
+            var copy = data.ToArray();
+            Marshal.Copy(copy, 0, buffer, data.Length);
+            return _unserialize(buffer, (nuint)data.Length);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
     private LibretroAvInfo ReadAvInfo()
     {
         try
@@ -442,4 +560,21 @@ public sealed class LibretroSession : IDisposable
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void RetroGetSystemAvInfoDelegate(IntPtr info);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr RetroGetMemoryDataDelegate(uint id);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate nuint RetroGetMemorySizeDelegate(uint id);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate nuint RetroSerializeSizeDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private delegate bool RetroSerializeDelegate(IntPtr data, nuint size);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private delegate bool RetroUnserializeDelegate(IntPtr data, nuint size);
 }
