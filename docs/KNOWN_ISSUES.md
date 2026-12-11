@@ -10,10 +10,8 @@
    Layout and Arabic RTL were spot-checked under Wine, which is not an acceptance gate.
 3. **Only the Phase 1 shell exists.** One screen, one theme resource dictionary, inert
    navigation entries. The other 17 screens and five themes are specified, not built.
-3b. **ComboBox and TextBox still use the default WPF chrome on dark themes.** The search box,
-   filter combos and the theme picker show a white system-styled box because WPF's default
-   control templates ignore the Background on parts of the chrome. Fixing it needs proper
-   control templates for ComboBox/TextBox, which is a UI pass of its own; the tokens are ready.
+3b. **Search box has no placeholder text yet.** It is themed correctly now, but an empty search
+   field gives no hint. A watermark is planned with the library polish.
 3a. **Bidi is handled by a helper, not enforced yet.** `Bidi.Isolate` exists and the shell
    uses it, but nothing stops a future view from concatenating Latin text into an Arabic
    sentence. Every new screen must be checked on a screenshot before it is accepted.
