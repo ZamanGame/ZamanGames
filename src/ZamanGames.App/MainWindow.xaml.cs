@@ -451,9 +451,13 @@ public partial class MainWindow : Window
             panel.Children.Add(row);
         }
 
+        // Room under the last card, so the list never shows a row cut in half at the bottom edge.
+        panel.Margin = new Thickness(0, 0, 0, 28);
+
         var host = new System.Windows.Controls.ScrollViewer
         {
             Content = panel,
+            Padding = new Thickness(0, 0, 0, 8),
             VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
         };
 
