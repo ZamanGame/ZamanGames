@@ -288,3 +288,11 @@ through one environment callback. Ours is a class of its own, so every answer is
 4. **Everything is counted.** Frames received, frames played, frames dropped and underruns are in
    `AudioOutputStats`, and the native check asserts the count the core produced equals the count
    the frontend received.
+
+## TD-026 - A real core changed two things, and both were real defects (2026-12-11)
+Running mGBA with a real Game Boy ROM through the session found two things the fake core could not:
+1. **Declined commands were a list of every occurrence.** A real core asks `GET_VARIABLE_UPDATE`
+   every frame, so the list grew to hundreds of entries and one question filled the screen. It is
+   now a sorted set of distinct commands.
+2. **`GET_VARIABLE_UPDATE` was treated as unimplemented.** Returning false there is the correct
+   answer ("no option changed"), not a gap, so it is answered explicitly and not recorded.

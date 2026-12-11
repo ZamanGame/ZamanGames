@@ -2,8 +2,12 @@
 
 > ملخص بالعربي: الجدول ده بيقول الحقيقة دلوقتي: **مفيش محاكي واحد متكامل لحد الآن**. كلهم مرشحين، والاختيار بقى على أساس الكور اللي بيشتغل أحسن (قرار المالك ١١ ديسمبر ٦:٢٧ م)، والترخيص بيتسجل للمعلومة بس مش معيار اختيار. وأي كور لازم يشتغل بلعبة حقيقية قبل ما يتكتب "مدعوم".
 
-**Current state: Phase 5. The bridge exists and is tested headless (probe, session, adapter);
-no real core has been loaded and no game has run. No engine is integrated and no game has been launched.
+**Current state: Phase 5 closed, Phase 6 started. The bridge exists and is tested headless (probe,
+session, adapter, input, audio), and on 2026-12-11 a real core ran a real game for the first time:
+mGBA (Linux build, nightly) ran Libbet and the Magic Floor through `LibretroSession` on the build
+machine - 600 frames at 160x144, 84 of them distinct, 1,318,400 audio frames, 600 input polls.
+That is one platform, one core, one homebrew ROM, on Linux. Nothing has run on Windows, so **no
+system is `Supported`** and the table below is unchanged in status.
 Every row below is a candidate under evaluation. The licence column is recorded for the public
 record only: per the owner's decision of 2026-12-11 18:27 (TD-019) a core is chosen by which one
 works best, not by its licence.**
@@ -22,7 +26,7 @@ libretro core is "not available" for that system until an alternative core exist
 | PSP | PPSSPP (libretro core) | Libretro core | Reported GPL-2.0-or-later | Candidate |
 | NES | Mesen (libretro core) | Libretro core | Reported GPL-3.0 | Candidate |
 | SNES | Snes9x (libretro core) | Libretro core | Reported custom non-commercial license | Candidate (licence recorded, not a blocker per TD-019) |
-| GB/GBC/GBA | mGBA (libretro core) | Libretro core | Reported MPL-2.0 | Candidate |
+| GB/GBC/GBA | mGBA (libretro core) | Libretro core | Reported MPL-2.0 | **Experimental** - ran Libbet v0.08 on the Linux build (160x144, 600 frames, 84 distinct); the Windows DLL has not run on Windows yet |
 | N64 | Mupen64Plus (libretro core) | Libretro core | Reported GPL-2.0 | Candidate |
 | Mega Drive / Genesis | Genesis Plus GX (libretro core) | Libretro core | Reported custom non-commercial license | Candidate (licence recorded, not a blocker per TD-019) |
 | Dreamcast | Flycast (libretro core) | Libretro core | Reported GPL-2.0 | Candidate |

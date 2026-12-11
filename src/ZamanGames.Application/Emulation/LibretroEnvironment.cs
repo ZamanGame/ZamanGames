@@ -34,12 +34,15 @@ public sealed class LibretroEnvironment
     public const uint GetVariable = 15;
     public const uint SetVariables = 16;
     public const uint GetCoreOptionsVersion = 52;
+    public const uint GetVariableUpdate = 17;
 
     /// <summary>RETRO_LANGUAGE_ARABIC in the libretro language enum.</summary>
     private const uint LanguageArabic = 11;
 
     private readonly Dictionary<string, string> _variables = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<uint> _declined = new();
+    // A set, not a list: a real core asks the same question every frame, and a screen that lists
+    // one declined command a thousand times tells the user nothing.
+    private readonly SortedSet<uint> _declined = new();
 
     public LibretroEnvironment(string systemDirectory, string saveDirectory, string language)
     {
@@ -59,7 +62,7 @@ public sealed class LibretroEnvironment
     public LibretroPixelFormat PixelFormat { get; private set; } = LibretroPixelFormat.Rgb1555;
 
     /// <summary>Commands the core asked for that this frontend does not implement yet.</summary>
-    public IReadOnlyList<uint> DeclinedCommands => _declined;
+    public IReadOnlyCollection<uint> DeclinedCommands => _declined;
 
     public bool ShutdownRequested { get; private set; }
 
@@ -109,6 +112,11 @@ public sealed class LibretroEnvironment
             case GetCoreOptionsVersion:
                 Marshal.WriteInt32(data, 1);
                 return true;
+
+            case GetVariableUpdate:
+                // False means "no option changed since the last frame", which is the truth here and
+                // the answer a core expects; it is not a gap in the frontend.
+                return false;
 
             case GetVariable:
                 return TryReadVariable(data);

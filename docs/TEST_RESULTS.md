@@ -122,3 +122,22 @@ front of a Windows machine, and the app still has no real emulator core.
   input box reads `A` with X held and `Up + A` with Up held too, then back to "nothing pressed".
 - The audio device is refused on this machine and the app says so with the system's own message.
   That is the honest state: the pipeline is proven, the speaker is not.
+
+## 2026-12-11 - First real core and first real game frame
+
+`scripts/verify-real-core.sh` (mGBA nightly for Linux x86_64 + Libbet and the Magic Floor v0.08):
+
+| Measure | Value |
+|---|---|
+| Core reported | 160x144, max 256x224, 59.7275 fps, 131072 Hz, RGB565 |
+| Frames delivered | 600 of 600 requested |
+| Distinct frames | 84 of 600 (the screen animates; a static picture would be 1) |
+| Audio frames produced by the core | 1,318,400 |
+| Input polls | 600 |
+| Wall time for 600 frames | 164 ms, i.e. 3658 fps with no pacing |
+| Declined environment commands | 11 distinct (was hundreds of entries before TD-026) |
+
+The last frame was converted by `LibretroFrameConverter` and saved: it shows the game's title
+screen and instructions. What this proves: a real libretro core loads, runs a real ROM, produces
+real frames and real audio through our own code. What it does not prove: the Windows core on
+Windows, frame pacing, or playing with a keyboard.

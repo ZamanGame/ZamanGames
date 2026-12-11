@@ -119,7 +119,7 @@ public sealed class LibretroSession : IDisposable
     public LibretroPixelFormat PixelFormat => _environmentState.PixelFormat;
 
     /// <summary>Environment commands the core asked for that are not implemented yet.</summary>
-    public IReadOnlyList<uint> DeclinedCommands => _environmentState.DeclinedCommands;
+    public IReadOnlyCollection<uint> DeclinedCommands => _environmentState.DeclinedCommands;
 
     /// <summary>Set by a core that asked the frontend to shut down.</summary>
     public bool ShutdownRequested => _environmentState.ShutdownRequested;
