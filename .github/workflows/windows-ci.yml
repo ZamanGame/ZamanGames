@@ -56,8 +56,10 @@ jobs:
         run: |
           $exe = "publish/win-x64/ZamanGames.App.exe"
           if (-not (Test-Path $exe)) { throw "published executable missing: $exe" }
-          & $exe --self-test
-          $code = $LASTEXITCODE
+          # The published app is a Windows GUI subsystem binary: calling it with & does not
+          # wait and leaves $LASTEXITCODE empty, so it is started explicitly and waited on.
+          $proc = Start-Process -FilePath $exe -ArgumentList '--self-test' -Wait -PassThru
+          $code = $proc.ExitCode
           Write-Host "self-test exit code: $code"
           $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
           Get-ChildItem -Recurse $dataRoot | Select-Object FullName, Length | Format-Table -AutoSize
