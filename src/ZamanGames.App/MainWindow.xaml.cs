@@ -546,9 +546,9 @@ public partial class MainWindow : Window
             .Select(p => string.Format(
                 CultureInfo.CurrentCulture,
                 _localizer["details.historyLine"],
-                p.StartedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
+                ZamanGames.Localization.PlayHistoryText.When(_localizer, p.StartedAt.ToLocalTime()),
                 p.DurationSeconds is int seconds
-                    ? string.Format(CultureInfo.CurrentCulture, _localizer["details.historyMinutes"], seconds / 60)
+                    ? ZamanGames.Localization.PlayHistoryText.Duration(_localizer, seconds)
                     : _localizer["details.historyOpen"]))
             .ToList();
 

@@ -240,6 +240,9 @@ public sealed class Localizer
         {
             ["games"] = ("لعبة واحدة", "لعبتان", "ألعاب", "لعبة", "game", "games"),
             ["consoles"] = ("جهاز واحد", "جهازان", "أجهزة", "جهاز", "console", "consoles"),
+            ["seconds"] = ("ثانية واحدة", "ثانيتان", "ثواني", "ثانية", "second", "seconds"),
+            ["minutes"] = ("دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة", "minute", "minutes"),
+            ["hours"] = ("ساعة واحدة", "ساعتان", "ساعات", "ساعة", "hour", "hours"),
         };
 
     public Localizer(AppLanguage language) => Language = language;
