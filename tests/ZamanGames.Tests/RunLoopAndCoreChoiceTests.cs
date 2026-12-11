@@ -131,6 +131,23 @@ public sealed class RunLoopAndCoreChoiceTests
         Assert.Contains("does not exist", choice.Reason);
     }
 
+    [Fact]
+    public void Each_reason_for_no_core_has_its_own_code_so_the_screen_can_translate_it()
+    {
+        var empty = Report();
+        var noSystem = CoreResolver.ForSystem(empty, null);
+        var noFolder = CoreResolver.ForSystem(
+            new CoreDiscoveryReport("/nope", false, Array.Empty<DiscoveredCore>(), Array.Empty<string>()),
+            "gba");
+        var noCore = CoreResolver.ForSystem(empty, "gba");
+
+        Assert.Equal(CoreChoiceReason.NoSystem, noSystem.Code);
+        Assert.Equal(CoreChoiceReason.NoCoresFolder, noFolder.Code);
+        Assert.Equal("/nope", noFolder.Detail);
+        Assert.Equal(CoreChoiceReason.NoCoreForSystem, noCore.Code);
+        Assert.Equal("gba", noCore.Detail);
+    }
+
     private static CoreDiscoveryReport Report(params DiscoveredCore[] cores) =>
         new("/cores", true, cores, Array.Empty<string>());
 }
