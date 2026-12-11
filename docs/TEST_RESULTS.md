@@ -48,6 +48,17 @@ the database and logs, and that the WPF shell renders.
 | Structured log | `logs/zamangames-YYYYMMDD.log` with `event=DATABASE_READY` and the EF query for the games count |
 | Unit tests after the change | 14 tests, 14 passed |
 
+## 2026-12-11 - Phase 2 theme and localization checks (Linux agent, Wine + Xvfb)
+
+| Check | Result |
+|---|---|
+| Theme applied from persisted setting | Cyber Gaming + Arabic on one run; Retro Arcade + English on the next run, both rendered correctly |
+| Live theme switch without restart | Clicked the theme combo in the running app: Cyber Gaming -> Neon Purple, applied immediately |
+| Direction switch | Arabic run is RTL (rail on the right), English run is LTR (rail on the left) |
+| Bidi in mixed lines | Windows paths and Latin identifiers render in the correct order inside Arabic sentences |
+| Theme/token consistency | Test asserts all six generated dictionaries carry the exact token colours |
+| Tests after the change | 18 tests, 18 passed |
+
 ## Not tested (and therefore not claimed)
 
 | Area | Why | Where it will be tested |
