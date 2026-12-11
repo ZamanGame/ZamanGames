@@ -22,6 +22,9 @@ public sealed record RunnerStats(
 /// </summary>
 public sealed class LibretroRunner : IDisposable
 {
+    /// <summary>The stack a core runs on. Generous on purpose: see where the thread is created.</summary>
+    public const int CoreStackBytes = 16 * 1024 * 1024;
+
     private readonly Action _stepFrame;
     private readonly Action? _prepare;
     private double _targetFps;
@@ -91,7 +94,11 @@ public sealed class LibretroRunner : IDisposable
             _error = null;
             _frames = 0;
             _clock = Stopwatch.StartNew();
-            _thread = new Thread(Loop)
+            // A core gets the stack its thread was given, and a Dreamcast core boots a whole BIOS in
+            // its own emulated CPU: on Windows the default 1 MB thread stack runs out during that
+            // boot and the process dies with 0xC0000409, which is the same code a stack overflow
+            // reports. Linux threads get 8 MB by default, which is why the same core ran there.
+            _thread = new Thread(Loop, CoreStackBytes)
             {
                 IsBackground = true,
                 Name = "ZamanGames.RunLoop",

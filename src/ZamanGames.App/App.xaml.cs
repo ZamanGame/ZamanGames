@@ -22,7 +22,19 @@ public partial class App : System.Windows.Application
         {
             // Exit rather than Shutdown: the WPF application is not running yet in this mode, and
             // the exit code is what the app side reads to know the core faulted.
-            Environment.Exit(ZamanGames.Application.Emulation.Hosting.CoreHostRunner.Run(e.Args[1..]));
+            // A Dreamcast core boots a whole BIOS in its emulated CPU and needs more stack than a
+            // Windows main thread has, so the host runs on a thread sized for it.
+            var exitCode = 0;
+            var hostThread = new Thread(
+                () => exitCode = ZamanGames.Application.Emulation.Hosting.CoreHostRunner.Run(e.Args[1..]),
+                ZamanGames.Application.Emulation.LibretroRunner.CoreStackBytes)
+            {
+                IsBackground = false,
+                Name = "ZamanGames.CoreHost",
+            };
+            hostThread.Start();
+            hostThread.Join();
+            Environment.Exit(exitCode);
             return;
         }
 
