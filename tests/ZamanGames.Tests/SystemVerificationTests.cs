@@ -146,4 +146,79 @@ public sealed class SystemVerificationTests
             TempFiles.DeleteDirectory(Directory);
         }
     }
+
+    [Fact]
+    public async Task A_run_under_wine_is_recorded_but_never_makes_a_console_supported()
+    {
+        await using var fixture = await TempDatabase.CreateAsync();
+        var db = fixture.Db;
+        var console = await db.ConsoleSystems.FirstAsync(c => c.Slug == "dreamcast");
+        var service = new SystemVerificationService(db);
+
+        var outcome = await service.RecordRunAsync(
+            console.Id,
+            "flycast",
+            302,
+            59.8,
+            gameTitle: "Chroma Circuit",
+            environment: VerificationEnvironment.Wine);
+
+        Assert.True(outcome.Recorded, "the run still happened, so it is still recorded");
+        Assert.False(outcome.ConsoleBecameSupported);
+        var row = await db.CoreVerifications.SingleAsync();
+        Assert.Equal(VerificationEnvironment.Wine, row.Environment);
+        Assert.Contains("not native Windows", row.Evidence);
+        Assert.NotEqual(SupportStatus.Supported, (await db.ConsoleSystems.FirstAsync(c => c.Slug == "dreamcast")).SupportStatus);
+    }
+
+    [Fact]
+    public async Task Apply_takes_back_a_supported_status_that_only_wine_proved()
+    {
+        await using var fixture = await TempDatabase.CreateAsync();
+        var db = fixture.Db;
+        var console = await db.ConsoleSystems.FirstAsync(c => c.Slug == "dreamcast");
+        console.SupportStatus = SupportStatus.Supported;
+        db.CoreVerifications.Add(new CoreVerification
+        {
+            ConsoleSystemId = console.Id,
+            CoreId = "flycast",
+            FramesDelivered = 302,
+            GameTitle = "Chroma Circuit",
+            VerifiedAtUtc = DateTimeOffset.UtcNow,
+            Environment = VerificationEnvironment.Wine,
+        });
+        await db.SaveChangesAsync();
+
+        var changed = await new SystemVerificationService(db).ApplyAsync();
+
+        Assert.Equal(1, changed);
+        Assert.Equal(
+            SupportStatus.InDevelopment,
+            (await db.ConsoleSystems.FirstAsync(c => c.Slug == "dreamcast")).SupportStatus);
+        Assert.Equal(1, await db.CoreVerifications.CountAsync());
+    }
+
+    [Fact]
+    public async Task Apply_keeps_a_console_supported_when_a_native_windows_run_proved_it()
+    {
+        await using var fixture = await TempDatabase.CreateAsync();
+        var db = fixture.Db;
+        var console = await db.ConsoleSystems.FirstAsync(c => c.Slug == "nes");
+        db.CoreVerifications.Add(new CoreVerification
+        {
+            ConsoleSystemId = console.Id,
+            CoreId = "fceumm",
+            FramesDelivered = 455,
+            GameTitle = "240p Test Suite",
+            VerifiedAtUtc = DateTimeOffset.UtcNow,
+            Environment = VerificationEnvironment.WindowsNative,
+        });
+        await db.SaveChangesAsync();
+
+        await new SystemVerificationService(db).ApplyAsync();
+
+        Assert.Equal(
+            SupportStatus.Supported,
+            (await db.ConsoleSystems.FirstAsync(c => c.Slug == "nes")).SupportStatus);
+    }
 }

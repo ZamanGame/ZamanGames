@@ -2,6 +2,14 @@ namespace ZamanGames.Domain.Enums;
 
 public enum SupportStatus { Planned = 0, Experimental = 1, InDevelopment = 2, Supported = 3 }
 
+/// <summary>
+/// Where a proof run actually happened. Wine reports itself as Windows and runs the same binaries,
+/// but the same code can fail on native Windows, so a run under Wine is evidence of the core, not
+/// of the machine the user will install the app on. Lab is our own CI: a host process on Linux,
+/// useful as a check and never as proof for Windows.
+/// </summary>
+public enum VerificationEnvironment { WindowsNative = 0, Wine = 1, Lab = 2 }
+
 public enum GameStatus { Ok = 0, MissingFile = 1, UnsupportedFormat = 2, NeedsBiosOrFirmware = 3 }
 
 public enum ArtworkKind { Cover = 0, BoxArt = 1, FanArt = 2, Screenshot = 3, Icon = 4 }

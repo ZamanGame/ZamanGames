@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         _localizer = new Localizer(string.Equals(language, "en", StringComparison.OrdinalIgnoreCase)
             ? AppLanguage.English
             : AppLanguage.Arabic);
+        UiCulture.Apply(_localizer.Language);
 
         var theme = await _settings.GetThemeAsync().ConfigureAwait(true);
         ApplyTheme(theme, persist: false);
@@ -349,8 +350,8 @@ public partial class MainWindow : Window
             : Array.Empty<string>();
 
         var proofs = await db.CoreVerifications
-            .GroupBy(v => v.CoreId)
-            .Select(g => new { CoreId = g.Key, Count = g.Count() })
+            .GroupBy(v => new { v.CoreId, v.Environment })
+            .Select(g => new { g.Key.CoreId, g.Key.Environment, Count = g.Count() })
             .ToListAsync()
             .ConfigureAwait(true);
 
@@ -367,7 +368,7 @@ public partial class MainWindow : Window
         {
             panel.Children.Add(new System.Windows.Controls.TextBlock
             {
-                Text = string.Format(CultureInfo.CurrentCulture, _localizer["cores.count"], files.Length),
+                Text = _localizer.Digits(string.Format(CultureInfo.CurrentCulture, _localizer["cores.count"], files.Length)),
                 Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
                 Margin = new Thickness(0, 0, 0, 12),
             });
@@ -377,7 +378,15 @@ public partial class MainWindow : Window
         {
             var coreId = ZamanGames.Application.Emulation.CoreOptionDefaults.CoreIdFromPath(file);
             var size = new FileInfo(file).Length;
-            var proved = proofs.FirstOrDefault(p => string.Equals(p.CoreId, coreId, StringComparison.OrdinalIgnoreCase));
+            var rows = proofs
+                .Where(p => string.Equals(p.CoreId, coreId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var provedOnWindows = rows
+                .Where(p => p.Environment == ZamanGames.Domain.Enums.VerificationEnvironment.WindowsNative)
+                .Sum(p => p.Count);
+            var provedElsewhere = rows
+                .Where(p => p.Environment != ZamanGames.Domain.Enums.VerificationEnvironment.WindowsNative)
+                .Sum(p => p.Count);
 
             var row = new System.Windows.Controls.Border
             {
@@ -396,18 +405,31 @@ public partial class MainWindow : Window
             });
             text.Children.Add(new System.Windows.Controls.TextBlock
             {
-                Text = string.Format(CultureInfo.CurrentCulture, "{0} · {1:0.0} MB", ZamanGames.Localization.Bidi.Isolate(coreId), size / (1024.0 * 1024.0)),
+                Text = _localizer.Digits(string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localizer["cores.size"],
+                    string.Format(CultureInfo.CurrentCulture, "{0:0.0}", size / (1024.0 * 1024.0)))),
                 FontSize = 13,
                 Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
                 Margin = new Thickness(0, 4, 0, 0),
             });
             text.Children.Add(new System.Windows.Controls.TextBlock
             {
-                Text = proved is null
-                    ? _localizer["cores.unproven"]
-                    : string.Format(CultureInfo.CurrentCulture, _localizer["cores.proven"], _localizer.Count("systems", proved.Count)),
+                Text = provedOnWindows > 0
+                    ? provedElsewhere > 0
+                        ? string.Format(
+                            CultureInfo.CurrentCulture,
+                            _localizer["cores.nativeAndLab"],
+                            string.Format(CultureInfo.CurrentCulture, _localizer["cores.proven"], _localizer.Count("systems", provedOnWindows)),
+                            string.Format(CultureInfo.CurrentCulture, _localizer["cores.labOnly"], _localizer.Count("checks", provedElsewhere)))
+                        : string.Format(CultureInfo.CurrentCulture, _localizer["cores.proven"], _localizer.Count("systems", provedOnWindows))
+                    : provedElsewhere > 0
+                        ? string.Format(CultureInfo.CurrentCulture, _localizer["cores.labOnly"], _localizer.Count("checks", provedElsewhere))
+                        : _localizer["cores.unproven"],
                 FontSize = 13,
-                Foreground = (System.Windows.Media.Brush)FindResource(proved is null ? "TextSecondaryBrush" : "AccentBrush"),
+                // Green means proved on Windows, the machine the app ships to. Gray means it is not,
+                // whatever else the row might say. Orange is reserved for work in progress.
+                Foreground = (System.Windows.Media.Brush)FindResource(provedOnWindows > 0 ? "SuccessBrush" : "TextSecondaryBrush"),
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
@@ -850,7 +872,8 @@ public partial class MainWindow : Window
                 view.FramesDelivered,
                 view.ActualFps,
                 game.Id,
-                game.Title).ConfigureAwait(true);
+                game.Title,
+                environment: HostEnvironment.Detect()).ConfigureAwait(true);
 
             await ShowLibraryAsync().ConfigureAwait(true);
         };
@@ -1044,6 +1067,7 @@ public partial class MainWindow : Window
     private async void OnLanguageClicked(object sender, RoutedEventArgs e)
     {
         _localizer = new Localizer(_localizer.RightToLeft ? AppLanguage.English : AppLanguage.Arabic);
+        UiCulture.Apply(_localizer.Language);
         await _settings.SetLanguageAsync(_localizer.RightToLeft ? "ar" : "en").ConfigureAwait(true);
         PopulateThemeBox();
         await RefreshAsync().ConfigureAwait(true);

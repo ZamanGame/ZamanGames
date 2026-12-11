@@ -39,7 +39,7 @@ public static class ConsoleCatalog
         New("segacd", "Sega CD", "سيجا سي دي", "Sega", 42, SupportStatus.Planned),
         New("sega32x", "32X", "32 إكس", "Sega", 43, SupportStatus.Planned),
         New("saturn", "Saturn", "سيجا ساترن", "Sega", 44, SupportStatus.Planned),
-        New("dreamcast", "Dreamcast", "دريم كاست", "Sega", 45),
+        New("dreamcast", "Dreamcast", "دريم كاست", "Sega", 45, SupportStatus.InDevelopment),
 
         New("atari2600", "Atari 2600", "أتاري 2600", "Atari", 50, SupportStatus.Planned),
         New("atari5200", "Atari 5200", "أتاري 5200", "Atari", 51, SupportStatus.Planned),

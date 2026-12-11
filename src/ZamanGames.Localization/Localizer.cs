@@ -31,8 +31,12 @@ public sealed class Localizer
         ["cores.title"] = ("الكورات المثبتة على الجهاز", "Cores installed on this machine"),
         ["cores.subtitle"] = ("كل كور بملفه وحجمه، والأنظمة اللي اتأكدت منه بجلسة حقيقية.", "Each core with its file and size, and the consoles a real session proved it on."),
         ["cores.empty"] = ("مفيش كورات على الجهاز لسه. حط ملفات الكورات في مجلد cores جوه بيانات البرنامج.", "No cores on this machine yet. Put the core files in the cores folder inside the app's data."),
-        ["cores.proven"] = ("اتأكدت منه على {0}", "Proved on {0}"),
+        ["cores.proven"] = ("اتأكدت منه على {0} على ويندوز حقيقي", "Proved on {0} on native Windows"),
+        ["cores.labOnly"] = ("+ {0}، مش على ويندوز", "+ {0}, not on Windows"),
+        ["cores.size"] = ("{0} ميجابايت", "{0} MB"),
         ["cores.unproven"] = ("لسه ما اتأكدش على أي نظام", "Not proved on any console yet"),
+        ["cores.wineOnly"] = ("اتجرّب على Wine بس، مش على ويندوز أصلي", "Ran under Wine only, not on native Windows"),
+        ["cores.nativeAndLab"] = ("{0}، و{1}", "{0}, and {1}"),
         ["cores.count"] = ("عدد الكورات: {0}", "Installed cores: {0}"),
         ["nav.controllers"] = ("مركز التحكم", "Controller Center"),
         ["nav.saves"] = ("مدير الحفظ", "Save Manager"),
@@ -253,6 +257,7 @@ public sealed class Localizer
             ["games"] = ("لعبة واحدة", "لعبتان", "ألعاب", "لعبة", "game", "games"),
             ["consoles"] = ("جهاز واحد", "جهازان", "أجهزة", "جهاز", "console", "consoles"),
             ["systems"] = ("نظام واحد", "نظامين", "أنظمة", "نظام", "console", "consoles"),
+            ["checks"] = ("فحص مختبري واحد", "فحصين مختبريين", "فحوصات مخبرية", "فحص مختبري", "lab check", "lab checks"),
             ["seconds"] = ("ثانية واحدة", "ثانيتان", "ثواني", "ثانية", "second", "seconds"),
             ["minutes"] = ("دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة", "minute", "minutes"),
             ["hours"] = ("ساعة واحدة", "ساعتان", "ساعات", "ساعة", "hour", "hours"),
@@ -301,6 +306,29 @@ public sealed class Localizer
             >= 3 and <= 10 => $"{count} {words.ArFew}",
             _ => $"{count} {words.ArMany}",
         };
+    }
+
+    private const string ArabicIndicDigits = "٠١٢٣٤٥٦٧٨٩";
+
+    /// <summary>
+    /// The digits a screen shows. .NET's own Arabic culture keeps Latin digits and only swaps the
+    /// decimal separator, so an Arabic screen would mix "5" with Arabic text; this puts every digit
+    /// in the same script the rest of the line is written in.
+    /// </summary>
+    public string Digits(string text)
+    {
+        if (Language != AppLanguage.Arabic || string.IsNullOrEmpty(text))
+        {
+            return text;
+        }
+
+        var builder = new System.Text.StringBuilder(text.Length);
+        foreach (var ch in text)
+        {
+            builder.Append(ch is >= '0' and <= '9' ? ArabicIndicDigits[ch - '0'] : ch);
+        }
+
+        return builder.ToString();
     }
 
     public string Format(string key, params object[] args) =>

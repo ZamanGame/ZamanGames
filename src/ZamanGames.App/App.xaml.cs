@@ -196,7 +196,8 @@ public partial class App : System.Windows.Application
                     (int)stats.Frames,
                     stats.ActualFps,
                     null,
-                    gameTitle)
+                    gameTitle,
+                    environment: HostEnvironment.Detect())
                 .GetAwaiter()
                 .GetResult();
 

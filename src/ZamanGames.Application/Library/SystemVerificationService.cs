@@ -39,7 +39,8 @@ public sealed class SystemVerificationService
         Guid? gameId = null,
         string gameTitle = "",
         DateTimeOffset? verifiedAtUtc = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        VerificationEnvironment environment = VerificationEnvironment.WindowsNative)
     {
         var console = await _db.ConsoleSystems
             .FirstOrDefaultAsync(c => c.Id == consoleSystemId, cancellationToken)
@@ -73,13 +74,18 @@ public sealed class SystemVerificationService
             FramesDelivered = framesDelivered,
             ActualFps = actualFps,
             VerifiedAtUtc = verifiedAtUtc ?? DateTimeOffset.UtcNow,
-            Evidence = $"{gameTitle} on {coreId}, {framesDelivered} frames at {actualFps:0.0} fps",
+            Environment = environment,
+            Evidence = $"{gameTitle} on {coreId}, {framesDelivered} frames at {actualFps:0.0} fps{EnvironmentSuffix(environment)}",
         };
 
         _db.CoreVerifications.Add(record);
 
+        // Only a native Windows run can make a console Supported. Wine runs the same binaries, but
+        // the same code has failed on native Windows, so a Wine run proves the core, not the machine
+        // the user installs on.
         var becameSupported = false;
-        if (console.SupportStatus != SupportStatus.Supported)
+        if (environment == VerificationEnvironment.WindowsNative &&
+            console.SupportStatus != SupportStatus.Supported)
         {
             console.SupportStatus = SupportStatus.Supported;
             becameSupported = true;
@@ -101,12 +107,14 @@ public sealed class SystemVerificationService
             .ConfigureAwait(false);
 
     /// <summary>
-    /// Brings every console's status in line with its evidence: Supported when a proof row exists.
+    /// Brings every console's status in line with its evidence: Supported when a native Windows run
+    /// proves it, and back to InDevelopment when the only rows it has came from Wine or Linux.
     /// Idempotent, and it never invents proof.
     /// </summary>
     public async Task<int> ApplyAsync(CancellationToken cancellationToken = default)
     {
         var verified = await _db.CoreVerifications
+            .Where(v => v.Environment == VerificationEnvironment.WindowsNative)
             .Select(v => v.ConsoleSystemId)
             .Distinct()
             .ToListAsync(cancellationToken)
@@ -117,9 +125,20 @@ public sealed class SystemVerificationService
 
         foreach (var console in consoles)
         {
-            if (verified.Contains(console.Id) && console.SupportStatus != SupportStatus.Supported)
+            if (verified.Contains(console.Id))
             {
-                console.SupportStatus = SupportStatus.Supported;
+                if (console.SupportStatus != SupportStatus.Supported)
+                {
+                    console.SupportStatus = SupportStatus.Supported;
+                    changed++;
+                }
+
+                continue;
+            }
+
+            if (console.SupportStatus == SupportStatus.Supported)
+            {
+                console.SupportStatus = SupportStatus.InDevelopment;
                 changed++;
             }
         }
@@ -131,4 +150,11 @@ public sealed class SystemVerificationService
 
         return changed;
     }
+
+    private static string EnvironmentSuffix(VerificationEnvironment environment) => environment switch
+    {
+        VerificationEnvironment.Wine => ", run under Wine, not native Windows",
+        VerificationEnvironment.Lab => ", run on Linux, not native Windows",
+        _ => "",
+    };
 }

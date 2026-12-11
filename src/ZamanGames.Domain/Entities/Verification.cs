@@ -1,3 +1,5 @@
+using ZamanGames.Domain.Enums;
+
 namespace ZamanGames.Domain.Entities;
 
 /// <summary>
@@ -32,6 +34,10 @@ public sealed class CoreVerification
     public double ActualFps { get; set; }
 
     public DateTimeOffset VerifiedAtUtc { get; set; }
+
+    /// <summary>Which machine produced the run. Only a native Windows run can make a console
+    /// Supported, because that is the machine the app ships to.</summary>
+    public VerificationEnvironment Environment { get; set; } = VerificationEnvironment.WindowsNative;
 
     /// <summary>How it was proven, in words: where the game was started and what was seen.</summary>
     public string Evidence { get; set; } = "";
