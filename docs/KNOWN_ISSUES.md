@@ -81,9 +81,16 @@
   runs on it. A session that is killed rather than stopped writes no proof, which is correct but
   means an interrupted test proves nothing.
 
-- **Dreamcast has no game run yet.** The core option that removes the BIOS requirement is set by the
-  product and covered by a test, but no Dreamcast game has been started through the library, so the
-  console stays Planned until one runs. A free homebrew CD image is needed for that run.
+- **Flycast dies in its own code on this machine, so Dreamcast is still Planned.** With the free
+  homebrew CD image (Polyko's Super Jelly Bean Quest, released by Senile Team) the core aborts with
+  "stack smashing detected" on Linux and takes the whole app down under Wine, after asking the
+  frontend for core-option display (55) and a variable (15). The HLE BIOS option is set and tested,
+  so the firmware requirement is gone; the crash is a separate problem and the next step is to trace
+  which call corrupts its stack. No game ran, so no proof row was written and the console stays
+  Planned.
+- **A crashing core takes the whole app with it.** A native fault inside a core kills the process,
+  which is what happened with Flycast here. Running cores out of process is the fix and is not
+  built yet; until then a bad core means the user's session disappears.
 
 ## Risks being watched
 

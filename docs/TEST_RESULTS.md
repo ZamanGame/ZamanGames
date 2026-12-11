@@ -304,3 +304,11 @@ machine plays it, because this one has nothing to play it on.
 - `BiosService` still handles the one system that genuinely needs files (PlayStation: any one of the
   three region BIOS files in `<data>/bios/ps1/`), names the missing files and downloads nothing.
 - 10 tests for this (208 in total).
+
+## 2026-12-11 - Dreamcast: the BIOS requirement is gone, the core still crashes
+
+- Flycast + Polyko's Super Jelly Bean Quest (free homebrew, Senile Team), 120 frames requested:
+  `*** stack smashing detected ***: terminated` on Linux; under Wine the app process died.
+- With `ZAMAN_TRACE_ENV=1` the last environment calls before the abort were 55 (core-options display)
+  and 15 (get variable). That trace is where the next attempt starts.
+- No proof row, so Dreamcast stays Planned. The HLE BIOS option is set by the product and tested.
