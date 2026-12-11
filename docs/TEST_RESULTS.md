@@ -59,6 +59,15 @@ the database and logs, and that the WPF shell renders.
 | Theme/token consistency | Test asserts all six generated dictionaries carry the exact token colours |
 | Tests after the change | 18 tests, 18 passed |
 
+## 2026-12-11 - Windows lane attempts (both failed before any code ran)
+
+| Run | Result | Cause |
+|---|---|---|
+| GitHub run 48791689874 | Failed in 0 s | Invalid workflow YAML: unquoted `: ` inside a step name (line 41). Fixed in `30950a3`; the file now validates with a YAML parser before pushing |
+| GitHub run 48791820581 | Failed in 2 s | "The job was not started because recent account payments have failed or your spending limit needs to be increased." The account's included Actions usage for December 2026 is already consumed by the previous project's private workflows (gross 32.72 USD vs 32.73 USD included discount) |
+
+**No Windows verification has happened yet.** The Windows workflow has never executed a step.
+
 ## Not tested (and therefore not claimed)
 
 | Area | Why | Where it will be tested |

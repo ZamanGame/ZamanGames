@@ -15,8 +15,15 @@
    sentence. Every new screen must be checked on a screenshot before it is accepted.
 4. **The database has no seed data.** Console systems, genres and engine definitions will be
    seeded in Phase 1-3; nothing is hardcoded in the UI.
-5. **CI has only a Linux lane.** Windows build, run and installer verification need a Windows
-   runner and are not yet wired.
+5. **Windows CI is blocked by GitHub billing, not by code.** The private mirror
+   `ZamanGame/ZamanGames` and its workflow exist, but private-repository jobs cannot start:
+   the account's included Actions usage for December 2026 is already consumed by the
+   previous project's workflows (gross metered usage 32.72 USD against 32.73 USD of included
+   discount, with `zamangames-windows` alone accounting for 13.75 USD). Public repositories
+   get standard runners free, which is why the earlier "public only during a test run" rule
+   existed. Decision pending with the owner: make the mirror public only while a Windows run
+   is active, or run no Windows CI until the allowance resets and the older project stops
+   consuming it.
 6. **Engine licenses are unverified.** See `THIRD_PARTY_LICENSES.md`; no engine may be
    packaged before that changes.
 7. **1 vCPU / 1.9 GiB build agent.** Full builds are fast today (about 10 s) because the
