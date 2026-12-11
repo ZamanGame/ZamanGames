@@ -98,6 +98,9 @@ public sealed class Localizer
         ["diag.failed"] = ("فشل", "Failed"),
         ["diag.summary"] = ("{0} فحص: تمام {1}، تحذير {2}، فشل {3}.", "{0} checks: {1} ok, {2} warnings, {3} failed."),
         ["diag.rerun"] = ("إعادة الفحص", "Run again"),
+        ["diag.displayCheck"] = (
+            "فحص العرض: نمط اختبار بيمر من نفس مسار تحويل الفريمات اللي الكور الحقيقي هيستخدمه. ده مش لعبة ولا كور، ده بس إثبات إن الرسم شغال.",
+            "Display self-check: a test pattern through the same frame conversion a real core will use. Not a game and not a core, only proof that drawing works."),
         ["diag.hint"] = (
             "الفحص ده بيقول الحالة الحقيقية للمنتج دلوقتي: مفيش كور حقيقي متكامل، فمفيش لعبة بتشتغل من غير محوّل التطوير.",
             "This is the product's real state today: no real core is integrated, so no game runs without the development adapter."),

@@ -178,6 +178,10 @@ public partial class MainWindow : Window
                 report.Checks.Count(c => c.Severity == ZamanGames.Application.Diagnostics.CheckSeverity.Warning),
                 report.Checks.Count(c => c.Severity == ZamanGames.Application.Diagnostics.CheckSeverity.Failed)));
 
+        view.ShowTestPattern(
+            ZamanGames.Application.Emulation.LibretroTestPattern.Rgb565Bars(),
+            _localizer["diag.displayCheck"]);
+
         view.RerunRequested += async (_, _) => await ShowDiagnosticsAsync().ConfigureAwait(true);
 
         PageHost.Content = view;

@@ -89,6 +89,12 @@ public sealed class LibretroSession : IDisposable
     /// <summary>The last frame the core handed over, as raw bytes in the core's own pixel format.</summary>
     public byte[] LastFrame { get; private set; } = Array.Empty<byte>();
 
+    /// <summary>
+    /// Raised for every frame the core delivers, so a renderer can draw it. The frame is handed
+    /// over with its own pitch and the negotiated pixel format; converting it is the renderer's job.
+    /// </summary>
+    public event Action<LibretroFrame>? FrameReady;
+
     public static LibretroSession Open(string corePath, string workingDirectory, string language = "ar")
     {
         var handle = NativeLibrary.Load(corePath);
@@ -226,6 +232,7 @@ public sealed class LibretroSession : IDisposable
         var frame = new byte[length];
         Marshal.Copy(data, frame, 0, length);
         LastFrame = frame;
+        FrameReady?.Invoke(new LibretroFrame(frame, (int)width, (int)height, (int)pitch, PixelFormat));
     }
 
     private nuint OnAudioSampleBatch(IntPtr data, nuint frames)

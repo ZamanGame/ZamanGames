@@ -61,5 +61,15 @@ public partial class DiagnosticsView : UserControl
         }
     }
 
+    /// <summary>
+    /// Draws a synthetic frame through the same conversion a real core's frame takes. This is a
+    /// display self-check, not a game: it proves the path from core bytes to pixels works.
+    /// </summary>
+    public void ShowTestPattern(ZamanGames.Application.Emulation.LibretroFrame frame, string label)
+    {
+        PatternSurface.Render(frame);
+        PatternLabel.Text = label;
+    }
+
     private void OnRerunClicked(object sender, RoutedEventArgs e) => RerunRequested?.Invoke(this, EventArgs.Empty);
 }

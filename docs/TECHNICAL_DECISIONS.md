@@ -240,3 +240,16 @@ through one environment callback. Ours is a class of its own, so every answer is
 4. **Core options keep the core's own default.** On SET_VARIABLES each option takes the first value
    the core lists until the user sets another one, and GET_VARIABLE overwrites the pointer it is
    given - the core's contract, which the test now follows by writing the key back.
+
+## TD-023 - Frames are converted in one tested place, and the drawing path has a self-check (2026-12-11)
+1. **One converter, pure functions.** `LibretroFrameConverter` turns 0RGB1555, RGB565 and XRGB8888
+   frames into BGRA32, reading rows with the core's own pitch so padding is skipped rather than
+   drawn. It is plain maths with no window, no core and no graphics device, so it is unit-tested
+   with known pixel values.
+2. **The session raises every frame.** `FrameReady` hands over the raw bytes, the size, the pitch
+   and the negotiated pixel format; a renderer decides what to do with them.
+3. **One bitmap per size.** `FrameSurface` keeps a `WriteableBitmap` and only recreates it when the
+   frame size changes, so a running core does not allocate a bitmap per frame.
+4. **The drawing path is proven by a labelled test pattern.** The control center draws eight colour
+   bars plus a grey ramp through the same conversion a real core's frame takes. It is labelled a
+   display self-check, not a game, because no real core has produced a frame in this product yet.

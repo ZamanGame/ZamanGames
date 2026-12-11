@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 19:22 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 19:42 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -8,7 +8,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Area | State | Evidence |
 |---|---|---|
 | Solution | 16 projects, only the WPF shell is Windows-bound | `dotnet build ZamanGames.slnx -c Release`: 0 warnings, 0 errors, 8-12 s on a 1 vCPU Linux agent |
-| Automated tests | 87 tests | `dotnet test`: 87 passed, 0 failed, 5-6 s |
+| Automated tests | 97 tests | `dotnet test`: 97 passed, 0 failed, 6-7 s |
 | Clean clone | Builds and tests from a fresh clone | 12 s build, all tests green |
 | Core contracts v1.0 | Adapter, registry, launch pipeline with typed failures | 6 tests, including "never report running unless the engine says so" |
 | Database | 24 tables, 28 indexes, migration applied to a real SQLite file | 3 tests; second launch writes exactly one backup |
@@ -21,6 +21,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Console catalog | 36 systems, owner's order, honest statuses | Test asserts idempotent seeding and PS1 first |
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
 | Scan progress and cancel | The library shows an indeterminate progress bar, a live file counter and a cancel button while a folder is scanned; scan, import and the missing-file check run off the UI thread | 47 tests at the time; both states captured in the running app: the counter advanced 597 -> 9533 on a 12,000-file folder, and cancelling reported "nothing was added" |
+| Frame conversion and surface | `LibretroFrameConverter` converts 0RGB1555, RGB565 and XRGB8888 to BGRA32 with the core's pitch respected; the session raises `FrameReady` for every frame; `FrameSurface` draws it into one `WriteableBitmap` per frame size | 10 tests (97 total) for the colour maths and the test pattern; the control center draws the pattern in the running app (zaman-frame-surface3.png), labelled as a display self-check, not a game |
 | libretro environment | `LibretroEnvironment` answers the directory, can-dupe, language, pixel-format, core-options and shutdown calls with real values, records every command it declines, and keeps each core option at the core's own default until it is set | 2 tests (87 total), plus the session test asserting the fake core's RGB565 request is accepted and its non-zero frame arrives; the variable test caught the real in/out pointer semantics of GET_VARIABLE |
 | libretro session and adapter | `LibretroSession` registers the six callbacks a frontend must provide, inits, loads a game, runs frames and tears down; `LibretroCoreAdapter` reports health from the probe and refuses a launch it cannot start, and `LibretroLaunchSession` reports Running only after the core accepted the game | 4 tests (85 total) with the fake core: 3 frames delivered, 48 audio frames, a 320x240 frame of the declared pitch, and the adapter refusing a missing game and an unhealthy core |
 | libretro probe | `LibretroCoreProbe` loads a core, calls `retro_api_version` and `retro_get_system_info`, reads the name, version, valid extensions and the two flags, then unloads it; every failure has a named reason | 5 tests (81 total), including a fake two-function core compiled from C in the test run that comes back `Verified` with the identity it declares; the assertion was proven able to fail by breaking the expected name once |
