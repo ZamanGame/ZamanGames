@@ -76,6 +76,9 @@ public sealed class GlContext : IDisposable
     /// <summary>The framebuffer a hardware-rendered core draws into, or zero before one is made.</summary>
     public uint CurrentFramebuffer => _framebuffer;
 
+    /// <summary>Why the last framebuffer operation did not work, or null when it did.</summary>
+    public string? FramebufferError { get; private set; }
+
     /// <summary>
     /// A framebuffer this frontend owns, sized to the frame the core reports, so the core draws into
     /// a rectangle the frontend controls. A core left on the window's default framebuffer draws at a
@@ -136,8 +139,9 @@ public sealed class GlContext : IDisposable
             _framebufferHeight = height;
             return framebuffer;
         }
-        catch (EntryPointNotFoundException)
+        catch (EntryPointNotFoundException ex)
         {
+            FramebufferError = $"framebuffer: {ex.Message}";
             DeleteFramebuffer(framebuffer, texture);
             return 0;
         }
@@ -159,9 +163,10 @@ public sealed class GlContext : IDisposable
         {
             EntryPoint<GlBindFramebufferDelegate>("glBindFramebuffer")(GlFramebufferTarget, framebuffer);
         }
-        catch (EntryPointNotFoundException)
+        catch (EntryPointNotFoundException ex)
         {
-            // Nothing to do: the readback falls back to the bound framebuffer.
+            // Nothing to do but say so: the readback falls back to the bound framebuffer.
+            FramebufferError = $"bind: {ex.Message}";
         }
     }
 

@@ -482,6 +482,7 @@ public sealed class LibretroSession : IDisposable
             var pixels = ReadHardwareFrame((int)width, (int)height, drawnInto);
             if (pixels is not null)
             {
+                DumpIfAsked(pixels, (int)width, (int)height);
                 LastFrame = pixels;
                 FrameReady?.Invoke(new LibretroFrame(pixels, (int)width, (int)height, (int)width * 4, LibretroPixelFormat.Xrgb8888));
             }
@@ -557,6 +558,45 @@ public sealed class LibretroSession : IDisposable
         finally
         {
             Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <summary>
+    /// Writes the frame as a PPM when ZAMAN_DUMP_FRAME names a path, so a picture can be looked at
+    /// instead of guessed at. Diagnostic only: without the variable it costs one null check.
+    /// </summary>
+    private void DumpIfAsked(byte[] bgra, int width, int height)
+    {
+        var path = Environment.GetEnvironmentVariable("ZAMAN_DUMP_FRAME");
+        if (string.IsNullOrEmpty(path) || _framesDelivered % 30 != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            using var file = File.Create(path);
+            var header = System.Text.Encoding.ASCII.GetBytes($"P6\n{width} {height}\n255\n");
+            file.Write(header);
+            var rgb = new byte[width * height * 3];
+            for (var index = 0; index < width * height; index++)
+            {
+                rgb[index * 3] = bgra[index * 4 + 2];
+                rgb[(index * 3) + 1] = bgra[index * 4 + 1];
+                rgb[(index * 3) + 2] = bgra[index * 4];
+            }
+
+            file.Write(rgb);
+
+            var note = $"{width}x{height} framebuffer={Graphics?.CurrentFramebuffer ?? 0} error={Graphics?.FramebufferError ?? "none"}";
+            File.WriteAllText(path + ".txt", note);
+        }
+        catch (IOException)
+        {
+            // A dump that cannot be written is not a failed game.
+        }
+        catch (UnauthorizedAccessException)
+        {
         }
     }
 

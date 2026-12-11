@@ -23,7 +23,8 @@ public sealed record RunnerStats(
 public sealed class LibretroRunner : IDisposable
 {
     private readonly Action _stepFrame;
-    private readonly double _targetFps;
+    private readonly Action? _prepare;
+    private double _targetFps;
     private readonly object _gate = new();
 
     private Thread? _thread;
@@ -32,9 +33,10 @@ public sealed class LibretroRunner : IDisposable
     private string? _error;
     private Stopwatch _clock = new();
 
-    public LibretroRunner(Action stepFrame, double targetFps)
+    public LibretroRunner(Action stepFrame, double targetFps, Action? prepare = null)
     {
         _stepFrame = stepFrame ?? throw new ArgumentNullException(nameof(stepFrame));
+        _prepare = prepare;
         if (targetFps <= 0 || double.IsNaN(targetFps) || double.IsInfinity(targetFps))
         {
             throw new ArgumentOutOfRangeException(nameof(targetFps), "a frame rate must be a positive number");
@@ -43,8 +45,23 @@ public sealed class LibretroRunner : IDisposable
         _targetFps = targetFps;
     }
 
-    /// <summary>The rate the loop aims for: the core's own, never a guess.</summary>
-    public double TargetFps => _targetFps;
+    /// <summary>
+    /// The rate the loop aims for: the core's own, never a guess. It is settable because the core is
+    /// opened on the loop thread, so the rate it reports is only known after the loop has started.
+    /// </summary>
+    public double TargetFps
+    {
+        get => _targetFps;
+        set
+        {
+            if (value <= 0 || double.IsNaN(value) || double.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "a frame rate must be a positive number");
+            }
+
+            _targetFps = value;
+        }
+    }
 
     public bool IsRunning => _running;
 
@@ -107,12 +124,28 @@ public sealed class LibretroRunner : IDisposable
 
     private void Loop()
     {
-        var frameInterval = 1.0 / _targetFps;
+        // The core is opened here, on this thread, so the graphics context it is given belongs to the
+        // thread that will drive it: a Win32 device context belongs to the thread that took it.
+        if (_prepare is not null)
+        {
+            try
+            {
+                _prepare();
+            }
+            catch (Exception ex)
+            {
+                _error = ex.Message;
+                _running = false;
+                return;
+            }
+        }
+
         var nextFrameAt = 0.0;
         var clock = Stopwatch.StartNew();
 
         while (_running)
         {
+            var frameInterval = 1.0 / _targetFps;
             try
             {
                 _stepFrame();

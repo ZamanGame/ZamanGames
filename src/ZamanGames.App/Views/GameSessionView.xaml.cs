@@ -175,56 +175,113 @@ public partial class GameSessionView : UserControl, IDisposable
     {
         _gameId = gameId;
         _saves = saves;
-        try
-        {
-            _audio = new AudioOutput();
-            _session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, _audio);
 
-            // Set before the core initialises: some options only take effect on init, and the
-            // product's own defaults are what make a core run without the user opening settings.
-            ZamanGames.Application.Emulation.CoreOptionDefaults.Apply(
-                _session,
-                ZamanGames.Application.Emulation.CoreOptionDefaults.CoreIdFromPath(corePath));
-            var started = _session.Start(gamePath);
-            if (!started.Loaded)
+        // The core is opened on the loop thread, not here. A hardware-rendered core gets a graphics
+        // context from us, a context is current on one thread at a time, and on Windows the device
+        // context belongs to the thread that took it - so the thread that drives the core has to be
+        // the thread that opened it, or every frame it draws is read back from a context that is not
+        // current, which is a screen of coloured noise.
+        string? openError = null;
+        using var ready = new ManualResetEventSlim(false);
+        _session = null;
+        _audio = null;
+
+        _runner = new LibretroRunner(
+            () =>
             {
-                Shutdown();
-                return started.Error ?? "the core refused the game";
-            }
-
-            _coreName = Path.GetFileNameWithoutExtension(corePath);
-
-            // A battery save from an earlier session goes back into the core before the first frame,
-            // so the game continues instead of starting over.
-            if (_saves is not null && gameId != Guid.Empty)
-            {
-                var battery = _saves.LoadBattery(gameId);
-                if (battery is { Length: > 0 })
+                var session = _session;
+                if (session is not null)
                 {
-                    _session.WriteSaveRam(battery);
+                    session.Run(1);
                 }
-            }
-            var rate = (int)Math.Max(1, Math.Round(_session.AvInfo.SampleRate));
-            if (!_audio.Start(sinkFactory.Create(rate), rate))
+            },
+            targetFps: 60,
+            prepare: () =>
             {
-                // No device is not a failed launch: the game runs and the panel says there is no
-                // sound, in one labelled line, once.
-                _audioError = _audio.Error ?? "-";
-            }
+                try
+                {
+                    var audio = new AudioOutput();
+                    _audio = audio;
+                    var session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, audio);
 
-            _session.FrameReady += OnFrameReady;
-            var fps = _session.AvInfo.Fps > 1 ? _session.AvInfo.Fps : 60;
-            _runner = new LibretroRunner(() => _session.Run(1), fps);
-            _runner.Start();
-            _timer.Start();
-            Refresh();
-            return null;
-        }
-        catch (Exception ex) when (ex is DllNotFoundException or MissingMethodException or BadImageFormatException or IOException)
+                    // Set before the core initialises: some options only take effect on init, and the
+                    // product's own defaults are what make a core run without the user opening
+                    // settings.
+                    CoreOptionDefaults.Apply(session, CoreOptionDefaults.CoreIdFromPath(corePath));
+                    var started = session.Start(gamePath);
+                    if (!started.Loaded)
+                    {
+                        audio.Dispose();
+                        _audio = null;
+                        session.Dispose();
+                        openError = started.Error ?? "the core refused the game";
+                        return;
+                    }
+
+                    _session = session;
+                    _coreName = Path.GetFileNameWithoutExtension(corePath);
+
+                    // A battery save from an earlier session goes back into the core before the first
+                    // frame, so the game continues instead of starting over.
+                    if (_saves is not null && gameId != Guid.Empty)
+                    {
+                        var battery = _saves.LoadBattery(gameId);
+                        if (battery is { Length: > 0 })
+                        {
+                            session.WriteSaveRam(battery);
+                        }
+                    }
+
+                    var rate = (int)Math.Max(1, Math.Round(session.AvInfo.SampleRate));
+                    if (!audio.Start(sinkFactory.Create(rate), rate))
+                    {
+                        // No device is not a failed launch: the game runs and the panel says there is
+                        // no sound, in one labelled line, once.
+                        _audioError = audio.Error ?? "-";
+                    }
+
+                    var fps = session.AvInfo.Fps > 1 ? session.AvInfo.Fps : 60;
+                    if (_runner is { } runner)
+                    {
+                        runner.TargetFps = fps;
+                    }
+                }
+                catch (Exception ex) when (ex is DllNotFoundException or MissingMethodException or BadImageFormatException or IOException)
+                {
+                    openError = $"{ex.GetType().Name}: {ex.Message}";
+                }
+                finally
+                {
+                    ready.Set();
+                }
+            });
+
+        _runner.Start();
+
+        // The core opens on the loop thread; the screen waits for the answer instead of showing a
+        // blank picture and leaving the user to guess.
+        if (!ready.Wait(TimeSpan.FromSeconds(30)))
         {
             Shutdown();
-            return $"{ex.GetType().Name}: {ex.Message}";
+            return "the core did not start";
         }
+
+        if (openError is not null)
+        {
+            Shutdown();
+            return openError;
+        }
+
+        if (_session is null)
+        {
+            Shutdown();
+            return "the core did not start";
+        }
+
+        _session.FrameReady += OnFrameReady;
+        _timer.Start();
+        Refresh();
+        return null;
     }
 
     /// <summary>Stops everything this view started. Safe to call twice.</summary>
