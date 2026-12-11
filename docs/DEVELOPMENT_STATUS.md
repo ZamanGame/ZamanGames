@@ -91,11 +91,18 @@ this file is Windows-verified, and the app still has no real emulator core.
    button, which does not exist yet).
 3. Phase 6: the first real core through the launch pipeline.
 
-## Core manager screen (unverified)
+## Core manager screen (verified in Wine)
 
-The sidebar's «مدير الكورات» now has a handler and a screen that lists the core files actually in
+The sidebar's «مدير الكورات» has a handler and a screen that lists the core files actually in
 `<data>/cores`, each with its file name, core id, size in MB, and the consoles a real session has
 proved it on (counted from `CoreVerifications`). A core nothing has run says «لسه ما اتأكدش على أي
-نظام» instead of looking ready. It is wired, builds and the suite is green, but **it has not been
-looked at yet**: the screenshot attempt ran an older build, so the next run must open it, look at it,
-and only then call it done.
+نظام» instead of looking ready.
+
+Seen in the running app (Wine, 01:39): title «الكورات المثبتة على الجهاز», «عدد الكورات: 5», and one
+card per core file with its real size from disk: `fceumm_libretro.dll` 4.0 MB «اتأكدت منه على نظام
+واحد», `flycast_libretro.dll` 21.7 MB «اتأكدت منه على 4 أنظمة», `genesis_plus_gx_libretro.dll` 8.5 MB
+«اتأكدت منه على نظام واحد», `mgba_libretro.dll` 2.9 MB «لسه ما اتأكدش على أي نظام». The counts match the
+`CoreVerifications` rows in the same database, and the RTL layout is correct.
+
+What this does not prove: it was Wine, not a Windows machine, so it proves the data, the wording and
+the layout, not native WPF rendering. The list scrolls; only the first four cards were on screen.

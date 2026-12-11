@@ -405,7 +405,7 @@ public partial class MainWindow : Window
             {
                 Text = proved is null
                     ? _localizer["cores.unproven"]
-                    : string.Format(CultureInfo.CurrentCulture, _localizer["cores.proven"], ZamanGames.Localization.Bidi.Isolate($"{proved.Count}")),
+                    : string.Format(CultureInfo.CurrentCulture, _localizer["cores.proven"], _localizer.Count("systems", proved.Count)),
                 FontSize = 13,
                 Foreground = (System.Windows.Media.Brush)FindResource(proved is null ? "TextSecondaryBrush" : "AccentBrush"),
                 Margin = new Thickness(0, 4, 0, 0),
