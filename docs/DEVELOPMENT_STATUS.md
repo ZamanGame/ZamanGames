@@ -1,6 +1,6 @@
 # Development Status
 
-Updated: 2026-12-11 19:42 EET. Source of truth for code: GitLab. GitHub is a private mirror
+Updated: 2026-12-11 20:00 EET. Source of truth for code: GitLab. GitHub is a private mirror
 used only to run Windows jobs (nothing has run there yet).
 
 ## What works today, and how it was verified
@@ -8,7 +8,7 @@ used only to run Windows jobs (nothing has run there yet).
 | Area | State | Evidence |
 |---|---|---|
 | Solution | 16 projects, only the WPF shell is Windows-bound | `dotnet build ZamanGames.slnx -c Release`: 0 warnings, 0 errors, 8-12 s on a 1 vCPU Linux agent |
-| Automated tests | 97 tests | `dotnet test`: 97 passed, 0 failed, 6-7 s |
+| Automated tests | 125 tests | `dotnet test`: 125 passed, 0 failed, 6 s |
 | Clean clone | Builds and tests from a fresh clone | 12 s build, all tests green |
 | Core contracts v1.0 | Adapter, registry, launch pipeline with typed failures | 6 tests, including "never report running unless the engine says so" |
 | Database | 24 tables, 28 indexes, migration applied to a real SQLite file | 3 tests; second launch writes exactly one backup |
@@ -21,6 +21,9 @@ used only to run Windows jobs (nothing has run there yet).
 | Console catalog | 36 systems, owner's order, honest statuses | Test asserts idempotent seeding and PS1 first |
 | Library screen | Grid of real rows, search with placeholder, console filter, sort (title A-Z, Z-A, console), empty state | Screenshot verified (Wine); sort logic covered by 4 tests |
 | Scan progress and cancel | The library shows an indeterminate progress bar, a live file counter and a cancel button while a folder is scanned; scan, import and the missing-file check run off the UI thread | 47 tests at the time; both states captured in the running app: the counter advanced 597 -> 9533 on a 12,000-file folder, and cancelling reported "nothing was added" |
+| Input | `RetroPadState` (16-bit pad), `RetroPadKeyMap` (default bindings), `KeyboardInputSource`, `LibretroInputRouter` answering both `retro_input_poll` and `retro_input_state`, including the whole-pad bitmask | 15 tests; a compiled fake core confirms the frontend answers the buttons it was given (272 = A+Up, then 0 after release); the control center shows `A` when X is held and `Up + A` when Up is also held (zaman-cc3-keyx.png, zaman-cc3-both.png) |
+| Audio | `AudioRingBuffer`, `StreamingResampler`, `AudioOutput` with its own drain thread, `IAudioSink` with a waveOut implementation, and a device probe for the control center | 13 tests; the native check drives 4 frames of 735 batch frames plus 4 single samples through the real callbacks and the frontend received exactly 2944 frames; **no sound has been heard**: this machine has no audio device, and the app reports `مخرج الصوت مش متاح` with the system's own message |
+| Core timing | `retro_get_system_av_info` read after loading: base size, fps and sample rate | native check reads 240x160, 59.7275 fps, 32768 Hz from the fake core |
 | Frame conversion and surface | `LibretroFrameConverter` converts 0RGB1555, RGB565 and XRGB8888 to BGRA32 with the core's pitch respected; the session raises `FrameReady` for every frame; `FrameSurface` draws it into one `WriteableBitmap` per frame size | 10 tests (97 total) for the colour maths and the test pattern; the control center draws the pattern in the running app (zaman-frame-surface3.png), labelled as a display self-check, not a game |
 | libretro environment | `LibretroEnvironment` answers the directory, can-dupe, language, pixel-format, core-options and shutdown calls with real values, records every command it declines, and keeps each core option at the core's own default until it is set | 2 tests (87 total), plus the session test asserting the fake core's RGB565 request is accepted and its non-zero frame arrives; the variable test caught the real in/out pointer semantics of GET_VARIABLE |
 | libretro session and adapter | `LibretroSession` registers the six callbacks a frontend must provide, inits, loads a game, runs frames and tears down; `LibretroCoreAdapter` reports health from the probe and refuses a launch it cannot start, and `LibretroLaunchSession` reports Running only after the core accepted the game | 4 tests (85 total) with the fake core: 3 frames delivered, 48 audio frames, a 320x240 frame of the declared pitch, and the adapter refusing a missing game and an unhealthy core |
@@ -35,6 +38,13 @@ used only to run Windows jobs (nothing has run there yet).
 | Linux CI | Restore, build, test on .NET 10 | Two pipelines passed (1 min 25 s, 1 min 30 s) |
 | Windows CI | Real `windows-latest` job: scan, build, 39/39 tests, publish, self-test | Run #8 green in 1 min 45 s, https://github.com/ZamanGame/ZamanGames/actions/runs/48800509617 |
 
+## Native ABI check (not part of the suite)
+
+`scripts/verify-native-abi.sh` compiles `tests/fixtures/fake-libretro-core.c` with `gcc` and drives
+it through the real `LibretroSession`: input answers, audio counts, video size, timing. 19 checks,
+all passing on 2026-12-11. It needs a C compiler and runs on Linux; the automated suite does not
+depend on it, and it says nothing about any real emulator.
+
 ## Where each claim was verified
 
 **On real Windows** (GitHub `windows-latest`, run #8): restore, build, publish, all 39 tests,
@@ -43,7 +53,7 @@ the database creation and the self-test.
 **Only on Linux under Wine** (screenshots): everything visual - the shell, themes, RTL/LTR,
 the first-run wizard, the library grid, the header layout, the details panel. Wine proves the
 process starts, reads its data and renders Arabic and English; it does **not** prove Windows
-font rendering, DPI, GPU behaviour, controller input or installer behaviour. No visual claim in
+font rendering, DPI, GPU behaviour, controller input or installer behaviour, and no audio device exists on the build machine. No visual claim in
 this file is Windows-verified, and the app still has no real emulator core.
 
 ## Blocked

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using ZamanGames.App.Theming;
 using ZamanGames.App.Views;
+using ZamanGames.Application.Emulation.Input;
 using ZamanGames.Application.Library;
 using ZamanGames.Core.Contracts;
 using ZamanGames.Database;
@@ -26,12 +27,19 @@ public partial class MainWindow : Window
     private Localizer _localizer = new(AppLanguage.Arabic);
     private bool _suppressThemeEvent;
 
+    // One keyboard source for the whole app: the control center tests it, and a game would read
+    // the same instance, so the mapping proved on screen is the mapping a core gets.
+    private readonly KeyboardInputSource _keyboard = new(portCount: 1);
+
     public MainWindow()
     {
         InitializeComponent();
         _themes = new ThemeService(System.Windows.Application.Current.Resources);
         _settings = App.Services.GetRequiredService<SettingsStore>();
         Loaded += OnLoaded;
+        PreviewKeyDown += OnWindowPreviewKeyDown;
+        PreviewKeyUp += OnWindowPreviewKeyUp;
+        Deactivated += (_, _) => ReleaseKeyboard();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -132,6 +140,47 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Feeds a key press into the pad while the control center is open. The pad is the same object a
+    /// core would poll, so the line that appears is the button a game would see.
+    /// </summary>
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (PageHost.Content is not DiagnosticsView view || !_keyboard.Press(e.Key.ToString()))
+        {
+            return;
+        }
+
+        view.ShowPressedButtons(
+            ZamanGames.Application.Emulation.Input.RetroPadNames.Describe(_keyboard.Poll(0)),
+            _localizer["diag.inputNone"]);
+    }
+
+    private void OnWindowPreviewKeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (PageHost.Content is not DiagnosticsView view || !_keyboard.Release(e.Key.ToString()))
+        {
+            return;
+        }
+
+        view.ShowPressedButtons(
+            ZamanGames.Application.Emulation.Input.RetroPadNames.Describe(_keyboard.Poll(0)),
+            _localizer["diag.inputNone"]);
+    }
+
+    /// <summary>
+    /// Drops every held button when the window loses focus: a key-up that lands on another window
+    /// would otherwise leave the pad held forever.
+    /// </summary>
+    private void ReleaseKeyboard()
+    {
+        _keyboard.ReleaseAll();
+        if (PageHost.Content is DiagnosticsView view)
+        {
+            view.ShowPressedButtons(null, _localizer["diag.inputNone"]);
+        }
+    }
+
+    /// <summary>
     /// Control center: the installation checks, run on the UI thread only for the final paint.
     /// The cores folder is the one under the app's data root; discovery never loads a core.
     /// </summary>
@@ -139,7 +188,11 @@ public partial class MainWindow : Window
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
         var coresPath = Path.Combine(AppPaths.DataRoot, "cores");
-        var service = new ZamanGames.Application.Diagnostics.DiagnosticsService(db, AppPaths.DataRoot);
+        var service = new ZamanGames.Application.Diagnostics.DiagnosticsService(
+            db,
+            AppPaths.DataRoot,
+            audioFactory: new ZamanGames.App.Audio.WaveOutAudioSinkFactory(),
+            keyMap: _keyboard.Map);
         var report = await Task.Run(() => service.RunAsync(coresPath)).ConfigureAwait(true);
 
         var ok = (System.Windows.Media.Brush)FindResource("AccentBrush");
@@ -181,6 +234,12 @@ public partial class MainWindow : Window
         view.ShowTestPattern(
             ZamanGames.Application.Emulation.LibretroTestPattern.Rgb565Bars(),
             _localizer["diag.displayCheck"]);
+
+        _keyboard.ReleaseAll();
+        view.SetInputLabels(
+            _localizer["diag.inputTitle"],
+            _localizer["diag.inputHint"],
+            _localizer["diag.inputNone"]);
 
         view.RerunRequested += async (_, _) => await ShowDiagnosticsAsync().ConfigureAwait(true);
 

@@ -253,3 +253,38 @@ through one environment callback. Ours is a class of its own, so every answer is
 4. **The drawing path is proven by a labelled test pattern.** The control center draws eight colour
    bars plus a grey ramp through the same conversion a real core's frame takes. It is labelled a
    display self-check, not a game, because no real core has produced a frame in this product yet.
+
+## TD-024 - Input is a snapshot per frame, and the keyboard is one source among future ones (2026-12-11)
+1. **The pad is a 16-bit value, not a dictionary.** `RetroPadState` holds exactly the bits libretro
+   defines for a joypad, so a snapshot taken on the UI thread is copied to the emulation thread
+   without a lock and without tearing.
+2. **One snapshot per frame.** The core's poll callback takes the snapshot; every `input_state`
+   answer in that frame reads it. A key released mid-frame cannot make the same frame see two
+   different pads.
+3. **Answers are explicit.** A joypad button is 1 or 0, the whole pad mask is answered because the
+   frontend now tells cores it supports bitmasks, an analog axis is 0 (the keyboard is not a stick
+   and a half-pressed direction would be a lie a game acts on), and an unknown port, device or
+   button id is 0 rather than a guess.
+4. **The keyboard is a source, not the source.** `IInputSource` is what the session reads, so a
+   controller, a scripted source for tests, and the null source share one path. The default key map
+   is data (`RetroPadKeyMap`), case-insensitive, and carries no UI framework dependency.
+5. **A held button cannot survive losing focus.** The window releases every button when it is
+   deactivated, because a key-up delivered to another window would otherwise leave the pad held.
+6. **The mapping is visible while it is tested.** The control center feeds real key presses through
+   the same source a core would poll and shows the button names, so "input works" is something a
+   person can see rather than something the code claims.
+
+## TD-025 - Audio never blocks the emulation thread, and a missing device is reported (2026-12-11)
+1. **Two threads, one ring.** The core pushes interleaved stereo frames into a lock-free ring; a
+   drain thread resamples and hands them to the device. A slow device costs sound, never frames:
+   overflow is dropped and counted instead of stalling the core.
+2. **The device rate is the device's answer.** The core's own rate comes from
+   `retro_get_system_av_info`; the sink reports the rate it accepted; `StreamingResampler` bridges
+   the two with linear interpolation that carries the last frame across batch boundaries. The
+   waveOut sink falls back 44.1 kHz then 48 kHz rather than failing outright.
+3. **No device is a warning, not a crash.** A refused device is recorded with the system's own
+   message, the pipeline keeps running with a null sink, and the control center shows the refusal.
+   Nothing in the app says sound works without a device having opened.
+4. **Everything is counted.** Frames received, frames played, frames dropped and underruns are in
+   `AudioOutputStats`, and the native check asserts the count the core produced equals the count
+   the frontend received.

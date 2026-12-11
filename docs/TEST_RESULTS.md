@@ -109,3 +109,16 @@ published executable composes its services, creates and migrates the database an
 Does not prove: window rendering, Arabic shaping and fonts, DPI scaling, GPU behaviour,
 controller input, installer behaviour, or that a game launches. Those still need a person in
 front of a Windows machine, and the app still has no real emulator core.
+
+## 2026-12-11 - Input, audio and the native boundary
+
+- `dotnet test`: **125 passed, 0 failed** in 6 s (28 new tests for input and audio).
+- `scripts/verify-native-abi.sh`: **19 of 19 checks passed** against a fake libretro core compiled
+  from `tests/fixtures/fake-libretro-core.c`: the game loads, the core reports 240x160 at
+  59.7275 fps and 32768 Hz, three frames are delivered at 4x2, the core's own reads of the pad
+  return exactly the buttons the frontend was given (272 = A + Up, and 0 after release), the
+  frontend offered bitmask input, and the audio callbacks delivered 4 x 735 + 4 = 2944 frames.
+- The control center in the running app (Wine) shows 11 checks: 7 ok, 4 warnings, 0 failed, and the
+  input box reads `A` with X held and `Up + A` with Up held too, then back to "nothing pressed".
+- The audio device is refused on this machine and the app says so with the system's own message.
+  That is the honest state: the pipeline is proven, the speaker is not.

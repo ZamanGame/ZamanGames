@@ -120,8 +120,12 @@ public sealed class LibretroEnvironment
                 ShutdownRequested = true;
                 return true;
 
-            case GetLogInterface:
             case GetInputBitmasks:
+                // The input router answers RETRO_DEVICE_ID_JOYPAD_MASK, so a core may ask once per
+                // frame for all sixteen buttons instead of sixteen times.
+                return true;
+
+            case GetLogInterface:
             default:
                 _declined.Add(command);
                 return false;

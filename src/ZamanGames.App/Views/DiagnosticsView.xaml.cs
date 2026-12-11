@@ -71,5 +71,20 @@ public partial class DiagnosticsView : UserControl
         PatternLabel.Text = label;
     }
 
+    /// <summary>
+    /// Labels the input box. The box is a live test: the window feeds every key press into the same
+    /// mapping a game would use, so what appears here is the pad a core would read, not a mock.
+    /// </summary>
+    public void SetInputLabels(string title, string hint, string nonePressed)
+    {
+        InputTitle.Text = title;
+        InputHint.Text = hint;
+        InputValue.Text = nonePressed;
+    }
+
+    /// <summary>Shows the buttons currently held, or the "nothing pressed" text.</summary>
+    public void ShowPressedButtons(string? pressed, string nonePressed) =>
+        InputValue.Text = string.IsNullOrEmpty(pressed) ? nonePressed : pressed;
+
     private void OnRerunClicked(object sender, RoutedEventArgs e) => RerunRequested?.Invoke(this, EventArgs.Empty);
 }

@@ -61,6 +61,18 @@
                 <local:FrameSurface x:Name="PatternSurface" Width="230" Height="172" />
                 <TextBlock x:Name="PatternLabel" Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                <Border Margin="0,16,0,0" Style="{StaticResource CardBorder}" Padding="12,10">
+                    <StackPanel>
+                        <TextBlock x:Name="InputTitle" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock x:Name="InputValue" Margin="0,8,0,0" FontSize="15" FontWeight="SemiBold"
+                                   FlowDirection="LeftToRight" TextAlignment="Center"
+                                   Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="InputHint" Margin="0,8,0,0" FontSize="11" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Grid>
 

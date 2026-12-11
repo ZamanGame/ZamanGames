@@ -1,6 +1,23 @@
 using System.Runtime.InteropServices;
+using ZamanGames.Application.Emulation.Input;
 
 namespace ZamanGames.Application.Emulation;
+
+/// <summary>What a core says about its own picture and sound timing.</summary>
+public sealed record LibretroAvInfo(
+    int BaseWidth,
+    int BaseHeight,
+    int MaxWidth,
+    int MaxHeight,
+    double Fps,
+    double SampleRate)
+{
+    /// <summary>What a core that never answered leaves behind.</summary>
+    public static LibretroAvInfo Unknown { get; } = new(0, 0, 0, 0, 0, 0);
+
+    /// <summary>Whether the core answered with a usable rate and picture size.</summary>
+    public bool IsUsable => SampleRate > 0 && Fps > 0 && BaseWidth > 0 && BaseHeight > 0;
+}
 
 /// <summary>What one headless run of a core produced.</summary>
 public sealed record CoreRunResult(
@@ -10,13 +27,22 @@ public sealed record CoreRunResult(
     int AudioFrames,
     int LastFrameWidth,
     int LastFrameHeight,
-    string? Error);
+    string? Error,
+    int InputPolls = 0)
+{
+    /// <summary>Frames per second the core reports, or 0 when it never said.</summary>
+    public double Fps { get; init; }
+
+    /// <summary>The rate the core produces audio at, or 0 when it never said.</summary>
+    public double SampleRate { get; init; }
+}
 
 /// <summary>
 /// A headless libretro session: it hands a core the callbacks a frontend must provide, inits it,
-/// loads a game, runs a number of frames and tears everything down. Video frames and audio samples
-/// are counted and the last frame is kept in memory; nothing is drawn on screen and no sound is
-/// played, because this exists to prove the ABI end to end before a renderer is built.
+/// loads a game, runs a number of frames and tears everything down. Video frames are converted by
+/// the caller, sound goes to an <see cref="IAudioReceiver"/> and buttons come from an
+/// <see cref="IInputSource"/>, so the whole pipeline can be driven without a window and every
+/// count in <see cref="CoreRunResult"/> is something the core actually did.
 /// </summary>
 public sealed class LibretroSession : IDisposable
 {
@@ -30,12 +56,15 @@ public sealed class LibretroSession : IDisposable
     private readonly RetroInputStateDelegate _inputState;
 
     private readonly LibretroEnvironment _environmentState;
+    private readonly LibretroInputRouter _input;
+    private readonly IAudioReceiver? _audio;
     private readonly IntPtr _handle;
     private readonly RetroInitDelegate _init;
     private readonly RetroDeinitDelegate _deinit;
     private readonly RetroLoadGameDelegate _loadGame;
     private readonly RetroUnloadGameDelegate _unloadGame;
     private readonly RetroRunDelegate _run;
+    private readonly RetroGetSystemAvInfoDelegate _getAvInfo;
 
     private bool _initialized;
     private bool _started;
@@ -45,25 +74,34 @@ public sealed class LibretroSession : IDisposable
     private int _lastWidth;
     private int _lastHeight;
 
-    private LibretroSession(IntPtr handle, string directory, string language)
+    private LibretroSession(
+        IntPtr handle,
+        string directory,
+        string language,
+        IInputSource? input,
+        IAudioReceiver? audio)
     {
         _handle = handle;
         SystemDirectory = directory;
         SaveDirectory = directory;
 
+        _input = new LibretroInputRouter(input);
+        _audio = audio;
+
         _environmentState = new LibretroEnvironment(directory, directory, language);
         _environment = (command, data) => _environmentState.Handle(command, data);
         _videoRefresh = OnVideoRefresh;
-        _audioSample = (_, _) => { };
+        _audioSample = OnAudioSample;
         _audioSampleBatch = OnAudioSampleBatch;
-        _inputPoll = () => { };
-        _inputState = (_, _, _, _) => 0;
+        _inputPoll = _input.Poll;
+        _inputState = _input.State;
 
         _init = Load<RetroInitDelegate>("retro_init");
         _deinit = Load<RetroDeinitDelegate>("retro_deinit");
         _loadGame = Load<RetroLoadGameDelegate>("retro_load_game");
         _unloadGame = Load<RetroUnloadGameDelegate>("retro_unload_game");
         _run = Load<RetroRunDelegate>("retro_run");
+        _getAvInfo = Load<RetroGetSystemAvInfoDelegate>("retro_get_system_av_info");
 
         Call<RetroSetEnvironmentDelegate>("retro_set_environment")(_environment);
         Call<RetroSetVideoRefreshDelegate>("retro_set_video_refresh")(_videoRefresh);
@@ -86,6 +124,12 @@ public sealed class LibretroSession : IDisposable
     /// <summary>Set by a core that asked the frontend to shut down.</summary>
     public bool ShutdownRequested => _environmentState.ShutdownRequested;
 
+    /// <summary>The picture and sound timing the core reported after loading a game.</summary>
+    public LibretroAvInfo AvInfo { get; private set; } = LibretroAvInfo.Unknown;
+
+    /// <summary>How many times the core asked for input, which proves it reads the pad at all.</summary>
+    public long InputPolls => _input.Polls;
+
     /// <summary>The last frame the core handed over, as raw bytes in the core's own pixel format.</summary>
     public byte[] LastFrame { get; private set; } = Array.Empty<byte>();
 
@@ -95,12 +139,17 @@ public sealed class LibretroSession : IDisposable
     /// </summary>
     public event Action<LibretroFrame>? FrameReady;
 
-    public static LibretroSession Open(string corePath, string workingDirectory, string language = "ar")
+    public static LibretroSession Open(
+        string corePath,
+        string workingDirectory,
+        string language = "ar",
+        IInputSource? input = null,
+        IAudioReceiver? audio = null)
     {
         var handle = NativeLibrary.Load(corePath);
         try
         {
-            return new LibretroSession(handle, workingDirectory, language);
+            return new LibretroSession(handle, workingDirectory, language, input, audio);
         }
         catch
         {
@@ -139,9 +188,17 @@ public sealed class LibretroSession : IDisposable
 
             var loaded = _loadGame(gameInfoPointer);
             _started = loaded;
-            return loaded
-                ? new CoreRunResult(true, 0, 0, 0, 0, 0, null)
-                : new CoreRunResult(false, 0, 0, 0, 0, 0, "the core refused the game");
+            if (!loaded)
+            {
+                return new CoreRunResult(false, 0, 0, 0, 0, 0, "the core refused the game");
+            }
+
+            AvInfo = ReadAvInfo();
+            return new CoreRunResult(true, 0, 0, 0, 0, 0, null)
+            {
+                Fps = AvInfo.Fps,
+                SampleRate = AvInfo.SampleRate,
+            };
         }
         finally
         {
@@ -180,7 +237,12 @@ public sealed class LibretroSession : IDisposable
             (int)Math.Min(_audioFrames, int.MaxValue),
             _lastWidth,
             _lastHeight,
-            null);
+            null,
+            (int)Math.Min(_input.Polls, int.MaxValue))
+        {
+            Fps = AvInfo.Fps,
+            SampleRate = AvInfo.SampleRate,
+        };
     }
 
     /// <summary>Starts the core and runs it for a number of frames in one call.</summary>
@@ -217,6 +279,36 @@ public sealed class LibretroSession : IDisposable
         }
     }
 
+    private LibretroAvInfo ReadAvInfo()
+    {
+        try
+        {
+            var pointer = Marshal.AllocHGlobal(Marshal.SizeOf<RetroSystemAvInfo>());
+            try
+            {
+                _getAvInfo(pointer);
+                var info = Marshal.PtrToStructure<RetroSystemAvInfo>(pointer);
+                return new LibretroAvInfo(
+                    (int)info.Geometry.BaseWidth,
+                    (int)info.Geometry.BaseHeight,
+                    (int)info.Geometry.MaxWidth,
+                    (int)info.Geometry.MaxHeight,
+                    info.Timing.Fps,
+                    info.Timing.SampleRate);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(pointer);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or AccessViolationException)
+        {
+            // A core that cannot answer this is not a core that cannot run; it just leaves the
+            // timing unknown, and every count that depends on it stays zero instead of guessed.
+            return LibretroAvInfo.Unknown;
+        }
+    }
+
     private void OnVideoRefresh(IntPtr data, uint width, uint height, nuint pitch)
     {
         _framesDelivered++;
@@ -235,21 +327,21 @@ public sealed class LibretroSession : IDisposable
         FrameReady?.Invoke(new LibretroFrame(frame, (int)width, (int)height, (int)pitch, PixelFormat));
     }
 
+    private void OnAudioSample(short left, short right)
+    {
+        _audioFrames++;
+        _audio?.PushSample(left, right);
+    }
+
     private nuint OnAudioSampleBatch(IntPtr data, nuint frames)
     {
         _audioFrames += (long)frames;
-        return frames;
-    }
-
-    private static void WriteString(IntPtr data, string value)
-    {
-        if (data == IntPtr.Zero)
+        if (frames > 0 && data != IntPtr.Zero)
         {
-            return;
+            _audio?.Push(data, (int)Math.Min(frames, int.MaxValue));
         }
 
-        var pointer = Marshal.StringToCoTaskMemUTF8(value);
-        Marshal.WriteIntPtr(data, pointer);
+        return frames;
     }
 
     private T Load<T>(string export) where T : Delegate
@@ -271,6 +363,30 @@ public sealed class LibretroSession : IDisposable
         public IntPtr Data;
         public nuint Size;
         public IntPtr Meta;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RetroGameGeometry
+    {
+        public uint BaseWidth;
+        public uint BaseHeight;
+        public uint MaxWidth;
+        public uint MaxHeight;
+        public float AspectRatio;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RetroSystemTiming
+    {
+        public double Fps;
+        public double SampleRate;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RetroSystemAvInfo
+    {
+        public RetroGameGeometry Geometry;
+        public RetroSystemTiming Timing;
     }
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -323,4 +439,7 @@ public sealed class LibretroSession : IDisposable
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void RetroRunDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void RetroGetSystemAvInfoDelegate(IntPtr info);
 }

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ZamanGames.Application.Emulation;
+using ZamanGames.Application.Emulation.Audio;
+using ZamanGames.Application.Emulation.Input;
 using ZamanGames.Database;
 using ZamanGames.Domain.Enums;
 
@@ -43,17 +45,23 @@ public sealed class DiagnosticsService
     private readonly string _dataRoot;
     private readonly CoreDiscoveryService _discovery;
     private readonly LibretroCoreProbe _probe;
+    private readonly IAudioSinkFactory? _audioFactory;
+    private readonly RetroPadKeyMap _keyMap;
 
     public DiagnosticsService(
         ZamanDbContext db,
         string dataRoot,
         CoreDiscoveryService? discovery = null,
-        LibretroCoreProbe? probe = null)
+        LibretroCoreProbe? probe = null,
+        IAudioSinkFactory? audioFactory = null,
+        RetroPadKeyMap? keyMap = null)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _dataRoot = dataRoot ?? string.Empty;
         _discovery = discovery ?? new CoreDiscoveryService();
         _probe = probe ?? new LibretroCoreProbe();
+        _audioFactory = audioFactory;
+        _keyMap = keyMap ?? RetroPadKeyMap.CreateDefault();
     }
 
     public async Task<DiagnosticsReport> RunAsync(
@@ -116,6 +124,32 @@ public sealed class DiagnosticsService
                 "diag.unknownFiles",
                 CheckSeverity.Warning,
                 string.Join(", ", discovery.UnknownFiles)));
+        }
+
+        // Input is reported as a count of bound keys: it is a fact about the mapping, not a claim
+        // that a pad works, which only a real game can show.
+        checks.Add(new DiagnosticCheck(
+            "diag.inputMap",
+            _keyMap.Count > 0 ? CheckSeverity.Ok : CheckSeverity.Warning,
+            _keyMap.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+        // The sound device is opened once and closed again. That proves the device accepts the
+        // format; it does not prove anyone hears anything, so a refusal is a warning, not a pass.
+        var audio = AudioDeviceProbe.Probe(_audioFactory);
+        if (!audio.Probed)
+        {
+            checks.Add(new DiagnosticCheck("diag.audioNotProbed", CheckSeverity.Warning, "-"));
+        }
+        else if (audio.Opened)
+        {
+            checks.Add(new DiagnosticCheck(
+                "diag.audioOk",
+                CheckSeverity.Ok,
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} Hz", audio.SampleRate)));
+        }
+        else
+        {
+            checks.Add(new DiagnosticCheck("diag.audioUnavailable", CheckSeverity.Warning, audio.Error ?? "-"));
         }
 
         checks.Add(CheckDiskSpace());

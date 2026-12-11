@@ -34,6 +34,18 @@
 8. **The repository credential is a deploy key with no automatic rotation.** It expires
    2027-01-10 and must be replaced before then.
 
+9. **No sound has been heard yet.** The audio path is proven to the device boundary: samples reach
+   the ring, the resampler produces the expected frame counts, and the counts match what the core
+   produced. The build machine has no audio device (Wine's ALSA has no default PCM), so the app
+   reports "audio output is not available" there and nothing has been played out loud. A person
+   with speakers on Windows is needed for the first real listening check.
+10. **Analog sticks are not mapped.** The input router answers 0 for every analog axis. A game that
+    requires a stick will not be playable until a controller source exists; the keyboard covers the
+    digital pad only.
+11. **Input is proven by a mapping test, not by a game.** The control center shows the buttons a key
+    press produces, and a fake core confirms the same bits reach a core, but no real game has been
+    played with them yet.
+
 ## Risks being watched
 
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which
