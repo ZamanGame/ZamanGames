@@ -101,15 +101,21 @@ public partial class MainWindow : Window
     private async Task ShowLibraryAsync(string? checkStatus = null)
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
-        var rows = await db.Games
+        var records = await db.Games
             .Include(g => g.ConsoleSystem)
+            .Include(g => g.Artwork)
             .OrderBy(g => g.Title)
-            .Select(g => new GameCard(
-                g.Title,
-                g.ConsoleSystem!.NameAr,
-                g.Status == ZamanGames.Domain.Enums.GameStatus.MissingFile ? _localizer["library.missingFile"] : string.Empty))
             .ToListAsync()
             .ConfigureAwait(true);
+
+        var rows = records.Select(g => new GameCard(
+                g.Id,
+                g.Title,
+                g.ConsoleSystem?.NameAr ?? string.Empty,
+                g.Status == ZamanGames.Domain.Enums.GameStatus.MissingFile ? _localizer["library.missingFile"] : string.Empty,
+                g.FilePath,
+                g.Artwork.FirstOrDefault(a => a.IsPrimary && a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)?.Path))
+            .ToList();
 
         var consoles = rows.Select(r => r.ConsoleName).Distinct().OrderBy(n => n).ToList();
         var view = new GameLibraryView();
@@ -122,6 +128,7 @@ public partial class MainWindow : Window
             _localizer["library.checkFiles"],
             _localizer["library.searchPlaceholder"]);
         view.CheckFilesRequested += async (_, _) => await RunFileCheckAsync(view).ConfigureAwait(true);
+        view.GameEditRequested += async (_, card) => await ShowGameDetailsAsync(card).ConfigureAwait(true);
         if (!string.IsNullOrEmpty(checkStatus))
         {
             view.SetCheckStatus(checkStatus!);
@@ -130,6 +137,119 @@ public partial class MainWindow : Window
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = _localizer["nav.library"];
+    }
+
+    private async Task ShowGameDetailsAsync(GameCard card)
+    {
+        var view = new ZamanGames.App.Views.GameDetailsView();
+        view.Load(
+            card.Id,
+            card.Title,
+            card.ConsoleName,
+            card.FilePath,
+            card.CoverPath,
+            _localizer["details.title"],
+            _localizer["details.nameLabel"],
+            _localizer["details.path"],
+            _localizer["details.noCover"],
+            _localizer["details.pickArtwork"],
+            _localizer["details.save"],
+            _localizer["details.cancel"]);
+
+        view.SaveRequested += async (_, _) => await SaveGameDetailsAsync(view, card).ConfigureAwait(true);
+        view.CancelRequested += async (_, _) => await ShowLibraryAsync().ConfigureAwait(true);
+        view.PickArtworkRequested += async (_, _) => await PickArtworkAsync(view).ConfigureAwait(true);
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["details.title"];
+    }
+
+    private async Task PickArtworkAsync(ZamanGames.App.Views.GameDetailsView view)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = _localizer["details.pickArtwork"],
+            Filter = "Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp",
+            CheckFileExists = true,
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        view.SetBusy(true);
+        try
+        {
+            var db = App.Services.GetRequiredService<ZamanDbContext>();
+            var root = Path.Combine(AppPaths.DataRoot, "artwork");
+            var result = await new GameMetadataService(db)
+                .ImportArtworkAsync(view.GameId, dialog.FileName, root)
+                .ConfigureAwait(true);
+
+            view.SetStatus(result.Ok ? _localizer["details.artworkSaved"] : _localizer[result.MessageKey]);
+            if (result.Ok)
+            {
+                var refreshed = await FindCardAsync(view.GameId).ConfigureAwait(true);
+                if (refreshed is not null)
+                {
+                    await ShowGameDetailsAsync(refreshed).ConfigureAwait(true);
+                }
+            }
+        }
+        finally
+        {
+            view.SetBusy(false);
+        }
+    }
+
+    private async Task SaveGameDetailsAsync(ZamanGames.App.Views.GameDetailsView view, GameCard card)
+    {
+        view.SetBusy(true);
+        try
+        {
+            var db = App.Services.GetRequiredService<ZamanDbContext>();
+            var result = await new GameMetadataService(db)
+                .RenameAsync(view.GameId, view.TitleText)
+                .ConfigureAwait(true);
+
+            if (!result.Ok)
+            {
+                view.SetStatus(_localizer[result.MessageKey]);
+                return;
+            }
+
+            await ShowLibraryAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            view.SetBusy(false);
+        }
+    }
+
+    private async Task<GameCard?> FindCardAsync(Guid gameId)
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var game = await db.Games
+            .Include(g => g.ConsoleSystem)
+            .Include(g => g.Artwork)
+            .FirstOrDefaultAsync(g => g.Id == gameId)
+            .ConfigureAwait(true);
+
+        if (game is null)
+        {
+            return null;
+        }
+
+        return new GameCard(
+            game.Id,
+            game.Title,
+            game.ConsoleSystem?.NameAr ?? string.Empty,
+            game.Status == ZamanGames.Domain.Enums.GameStatus.MissingFile ? _localizer["library.missingFile"] : string.Empty,
+            game.FilePath,
+            game.Artwork.FirstOrDefault(a => a.IsPrimary && a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)?.Path);
     }
 
     private async void OnLibraryClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)

@@ -13,6 +13,9 @@ public partial class GameLibraryView : UserControl
     private readonly ObservableCollection<GameCard> _all = new();
     private readonly ObservableCollection<GameCard> _visible = new();
 
+    /// <summary>Raised when the user double-clicks a card and wants its details.</summary>
+    public event EventHandler<GameCard>? GameEditRequested;
+
     /// <summary>Raised when the user asks to re-check that every game file still exists.</summary>
     public event EventHandler? CheckFilesRequested;
 
@@ -30,6 +33,13 @@ public partial class GameLibraryView : UserControl
         SearchBox.TextChanged += (_, _) => ApplyFilter();
         ConsoleFilterBox.SelectionChanged += (_, _) => ApplyFilter();
         SortBox.SelectionChanged += (_, _) => ApplyFilter();
+        GamesListBox.MouseDoubleClick += (_, _) =>
+        {
+            if (GamesListBox.SelectedItem is GameCard card)
+            {
+                GameEditRequested?.Invoke(this, card);
+            }
+        };
     }
 
     /// <summary>Fills the grid from the library. Real rows only; no placeholder data.</summary>
@@ -100,4 +110,10 @@ public partial class GameLibraryView : UserControl
 }
 
 /// <summary>One row in the library grid.</summary>
-public sealed record GameCard(string Title, string ConsoleName, string MissingLabel = "");
+public sealed record GameCard(
+    Guid Id,
+    string Title,
+    string ConsoleName,
+    string MissingLabel = "",
+    string FilePath = "",
+    string? CoverPath = null);
