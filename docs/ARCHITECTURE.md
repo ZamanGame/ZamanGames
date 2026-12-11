@@ -11,7 +11,10 @@ Frontend (WPF)  ->  Zaman Core  ->  Emulation Cores  ->  Games
 - The frontend never references an engine, a core binary, or an adapter.
 - The frontend talks only to `IZamanCore` (`ZamanGames.Core.Contracts`).
 - Adapters are the only code that knows how a specific engine works.
-- A new engine is a new adapter plus a registry entry, never a frontend change.
+- A new engine is a new core adapter plus a registry entry, never a frontend change.
+- **Loading path is libretro only** (owner instruction, TD-015): Zaman Core loads a libretro
+  core library and talks to it through the libretro API. The app never launches a standalone
+  emulator program and never supervises one as a child process.
 
 ## 2. Layers and projects
 

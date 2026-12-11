@@ -87,3 +87,29 @@ minutes per file and it overshoots any shorter window, which does not fit a 35-m
 session that also builds, tests and verifies visually. The screen was therefore written
 directly and OpenCode's file kept as evidence. Next attempt, when there is a longer window:
 a stronger free model, one file per invocation, and a 6-minute budget.
+
+## TD-015 - Cores only: libretro is the only loading path (2026-12-11, owner instruction)
+Owner instruction, delivered twice on 2026-12-11 at 16:09 and 16:10 EET:
+"انت هتشتغل على الكورز، مالكش دعوة بالإيموليتورز. اشتغل على الكورز مش محتاجين إيموليتورز."
+(Work on the cores. You have nothing to do with emulators. Work on the cores, we do not need
+emulators.)
+
+What this fixes for the project:
+
+1. **libretro cores only.** Zaman Core loads a core library (`.dll`) through the libretro API.
+   There is no standalone-emulator launch path and no `ProcessAdapter`: the app never starts
+   another emulator program and never drives it through a command line.
+2. **Every V1 engine must exist as a libretro core.** An engine that has no usable libretro
+   core is marked "not available" for that system, or the system gets a different core. A
+   standalone emulator is never the fallback.
+3. **The development test adapter stays.** It is clearly labelled as development-only and is
+   the proof of the launch pipeline until the first real core is integrated.
+4. **Licensing decides which core, not which emulator.** When a core's licence is
+   non-commercial (DuckStation is the known case) the system gets an alternative core that is
+   redistributable, not a standalone emulator with the same engine.
+5. **Phases 5 and 6 are planned on this basis.** Core discovery, download, verification and
+   the launch pipeline are libretro-core operations; no engine-specific process management is
+   designed.
+
+The owner's words are the authority for this decision. Earlier documents that described a
+`ProcessAdapter` per engine are superseded from this date.
