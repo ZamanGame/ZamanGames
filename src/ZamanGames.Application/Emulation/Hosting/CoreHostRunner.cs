@@ -10,6 +10,23 @@ namespace ZamanGames.Application.Emulation.Hosting;
 /// </summary>
 public static class CoreHostRunner
 {
+    /// <summary>Writes the last frame as a PPM so the picture can be looked at, not guessed at.</summary>
+    private static void WritePpm(string path, byte[] bgra, int width, int height)
+    {
+        using var file = File.Create(path);
+        var header = System.Text.Encoding.ASCII.GetBytes($"P6\n{width} {height}\n255\n");
+        file.Write(header);
+        var rgb = new byte[width * height * 3];
+        for (var index = 0; index < width * height; index++)
+        {
+            rgb[index * 3] = bgra[index * 4 + 2];
+            rgb[(index * 3) + 1] = bgra[index * 4 + 1];
+            rgb[(index * 3) + 2] = bgra[index * 4];
+        }
+
+        file.Write(rgb);
+    }
+
     /// <summary>Run the host. Returns the process exit code.</summary>
     public static int Run(string[] args, TextReader? input = null, TextWriter? output = null)
     {
@@ -66,6 +83,20 @@ public static class CoreHostRunner
                     case "run" when parts.Length == 2 && int.TryParse(parts[1], out var frames):
                         var run = session.Run(frames);
                         writer.WriteLine($"frames {run.FramesDelivered} {run.AudioFrames}");
+                        if (Environment.GetEnvironmentVariable("ZAMAN_TRACE_ENV") == "1")
+                        {
+                            // Whether the picture actually arrived: a frame of zeroes is a core
+                            // that ran but drew nothing, and that is not the same as working.
+                            var picture = session.LastFrame;
+                            var lit = picture is null ? 0 : picture.Count(b => b != 0);
+                            Console.Error.WriteLine($"frame bytes={picture?.Length ?? 0} nonZero={lit}");
+                            var dump = Environment.GetEnvironmentVariable("ZAMAN_DUMP_FRAME");
+                            if (!string.IsNullOrEmpty(dump) && picture is not null && session.LastWidth > 0)
+                            {
+                                WritePpm(dump, picture, session.LastWidth, session.LastHeight);
+                            }
+                        }
+
                         break;
 
                     case "stop":

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using ZamanGames.Application.Emulation.Hosting;
 
 namespace ZamanGames.Application.Emulation;
 
@@ -40,6 +41,11 @@ public sealed class LibretroEnvironment
     public const uint SetCoreOptionsDisplay = 55;
     public const uint SetCoreOptionsUpdateDisplay = 69;
     public const uint GetDiskControlVersion = 57;
+    public const uint SetHwRender = 14;
+    public const uint GetPreferredHwRender = 56;
+
+    /// <summary>RETRO_HW_CONTEXT_OPENGL in the libretro context enum.</summary>
+    private const uint HardwareContextOpenGl = 2;
 
     /// <summary>RETRO_LANGUAGE_ARABIC in the libretro language enum.</summary>
     private const uint LanguageArabic = 11;
@@ -76,6 +82,13 @@ public sealed class LibretroEnvironment
     // A set, not a list: a real core asks the same question every frame, and a screen that lists
     // one declined command a thousand times tells the user nothing.
     private readonly SortedSet<uint> _declined = new();
+
+    /// <summary>
+    /// The graphics context this frontend can give a core that draws through the driver. Null means
+    /// none, and a core that needs one is told so instead of being handed a context that is not
+    /// there.
+    /// </summary>
+    public GlContext? Graphics { get; set; }
 
     public LibretroEnvironment(string systemDirectory, string saveDirectory, string language)
     {
@@ -218,6 +231,18 @@ public sealed class LibretroEnvironment
 
                 return true;
 
+            case GetPreferredHwRender:
+                if (Graphics is null)
+                {
+                    return false;
+                }
+
+                Marshal.WriteInt32(data, (int)HardwareContextOpenGl);
+                return true;
+
+            case SetHwRender:
+                return AcceptHardwareRender(data);
+
             case GetLogInterface:
                 // A core that can log tells us where it stopped. The callback is one function
                 // pointer, and it writes to our own error stream only while tracing, so a normal
@@ -235,6 +260,70 @@ public sealed class LibretroEnvironment
                 return false;
         }
     }
+
+    /// <summary>
+    /// Fills the two callbacks the frontend owns in struct retro_hw_render_callback: which
+    /// framebuffer to draw into, and where a GL function lives. The core fills context_reset and
+    /// keeps it; everything else stays as the core set it.
+    /// </summary>
+    private bool AcceptHardwareRender(IntPtr data)
+    {
+        if (Graphics is null || data == IntPtr.Zero || IntPtr.Size != 8)
+        {
+            return false;
+        }
+
+        _sharedGraphics = Graphics;
+        Marshal.WriteIntPtr(data, 16, Marshal.GetFunctionPointerForDelegate(CurrentFramebufferCallback));
+        Marshal.WriteIntPtr(data, 24, Marshal.GetFunctionPointerForDelegate(ProcAddressCallback));
+
+        // The core fills context_reset and expects the frontend to call it once the context is
+        // current: that is where it builds its GL objects. A core whose reset never runs draws with
+        // state that was never created.
+        var reset = Marshal.ReadIntPtr(data, 8);
+        if (reset != IntPtr.Zero)
+        {
+            var callback = Marshal.GetDelegateForFunctionPointer<ContextResetDelegate>(reset);
+            callback();
+        }
+
+        return true;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void ContextResetDelegate();
+
+    private static readonly GetCurrentFramebufferDelegate CurrentFramebufferCallback = OnGetCurrentFramebuffer;
+
+    private static readonly GetProcAddressDelegate ProcAddressCallback = OnGetProcAddress;
+
+    // The core asks for GL entry points through a plain function pointer with no context argument,
+    // so the context has to be reachable from a static. One core runs per process, so one slot.
+    private static GlContext? _sharedGraphics;
+
+    /// <summary>
+    /// The framebuffer a hardware-rendered core draws into. Zero is the context's own default
+    /// framebuffer, which is where the pbuffer or hidden window surface is bound, and what the
+    /// readback in the session copies from.
+    /// </summary>
+    private static UIntPtr OnGetCurrentFramebuffer() => UIntPtr.Zero;
+
+    private static IntPtr OnGetProcAddress(IntPtr name)
+    {
+        if (_sharedGraphics is null || name == IntPtr.Zero)
+        {
+            return IntPtr.Zero;
+        }
+
+        var text = Marshal.PtrToStringUTF8(name);
+        return string.IsNullOrEmpty(text) ? IntPtr.Zero : _sharedGraphics.GetProcAddress(text);
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate UIntPtr GetCurrentFramebufferDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate IntPtr GetProcAddressDelegate(IntPtr name);
 
     /// <summary>
     /// Reads struct retro_system_content_info_override: the extensions the core takes, then two

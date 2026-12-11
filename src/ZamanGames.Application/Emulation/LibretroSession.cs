@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using ZamanGames.Application.Emulation.Hosting;
 using ZamanGames.Application.Emulation.Input;
 
 namespace ZamanGames.Application.Emulation;
@@ -82,6 +83,12 @@ public sealed class LibretroSession : IDisposable
     private int _lastWidth;
     private int _lastHeight;
 
+    /// <summary>Width of the last frame the core delivered, for diagnostics that look at it.</summary>
+    public int LastWidth => _lastWidth;
+
+    /// <summary>Height of the last frame the core delivered.</summary>
+    public int LastHeight => _lastHeight;
+
     private LibretroSession(
         IntPtr handle,
         string directory,
@@ -97,6 +104,12 @@ public sealed class LibretroSession : IDisposable
         _audio = audio;
 
         _environmentState = new LibretroEnvironment(directory, directory, language);
+
+        // A core that draws through the driver needs a context from us. Without one the core is told
+        // so and refuses the game, which the screen says in Arabic; with one it draws and we read
+        // the frame back into the same buffer the software cores fill.
+        Graphics = GlContext.TryCreate();
+        _environmentState.Graphics = Graphics;
         _environment = (command, data) => _environmentState.Handle(command, data);
         _videoRefresh = OnVideoRefresh;
         _audioSample = OnAudioSample;
@@ -123,6 +136,9 @@ public sealed class LibretroSession : IDisposable
         Call<RetroSetInputPollDelegate>("retro_set_input_poll")(_inputPoll);
         Call<RetroSetInputStateDelegate>("retro_set_input_state")(_inputState);
     }
+
+    /// <summary>The graphics context given to a hardware-rendered core, or null when there is none.</summary>
+    public GlContext? Graphics { get; }
 
     public string SystemDirectory { get; }
 
@@ -439,6 +455,20 @@ public sealed class LibretroSession : IDisposable
         _lastWidth = (int)width;
         _lastHeight = (int)height;
 
+        // RETRO_HW_FRAME_BUFFER_VALID: the frame is in the graphics context, not in memory, so it is
+        // copied out with glReadPixels. BGRX byte order is what XRGB8888 means on the wire.
+        if (data == HardwareFrameValid && width > 0 && height > 0)
+        {
+            var pixels = ReadHardwareFrame((int)width, (int)height);
+            if (pixels is not null)
+            {
+                LastFrame = pixels;
+                FrameReady?.Invoke(new LibretroFrame(pixels, (int)width, (int)height, (int)width * 4, LibretroPixelFormat.Xrgb8888));
+            }
+
+            return;
+        }
+
         if (data == IntPtr.Zero || width == 0 || height == 0 || pitch == 0)
         {
             return;
@@ -450,6 +480,70 @@ public sealed class LibretroSession : IDisposable
         LastFrame = frame;
         FrameReady?.Invoke(new LibretroFrame(frame, (int)width, (int)height, (int)pitch, PixelFormat));
     }
+
+    /// <summary>Copies the current framebuffer out of the graphics context, or null if it cannot.</summary>
+    private byte[]? ReadHardwareFrame(int width, int height)
+    {
+        if (Graphics is null)
+        {
+            return null;
+        }
+
+        var address = Graphics.GetProcAddress("glReadPixels");
+        if (address == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        var readPixels = Marshal.GetDelegateForFunctionPointer<GlReadPixelsDelegate>(address);
+        var length = width * height * 4;
+        var buffer = Marshal.AllocHGlobal(length);
+        try
+        {
+            // Finish first: glReadPixels on a context that has not finished drawing returns the
+            // previous contents, which looks like coloured static rather than a picture.
+            var finishAddress = Graphics.GetProcAddress("glFinish");
+            if (finishAddress != IntPtr.Zero)
+            {
+                Marshal.GetDelegateForFunctionPointer<GlFinishDelegate>(finishAddress)();
+            }
+
+            readPixels(0, 0, width, height, GlBgra, GlUnsignedByte, buffer);
+            var frame = new byte[length];
+            Marshal.Copy(buffer, frame, 0, length);
+
+            // OpenGL reads bottom row first; the frame surface draws top row first.
+            var stride = width * 4;
+            var row = new byte[stride];
+            var top = 0;
+            var bottom = height - 1;
+            while (top < bottom)
+            {
+                Array.Copy(frame, top * stride, row, 0, stride);
+                Array.Copy(frame, bottom * stride, frame, top * stride, stride);
+                Array.Copy(row, 0, frame, bottom * stride, stride);
+                top++;
+                bottom--;
+            }
+
+            return frame;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static readonly IntPtr HardwareFrameValid = new(-1);
+
+    private const uint GlBgra = 0x80E1;
+    private const uint GlUnsignedByte = 0x1401;
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlFinishDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void GlReadPixelsDelegate(int x, int y, int width, int height, uint format, uint type, IntPtr pixels);
 
     private void OnAudioSample(short left, short right)
     {
