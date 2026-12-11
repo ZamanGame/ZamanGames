@@ -218,6 +218,25 @@ jobs:
               -Wait -PassThru
             "verify-core 1 frame exit code: $($oneFrame.ExitCode)" | Add-Content $summary
 
+            # A second Dreamcast program: if it dies at the same place the core's Windows build is
+            # what fails, not this ROM's boot path.
+            Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+              -Uri "https://github.com/richstokes/dreamcast-homebrew/releases/download/continuous/ping-cube.elf" `
+              -OutFile (Join-Path $work "pingcube.elf")
+            $other = Start-Process -FilePath $exe `
+              -ArgumentList @('--verify-core', $core, (Join-Path $work "pingcube.elf"), '1', 'dreamcast', 'Ping Cube') `
+              -Wait -PassThru
+            "verify-core other rom exit code: $($other.ExitCode)" | Add-Content $summary
+
+            # With the high-level BIOS off the core must refuse for lack of a firmware file instead
+            # of booting: that separates "REIOS is the trigger" from "the core dies before it starts".
+            $env:ZAMAN_CORE_OPTION = 'reicast_hle_bios=disabled'
+            $noBios = Start-Process -FilePath $exe `
+              -ArgumentList @('--verify-core', $core, $rom, '1', 'dreamcast', 'Chroma Circuit') `
+              -Wait -PassThru
+            $env:ZAMAN_CORE_OPTION = ''
+            "verify-core without hle bios exit code: $($noBios.ExitCode)" | Add-Content $summary
+
             $proc = Start-Process -FilePath $exe `
               -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
               -Wait -PassThru
@@ -273,6 +292,8 @@ jobs:
             $declinedLine = if ($logPath) { (Get-Content $logPath | Select-String "verify-core declined" | Select-Object -Last 1) }
             if ($declinedLine) { Write-Host ("::warning::" + ($declinedLine.ToString() -replace '%', '%25')) }
             if ($oneFrame) { Write-Host "::warning::one-frame exit=$($oneFrame.ExitCode)" }
+            if ($other) { Write-Host "::warning::other-rom exit=$($other.ExitCode)" }
+            if ($noBios) { Write-Host "::warning::no-hle-bios exit=$($noBios.ExitCode)" }
             if ($hostProc) { Write-Host "::warning::core-host exit=$($hostProc.ExitCode)" }
 
             # The core's last words before the fail-fast: the one thing that says where it died.

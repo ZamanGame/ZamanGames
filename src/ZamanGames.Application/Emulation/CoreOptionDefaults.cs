@@ -33,6 +33,26 @@ public static class CoreOptionDefaults
         {
             session.SetCoreOption(key, value);
         }
+
+        // ZAMAN_CORE_OPTION="key=value;key2=value2" overrides the product defaults for one run. It
+        // exists so a check can ask a core to behave differently without a code change, which is how
+        // a failure is narrowed down instead of guessed at.
+        var overrides = Environment.GetEnvironmentVariable("ZAMAN_CORE_OPTION");
+        if (string.IsNullOrWhiteSpace(overrides))
+        {
+            return;
+        }
+
+        foreach (var pair in overrides.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var split = pair.IndexOf('=', StringComparison.Ordinal);
+            if (split <= 0 || split == pair.Length - 1)
+            {
+                continue;
+            }
+
+            session.SetCoreOption(pair[..split].Trim(), pair[(split + 1)..].Trim());
+        }
     }
 
     /// <summary>"flycast_libretro.dll" becomes "flycast".</summary>
