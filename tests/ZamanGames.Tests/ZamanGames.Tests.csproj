@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\ZamanGames.Core.Runtime\ZamanGames.Core.Runtime.csproj" />
     <ProjectReference Include="..\..\src\ZamanGames.Emulation.Adapters\ZamanGames.Emulation.Adapters.csproj" />
     <ProjectReference Include="..\..\src\ZamanGames.Emulation.Abstractions\ZamanGames.Emulation.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\ZamanGames.Database\ZamanGames.Database.csproj" />
   </ItemGroup>
 
 </Project>

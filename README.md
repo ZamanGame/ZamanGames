@@ -15,11 +15,43 @@ three-layer architecture:
 - **Emulation Cores**: third-party open-source engines behind adapters, plus
   original ZamanGames technology over time.
 
-## Status
+## Repository layout
 
-Phase 0 (product foundation: architecture, core contracts, database design, UI
-design system, repository) is in progress. The full documentation set lands as
-Phase 0 completes; see `DEVELOPMENT_STATUS.md` for the current state.
+```
+src/   16 projects: App (WPF) plus the platform-neutral runtime, domain, data and services
+tests/ automated tests (run on Linux CI and on Windows)
+docs/  architecture, decisions, schema, integration guides, status and release docs
+```
+
+Only `ZamanGames.App` is Windows-bound. Everything else targets plain `net10.0` so the
+runtime, the database and the use cases are testable on a Linux build agent.
+
+## Build
+
+```bash
+dotnet build ZamanGames.slnx -c Release
+dotnet test  ZamanGames.slnx -c Release
+```
+
+The WPF shell compiles on Linux via `EnableWindowsTargeting`; running it requires Windows.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, projects, rules, data ownership |
+| [ZAMAN_CORE_ARCHITECTURE.md](docs/ZAMAN_CORE_ARCHITECTURE.md) | Contracts, launch pipeline, isolation, events |
+| [CORE_INTEGRATION_GUIDE.md](docs/CORE_INTEGRATION_GUIDE.md) | How to add an engine adapter |
+| [EMULATOR_INTEGRATION.md](docs/EMULATOR_INTEGRATION.md) | Candidate engines and their real status |
+| [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | 24 tables, indexes, ownership rules |
+| [UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md) | Six themes, tokens, components, 18 screens |
+| [PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) | V1 capabilities and acceptance |
+| [DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) | Phases 0-12 and their gates |
+| [TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) | Every decision with its owner and reason |
+| [TEST_RESULTS.md](docs/TEST_RESULTS.md) | What was actually run, with numbers |
+| [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Limitations and risks, stated plainly |
+| [BUILD_AND_RELEASE.md](docs/BUILD_AND_RELEASE.md) | Build, publish, installer, release gate |
+| [DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md) | Current state and next task |
 
 ## License
 
@@ -28,4 +60,4 @@ MIT - see [LICENSE](LICENSE). Copyright (c) 2026 Sana Software / سنا للبر
 ZamanGames does not bundle or distribute ROMs, commercial games, BIOS files,
 firmware, encryption keys or proprietary system files. Users supply files they
 are legally entitled to use. Third-party engine licenses are documented in
-`THIRD_PARTY_LICENSES.md`.
+[THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md).
