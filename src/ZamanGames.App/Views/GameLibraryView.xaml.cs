@@ -22,6 +22,11 @@ public partial class GameLibraryView : UserControl
     /// <summary>Raised when the user asks to re-check that every game file still exists.</summary>
     public event EventHandler? CheckFilesRequested;
 
+    /// <summary>Raised when the user opens the storage locations screen.</summary>
+    public event EventHandler? StorageRequested;
+
+    private void OnStorageClicked(object sender, RoutedEventArgs e) => StorageRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>Shows the outcome of the last file check next to the button.</summary>
     public void SetCheckStatus(string text) => CheckStatusText.Text = text;
 
@@ -54,7 +59,8 @@ public partial class GameLibraryView : UserControl
         IReadOnlyList<string>? sortOptions = null,
         string? checkFilesLabel = null,
         string? searchPlaceholder = null,
-        string? favoritesLabel = null)
+        string? favoritesLabel = null,
+        string? storageLabel = null)
     {
         _all.Clear();
         foreach (var game in games)
@@ -64,6 +70,7 @@ public partial class GameLibraryView : UserControl
 
         LibraryTitleText.Text = title;
         CheckFilesButton.Content = checkFilesLabel ?? "Check files";
+        StorageButton.Content = storageLabel ?? "Storage locations";
         FavoritesFilterButton.ToolTip = favoritesLabel ?? "Favorites";
         FavoritesFilterButton.Visibility = Visibility.Visible;
         SearchWatermark.Text = searchPlaceholder ?? string.Empty;

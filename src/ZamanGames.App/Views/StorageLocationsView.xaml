@@ -1,0 +1,91 @@
+<UserControl x:Class="ZamanGames.App.Views.StorageLocationsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource UiFont}"
+             Background="{DynamicResource BackgroundBrush}">
+    <Grid Margin="0,8,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="TitleText" Grid.Row="0" Style="{StaticResource TitleText}" FontSize="28" Margin="0,0,0,16" />
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal">
+            <Button x:Name="AddFolderButton" MinWidth="130" Height="32" Padding="14,0" FontSize="13"
+                    VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                    Click="OnAddFolderClicked"
+                    Background="{DynamicResource PrimaryBrush}" Foreground="White" BorderThickness="0" />
+            <Button x:Name="RemoveButton" MinWidth="100" Height="32" Margin="10,0,0,0" Padding="14,0" FontSize="13"
+                    VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                    Click="OnRemoveClicked"
+                    Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Button x:Name="SetPrimaryButton" MinWidth="120" Height="32" Margin="10,0,0,0" Padding="14,0" FontSize="13"
+                    VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                    Click="OnSetPrimaryClicked"
+                    Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Button x:Name="ScanAllButton" MinWidth="110" Height="32" Margin="10,0,0,0" Padding="14,0" FontSize="13"
+                    VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                    Click="OnScanAllClicked"
+                    Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Button x:Name="CancelScanButton" MinWidth="110" Height="32" Margin="10,0,0,0" Padding="14,0" FontSize="13"
+                    Visibility="Collapsed"
+                    VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                    Click="OnCancelScanClicked"
+                    Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}" />
+        </StackPanel>
+
+        <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,12,0,0" FontSize="13"
+                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+
+        <Border Grid.Row="3" Margin="0,16,0,0" Style="{StaticResource CardBorder}" Padding="8">
+            <Grid>
+                <TextBlock x:Name="EmptyText" FontSize="15" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Visibility="Collapsed" />
+                <ListBox x:Name="RootsListBox" Background="Transparent" BorderThickness="0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="6,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding PrimaryMark}" FontSize="12"
+                                           Margin="0,0,10,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Path}" FontSize="14"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Grid.Column="2" Text="{Binding KindText}" FontSize="12"
+                                           Margin="10,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <Border Grid.Column="3" CornerRadius="4" Padding="8,2" VerticalAlignment="Center"
+                                        Background="{DynamicResource SurfaceBrush}">
+                                    <TextBlock Text="{Binding StateText}" FontSize="12"
+                                               Foreground="{Binding StateBrush}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <ProgressBar x:Name="ScanProgressBar" Grid.Row="4" Height="4" Margin="0,16,0,0"
+                     IsIndeterminate="True" Visibility="Collapsed"
+                     Foreground="{DynamicResource AccentBrush}"
+                     Background="{DynamicResource SurfaceBrush}" BorderThickness="0" />
+
+        <TextBlock x:Name="FooterText" Grid.Row="5" Margin="0,12,0,0" FontSize="12"
+                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+    </Grid>
+</UserControl>

@@ -98,6 +98,126 @@ public partial class MainWindow : Window
         }
     }
 
+    private CancellationTokenSource? _storageScanCancellation;
+
+    /// <summary>
+    /// Storage locations screen. Every action here is bookkeeping over the roots table: adding a
+    /// folder, dropping one, choosing the primary, checking reachability, and one scan that covers
+    /// all reachable roots. Removing a root never removes a game record.
+    /// </summary>
+    private async Task ShowStorageLocationsAsync(string? status = null)
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var service = new ZamanGames.Application.Storage.StorageLocationService(db);
+        var roots = await service.ListAsync().ConfigureAwait(true);
+
+        var view = new ZamanGames.App.Views.StorageLocationsView();
+        view.Load(
+            roots,
+            _localizer["storage.addFolder"],
+            _localizer["storage.remove"],
+            _localizer["storage.setPrimary"],
+            _localizer["storage.scanAll"],
+            _localizer["library.cancelScan"],
+            _localizer["storage.primary"],
+            _localizer["nav.library"],
+            _localizer["storage.available"],
+            _localizer["storage.unavailable"],
+            _localizer["storage.empty"],
+            (System.Windows.Media.Brush)FindResource("AccentBrush"),
+            (System.Windows.Media.Brush)FindResource("DangerBrush"),
+            _localizer["storage.hint"],
+            _localizer["storage.title"]);
+
+        if (!string.IsNullOrEmpty(status))
+        {
+            view.SetStatus(status!);
+        }
+
+        view.AddFolderRequested += async (_, _) =>
+        {
+            var dialog = new OpenFolderDialog { Title = _localizer["storage.addFolder"] };
+            if (dialog.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            var result = await service.AddAsync(dialog.FolderName).ConfigureAwait(true);
+            var message = result switch
+            {
+                ZamanGames.Application.Storage.StorageAddResult.Added =>
+                    string.Format(CultureInfo.CurrentCulture, _localizer["storage.added"], dialog.FolderName),
+                ZamanGames.Application.Storage.StorageAddResult.AlreadyTracked => _localizer["storage.duplicate"],
+                ZamanGames.Application.Storage.StorageAddResult.NotADirectory => _localizer["storage.notADirectory"],
+                _ => _localizer["storage.notADirectory"],
+            };
+
+            await ShowStorageLocationsAsync(message).ConfigureAwait(true);
+        };
+
+        view.RemoveRequested += async (_, id) =>
+        {
+            await service.RemoveAsync(id).ConfigureAwait(true);
+            await ShowStorageLocationsAsync().ConfigureAwait(true);
+        };
+
+        view.SetPrimaryRequested += async (_, id) =>
+        {
+            await service.SetPrimaryAsync(id).ConfigureAwait(true);
+            await ShowStorageLocationsAsync().ConfigureAwait(true);
+        };
+
+        view.ScanAllRequested += async (_, _) => await RunStorageScanAsync(view, service).ConfigureAwait(true);
+        view.CancelScanRequested += (_, _) => _storageScanCancellation?.Cancel();
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["storage.title"];
+    }
+
+    private async Task RunStorageScanAsync(
+        ZamanGames.App.Views.StorageLocationsView view,
+        ZamanGames.Application.Storage.StorageLocationService service)
+    {
+        view.SetBusy(true);
+        _storageScanCancellation = new CancellationTokenSource();
+
+        try
+        {
+            var summary = await Task
+                .Run(() => service.ScanAllAsync(null, _storageScanCancellation.Token), _storageScanCancellation.Token)
+                .ConfigureAwait(true);
+
+            var message = string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["storage.scanned"],
+                summary.Roots,
+                summary.Added,
+                summary.Duplicates,
+                summary.Unsupported);
+
+            if (summary.UnavailableRoots.Count > 0)
+            {
+                message += " " + string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localizer["storage.unreachable"],
+                    string.Join("، ", summary.UnavailableRoots));
+            }
+
+            await ShowStorageLocationsAsync(message).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            await ShowStorageLocationsAsync(_localizer["storage.scanCancelled"]).ConfigureAwait(true);
+        }
+        finally
+        {
+            _storageScanCancellation?.Dispose();
+            _storageScanCancellation = null;
+        }
+    }
+
     private async Task ShowLibraryAsync(string? checkStatus = null)
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
@@ -129,10 +249,12 @@ public partial class MainWindow : Window
             new[] { _localizer["library.sortTitleAsc"], _localizer["library.sortTitleDesc"], _localizer["library.sortConsole"] },
             _localizer["library.checkFiles"],
             _localizer["library.searchPlaceholder"],
-            _localizer["library.favoritesOnly"]);
+            _localizer["library.favoritesOnly"],
+            _localizer["storage.open"]);
         view.CheckFilesRequested += async (_, _) => await RunFileCheckAsync(view).ConfigureAwait(true);
         view.GameEditRequested += async (_, card) => await ShowGameDetailsAsync(card).ConfigureAwait(true);
         view.FavoriteToggleRequested += async (_, card) => await ToggleFavoriteAsync(card).ConfigureAwait(true);
+        view.StorageRequested += async (_, _) => await ShowStorageLocationsAsync().ConfigureAwait(true);
         if (!string.IsNullOrEmpty(checkStatus))
         {
             view.SetCheckStatus(checkStatus!);
