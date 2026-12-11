@@ -118,17 +118,19 @@
                 <DataTemplate>
                     <Border Style="{StaticResource CardBorder}"
                             Width="200"
-                            Height="250"
+                            Height="292"
                             Padding="12"
                             Margin="8">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="112" />
+                                <RowDefinition Height="150" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Background="{DynamicResource NavBackgroundBrush}" CornerRadius="8" />
+                            <Border Grid.Row="0" Background="{DynamicResource NavBackgroundBrush}" CornerRadius="8" ClipToBounds="True">
+                                <Image Source="{Binding CoverPath}" Stretch="Uniform" Margin="4" />
+                            </Border>
                             <TextBlock Grid.Row="1" Text="{Binding Title}" Style="{StaticResource BodyText}"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,10,0,0" />
