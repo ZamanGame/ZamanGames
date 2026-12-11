@@ -14,6 +14,9 @@ public partial class GameDetailsView : UserControl
     public event EventHandler? CancelRequested;
     public event EventHandler? PickArtworkRequested;
 
+    /// <summary>Raised when the player asks to run this game. The window decides whether it can.</summary>
+    public event EventHandler? PlayRequested;
+
     public GameDetailsView()
     {
         InitializeComponent();
@@ -59,6 +62,12 @@ public partial class GameDetailsView : UserControl
         HistoryEmptyText.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowCover(coverPath);
     }
+
+    /// <summary>Labels the play button; a game with no core still shows the button and says why not.</summary>
+    public void SetPlayLabel(string text) => PlayButton.Content = text;
+
+    private void OnPlayClicked(object sender, System.Windows.RoutedEventArgs e) =>
+        PlayRequested?.Invoke(this, EventArgs.Empty);
 
     public void SetStatus(string text) => EditStatusText.Text = text;
 

@@ -1,0 +1,149 @@
+using System.IO;
+using System.Globalization;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using ZamanGames.Application.Emulation;
+using ZamanGames.Application.Emulation.Audio;
+using ZamanGames.Application.Emulation.Input;
+
+namespace ZamanGames.App.Views;
+
+/// <summary>
+/// A running game: the core's frames on screen, the sound through the audio path, the keyboard on
+/// the pad, and a panel that states the real numbers. Nothing here says a game runs unless a core
+/// loaded it, and a stop leaves no thread, device or core behind.
+/// </summary>
+public partial class GameSessionView : UserControl, IDisposable
+{
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+
+    private LibretroSession? _session;
+    private LibretroRunner? _runner;
+    private AudioOutput? _audio;
+    private string? _coreName;
+    private string _framesLabel = "Frames: {0}";
+    private string _rateLabel = "Rate: {0} / {1} fps";
+    private string _audioLabel = "Audio: {0} played, {1} dropped";
+
+    public GameSessionView()
+    {
+        InitializeComponent();
+        _timer.Tick += (_, _) => Refresh();
+    }
+
+    /// <summary>Raised when the player stops the game, so the window can put the library back.</summary>
+    public event EventHandler? Stopped;
+
+    /// <summary>Whether a core is really running.</summary>
+    public bool IsRunning => _runner is { IsRunning: true };
+
+    /// <summary>Sets the labels this view shows; the window owns the language.</summary>
+    public void SetLabels(string stop, string hint, string frames, string rate, string audio)
+    {
+        StopButton.Content = stop;
+        HintText.Text = hint;
+        _framesLabel = frames;
+        _rateLabel = rate;
+        _audioLabel = audio;
+    }
+
+    /// <summary>
+    /// Loads a game into a core and starts the loop. It returns the reason it could not, instead of
+    /// showing a blank picture and leaving the user to guess.
+    /// </summary>
+    public string? Start(string corePath, string gamePath, IInputSource input, IAudioSinkFactory sinkFactory)
+    {
+        try
+        {
+            _audio = new AudioOutput();
+            _session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, _audio);
+            var started = _session.Start(gamePath);
+            if (!started.Loaded)
+            {
+                Shutdown();
+                return started.Error ?? "the core refused the game";
+            }
+
+            _coreName = Path.GetFileNameWithoutExtension(corePath);
+            var rate = (int)Math.Max(1, Math.Round(_session.AvInfo.SampleRate));
+            if (!_audio.Start(sinkFactory.Create(rate), rate))
+            {
+                // No device is not a failed launch: the game runs and the panel says there is no sound.
+                AudioText.Text = _audio.Error ?? string.Empty;
+            }
+
+            _session.FrameReady += OnFrameReady;
+            var fps = _session.AvInfo.Fps > 1 ? _session.AvInfo.Fps : 60;
+            _runner = new LibretroRunner(() => _session.Run(1), fps);
+            _runner.Start();
+            _timer.Start();
+            Refresh();
+            return null;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or MissingMethodException or BadImageFormatException or IOException)
+        {
+            Shutdown();
+            return $"{ex.GetType().Name}: {ex.Message}";
+        }
+    }
+
+    /// <summary>Stops everything this view started. Safe to call twice.</summary>
+    public void Shutdown()
+    {
+        _timer.Stop();
+        _session?.FrameReady -= OnFrameReady;
+        _runner?.Stop();
+        _runner?.Dispose();
+        _runner = null;
+        _audio?.Stop();
+        _audio?.Dispose();
+        _audio = null;
+        _session?.Dispose();
+        _session = null;
+    }
+
+    public void Dispose() => Shutdown();
+
+    private void OnFrameReady(LibretroFrame frame)
+    {
+        // Frames arrive on the run loop's thread; the bitmap belongs to the UI thread.
+        Dispatcher.BeginInvoke(
+            DispatcherPriority.Render,
+            new Action(() => Surface.Render(frame)));
+    }
+
+    private void Refresh()
+    {
+        var stats = _runner?.Stats ?? RunnerStats.Idle;
+        FramesText.Text = string.Format(CultureInfo.CurrentCulture, _framesLabel, stats.Frames);
+        RateText.Text = string.Format(
+            CultureInfo.CurrentCulture,
+            _rateLabel,
+            stats.ActualFps.ToString("0.0", CultureInfo.CurrentCulture),
+            (_runner?.TargetFps ?? 0).ToString("0.00", CultureInfo.CurrentCulture));
+
+        var audio = _audio?.Stats;
+        if (audio is not null && audio.DeviceOpen)
+        {
+            AudioText.Text = string.Format(
+                CultureInfo.CurrentCulture,
+                _audioLabel,
+                audio.FramesPlayed,
+                audio.FramesDropped);
+        }
+
+        StateText.Text = _coreName is null ? string.Empty : _coreName;
+        ErrorText.Text = stats.Error ?? _audio?.Error ?? string.Empty;
+
+        if (!stats.Running && stats.Error is not null)
+        {
+            _timer.Stop();
+        }
+    }
+
+    private void OnStopClicked(object sender, System.Windows.RoutedEventArgs e)
+    {
+        Shutdown();
+        Stopped?.Invoke(this, EventArgs.Empty);
+    }
+}

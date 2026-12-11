@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using ZamanGames.App.Theming;
 using ZamanGames.App.Views;
+using ZamanGames.Application.Diagnostics;
+using ZamanGames.Application.Emulation;
 using ZamanGames.Application.Emulation.Input;
 using ZamanGames.Application.Library;
 using ZamanGames.Core.Contracts;
@@ -504,6 +506,8 @@ public partial class MainWindow : Window
             _localizer["details.historyEmpty"],
             historyLines);
 
+        view.SetPlayLabel(_localizer["details.play"]);
+        view.PlayRequested += async (_, _) => await PlayGameAsync(view, card).ConfigureAwait(true);
         view.SaveRequested += async (_, _) => await SaveGameDetailsAsync(view, card).ConfigureAwait(true);
         view.CancelRequested += async (_, _) => await ShowLibraryAsync().ConfigureAwait(true);
         view.PickArtworkRequested += async (_, _) => await PickArtworkAsync(view).ConfigureAwait(true);
@@ -512,6 +516,73 @@ public partial class MainWindow : Window
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = _localizer["details.title"];
+    }
+
+    /// <summary>
+    /// Runs a game on the core that covers its system. The core comes from the cores folder and is
+    /// chosen by the system it declares; when there is none, the details panel says so with the
+    /// reason instead of a play button that does nothing.
+    /// </summary>
+    private async Task PlayGameAsync(ZamanGames.App.Views.GameDetailsView details, GameCard card)
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var game = await db.Games
+            .Include(g => g.ConsoleSystem)
+            .FirstOrDefaultAsync(g => g.Id == card.Id)
+            .ConfigureAwait(true);
+
+        if (game is null)
+        {
+            details.SetStatus(string.Format(CultureInfo.CurrentCulture, _localizer["play.failed"], "unknown game"));
+            return;
+        }
+
+        var coresPath = Path.Combine(AppPaths.DataRoot, "cores");
+        var report = await new CoreDiscoveryService().DiscoverAsync(coresPath).ConfigureAwait(true);
+        var choice = CoreResolver.ForSystem(report, game.ConsoleSystem?.Slug);
+        if (!choice.Found || choice.Core is null)
+        {
+            details.SetStatus(string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["play.noCore"],
+                ZamanGames.Localization.Bidi.Isolate(choice.Reason)));
+            return;
+        }
+
+        var view = new GameSessionView();
+        view.SetLabels(
+            _localizer["play.stop"],
+            _localizer["play.hint"],
+            _localizer["play.frames"],
+            _localizer["play.rate"],
+            _localizer["play.audio"]);
+
+        _keyboard.ReleaseAll();
+        var error = view.Start(choice.Core.Path, game.FilePath, _keyboard, new ZamanGames.App.Audio.WaveOutAudioSinkFactory());
+        if (error is not null)
+        {
+            view.Dispose();
+            details.SetStatus(string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["play.failed"],
+                ZamanGames.Localization.Bidi.Isolate(error)));
+            return;
+        }
+
+        var history = new PlayHistoryService(db);
+        var historyId = await history.RecordStartAsync(game.Id, DateTimeOffset.UtcNow).ConfigureAwait(true);
+
+        view.Stopped += async (_, _) =>
+        {
+            _keyboard.ReleaseAll();
+            await history.RecordEndAsync(historyId, DateTimeOffset.UtcNow, "user stopped").ConfigureAwait(true);
+            await ShowLibraryAsync().ConfigureAwait(true);
+        };
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = game.Title;
     }
 
     private async Task PickArtworkAsync(ZamanGames.App.Views.GameDetailsView view)

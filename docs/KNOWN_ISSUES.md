@@ -46,11 +46,14 @@
     press produces, and a fake core confirms the same bits reach a core, but no real game has been
     played with them yet.
 
-12. **No frame pacing yet.** A headless run goes as fast as the CPU allows (3658 fps for mGBA), so
+12. **Pacing exists in the run loop but not in the headless checks.** A headless run goes as fast as the CPU allows (3658 fps for mGBA), so
     a burst of emulation produces far more audio than a real device can play and the ring drops it
-    (1,287,938 frames dropped in the 600-frame run). The drop is counted, not hidden. A paced run
-    loop belongs to the gameplay window.
-13. **The first real core has run on Wine, not on a real Windows machine.** Both mGBA's Linux build
+    (1,287,938 frames dropped in the 600-frame run). The drop is counted, not hidden. The app's run loop is paced to the core's rate
+    (59.8-59.9 against 59.73 in the running app); the headless scripts still run flat out.
+13. **A core is only found if it sits in the app's cores folder and the catalog knows it.** A core
+    file the catalog does not recognise is listed as unknown and never chosen, which is deliberate,
+    but it means dropping an arbitrary core into the folder does nothing yet.
+14. **The first real core has run on Wine, not on a real Windows machine.** Both mGBA's Linux build
     and its Windows DLL ran a real Game Boy ROM through the pipeline (identical numbers), but the
     Windows DLL ran under Wine. No system is `Supported` until a real Windows machine does it.
 

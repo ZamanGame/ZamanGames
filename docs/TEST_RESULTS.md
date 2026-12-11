@@ -158,3 +158,20 @@ under Wine against `mgba_libretro.dll` (Windows x86_64, libretro nightly) and Li
 
 Same numbers from the Windows binary. This is the Windows **code path** proven; it is still Wine on
 Linux, so the Windows acceptance run on a real Windows machine remains outstanding.
+
+## 2026-12-11 - A real game running inside the application window
+
+Wine, `mgba_libretro.dll` in the app's own cores folder, Libbet v0.08 imported into the library,
+Play pressed on the game's details page:
+
+| Measure | Value |
+|---|---|
+| Frames shown in the panel | 348, then 408 after a key press |
+| Rate shown | 59.9, then 59.8 fps, against the core's own 59.73 |
+| Picture | the game's copyright screen, then its title screen after X was held |
+| Audio | `waveOut 2` - the machine has no audio device; the panel says so and the game keeps running |
+| Stop | the stop button returns to the library and records the end of the play session |
+
+The run loop is paced by `LibretroRunner`, which is covered by 5 tests (rate held near the target,
+a slow core reported as a slow rate, a throwing frame stopping the loop with its reason). Core
+selection is covered by 4 tests. 134 tests in total.

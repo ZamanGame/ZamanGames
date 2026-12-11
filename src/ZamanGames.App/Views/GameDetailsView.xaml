@@ -82,6 +82,16 @@
                         Background="{DynamicResource PrimaryBrush}"
                         Foreground="White"
                         BorderThickness="0" />
+                <Button x:Name="PlayButton"
+                        MinWidth="120"
+                        Height="34"
+                        Padding="14,0"
+                        FontSize="13"
+                        Margin="12,0,0,0"
+                        Click="OnPlayClicked"
+                        Background="{DynamicResource AccentBrush}"
+                        Foreground="White"
+                        BorderThickness="0" />
                 <Button x:Name="CancelButton"
                         MinWidth="120"
                         Height="34"
