@@ -1,17 +1,21 @@
 # Real Windows verification lane.
 # GitLab is the source of truth for this project; this GitHub repository is a private
-# mirror used only to run Windows jobs (see docs/TECHNICAL_DECISIONS.md, TD-007/TD-011).
-# Runs only on pushes to main and on pull requests, never on every branch commit.
+# mirror used to run Windows jobs (see docs/TECHNICAL_DECISIONS.md, TD-007/TD-011/TD-014).
+# Runs on pushes to main and on pull requests, never on every branch commit.
 name: windows-ci
 
 on:
-  # Manual only, by owner decision 2026-12-11: every Windows minute is accounted for.
-  # The mirror is private; it is made public only for the duration of an approved run.
+  # Automatic on main and on pull requests (owner decision 2026-12-11 15:59: the mirror
+  # is public for good, and public-repository minutes are free). Manual dispatch stays
+  # available for a targeted run, and every run is recorded in TEST_RESULTS.md.
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       reason:
         description: 'What this run is verifying (recorded in TEST_RESULTS.md)'
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -23,6 +27,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Security scan (secrets, personal emails, machine paths)
+        shell: bash
+        run: bash scripts/security-scan.sh
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4

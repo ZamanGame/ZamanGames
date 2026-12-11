@@ -3,7 +3,7 @@
 # EnableWindowsTargeting) and run the automated tests. Real Windows runtime
 # verification runs on Windows runners and is tracked separately.
 
-stages: [build, test]
+stages: [scan, build, test]
 
 default:
   image: mcr.microsoft.com/dotnet/sdk:10.0
@@ -19,6 +19,11 @@ variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
   NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
 
+security:
+  stage: scan
+  script:
+    - bash scripts/security-scan.sh
+
 build:
   stage: build
   script:
@@ -30,7 +35,7 @@ build:
 
 test:
   stage: test
-  needs: [build]
+  needs: [build, security]
   script:
     - dotnet test ZamanGames.slnx -c Release --no-build --logger "trx;LogFileName=test-results.trx"
   artifacts:

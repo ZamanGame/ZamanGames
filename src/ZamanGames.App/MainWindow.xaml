@@ -54,7 +54,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                     <TextBlock x:Name="ThemeLabel" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox x:Name="ThemeBox" Width="170" Height="30" VerticalContentAlignment="Center"
+                    <ComboBox x:Name="ThemeBox" Width="210" Height="32" FontSize="12" VerticalContentAlignment="Center"
                               SelectionChanged="OnThemeChanged" />
                     <Button x:Name="LanguageButton" Width="90" Height="30" Margin="12,0,0,0"
                             Click="OnLanguageClicked" />

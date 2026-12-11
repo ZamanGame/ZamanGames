@@ -15,6 +15,14 @@ three-layer architecture:
 - **Emulation Cores**: third-party open-source engines behind adapters, plus
   original ZamanGames technology over time.
 
+## Repository visibility
+
+This GitHub repository (`ZamanGame/ZamanGames`) is **public**: it is the public mirror and the
+Windows build lane. The source of truth is the private GitLab repository
+`gitlab.com/zamangames1/zamangames`. Nothing here is a secret: the automated security scan in
+CI (`scripts/security-scan.sh`) fails the build if a credential, a personal email address or a
+machine-specific path ever reaches the tree or the history.
+
 ## Repository layout
 
 ```

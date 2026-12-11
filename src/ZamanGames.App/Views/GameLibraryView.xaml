@@ -12,27 +12,41 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0">
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
             <TextBlock x:Name="LibraryTitleText"
+                       Grid.Column="0"
                        Style="{StaticResource TitleText}"
-                       FontSize="28" />
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="CheckFilesButton"
-                        MinWidth="150"
-                        Height="32"
-                        Padding="12,0"
-                        FontSize="13"
-                        VerticalContentAlignment="Center"
-                        Click="OnCheckFilesClicked"
-                        Background="{DynamicResource SurfaceBrush}"
-                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock x:Name="CheckStatusText"
-                           Style="{StaticResource BodyText}"
-                           FontSize="12"
-                           VerticalAlignment="Center"
-                           Margin="12,0,0,0" />
-            </StackPanel>
-        </DockPanel>
+                       FontSize="28"
+                       VerticalAlignment="Center" />
+
+            <Button x:Name="CheckFilesButton"
+                    Grid.Column="3"
+                    MinWidth="150"
+                    Height="32"
+                    Padding="14,0"
+                    FontSize="13"
+                    VerticalAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    Click="OnCheckFilesClicked"
+                    Background="{DynamicResource SurfaceBrush}"
+                    Foreground="{DynamicResource TextPrimaryBrush}" />
+
+            <TextBlock x:Name="CheckStatusText"
+                       Grid.Column="2"
+                       Margin="0,0,20,0"
+                       FontSize="12"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis" />
+        </Grid>
 
         <Grid Grid.Row="1" Margin="0,16,0,16">
             <Grid.ColumnDefinitions>
