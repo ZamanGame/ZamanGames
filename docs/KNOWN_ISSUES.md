@@ -99,15 +99,24 @@
   built yet; until then a bad core means the user's session disappears.
 
 - **KI-01: the Dreamcast check on native Windows does not pass yet.** The `windows-ci` job has a step
-  that runs a real Flycast session on `windows-latest` and expects a proof row. It downloads the core,
-  a 65 KB MIT-licensed SH-4 demo, and Mesa's llvmpipe, copies Mesa next to the executable, and runs
-  `--verify-core`. It fails with `verify exit=3`, the core refused the game, with no reason recorded
-  from the core itself. The leading hypothesis is that Windows resolves `opengl32.dll` from its own
-  known list and ignores the Mesa copy beside the executable, leaving the session on the built-in
-  OpenGL 1.1 that no Dreamcast core can use. The step is `continue-on-error: true` so this known
-  failure cannot hide a different regression, it still throws and still exits non-zero on its own,
-  and it becomes required again in the same commit that makes it pass. The same command on the
-  Windows build under Wine passes (303 frames, 1,205,566 non-zero frame bytes, `recorded=True`).
+  that runs a real Flycast session on `windows-latest` and expects a proof row. It is
+  `continue-on-error: true` so this known failure cannot hide a different regression, it still throws
+  and still exits non-zero on its own, and it becomes required again in the same commit that makes it
+  pass. What the runs have established so far, each from a CI annotation rather than a guess:
+  - The core, a 65 KB MIT-licensed SH-4 demo and Mesa 26.3.1 all download and unpack on the runner.
+  - Windows did take the system's own OpenGL: `wglCreateContext` returned null with the built-in
+    driver. Loading the `opengl32.dll` beside the executable by its full path first fixed that, and
+    the session now reports `gl=4.6 (Compatibility Profile) Mesa 26.3.1`, `current=True`, from
+    `publish\win-x64\opengl32.dll`.
+  - Mesa then chose D3D12 over the Basic Render Driver and the core died with `0xC0000409`;
+    `GALLIUM_DRIVER=llvmpipe` and `MESA_LOADER_DRIVER_OVERRIDE=llvmpipe` now pin the software
+    rasterizer, and the session reports `renderer=llvmpipe (LLVM 23.1.6)`.
+  - With a working software context the core still dies with `0xC0000409` during load or the first
+    frames, and its own messages cannot be read: the frontend's log callback prints the format string
+    and cannot expand C varargs.
+  The next step is to run the same core through the app's own out-of-process host on the runner: if it
+  survives there, the in-process window is what the core dies in, and if it dies there too, the core's
+  Windows build does not accept this context and the frontend has to find which call it fails on.
 
 ## Risks being watched
 
