@@ -209,14 +209,12 @@ public sealed class WaveOutAudioSink : IAudioSink
         return true;
     }
 
-    private static string Describe(int code)
-    {
-        var buffer = new System.Text.StringBuilder(256);
-        var text = waveOutGetErrorText(code, buffer, buffer.Capacity) == 0
-            ? buffer.ToString()
-            : $"waveOut error {code}";
-        return $"{text} ({code})";
-    }
+    /// <summary>
+    /// A short, language-neutral reason for a failed open. The system's own sentence is a whole
+    /// English line, and it would be dropped into the middle of an Arabic diagnostic line on screen;
+    /// the code carries the same information and reads the same in either language.
+    /// </summary>
+    private static string Describe(int code) => $"waveOut {code}";
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WaveFormat
@@ -260,9 +258,6 @@ public sealed class WaveOutAudioSink : IAudioSink
 
     [DllImport("winmm.dll", EntryPoint = "waveOutClose")]
     private static extern int waveOutClose(IntPtr handle);
-
-    [DllImport("winmm.dll", EntryPoint = "waveOutGetErrorTextW", CharSet = CharSet.Unicode)]
-    private static extern int waveOutGetErrorText(int code, System.Text.StringBuilder text, int textLength);
 }
 
 /// <summary>Hands out waveOut sinks at a requested rate.</summary>

@@ -125,8 +125,8 @@ public sealed class Localizer
         ["diag.audioNotProbed"] = ("مخرج الصوت ماتجربش", "Audio output was not tried"),
         ["diag.inputTitle"] = ("اختبار الإدخال", "Input test"),
         ["diag.inputHint"] = (
-            "دوس أي زرار من أزرار اللعب (الأسهم، Z، X، A، S، Enter، Q، W) واسمه يظهر هنا",
-            "Press any pad key (arrows, Z, X, A, S, Enter, Q, W) and its name appears here"),
+            "دوس أي زرار من أزرار اللعب واسمه يظهر هنا",
+            "Press any pad key and its name appears here"),
         ["diag.inputNone"] = ("مفيش زرار مضغوط", "Nothing pressed"),
         ["diag.inputPressed"] = ("مضغوط: {0}", "Pressed: {0}"),
         ["diag.diskFree"] = ("مساحة فاضية: {0} جيجا", "Free space: {0} GB"),
