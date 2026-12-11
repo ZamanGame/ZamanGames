@@ -381,6 +381,14 @@ hardware render context (`RETRO_ENVIRONMENT_SET_HW_RENDER`) and draws through Op
 RetroArch on this same machine created a GL 4.5 context before it loaded Polyko.cdi and logged
 `Did not load BIOS, using reios` from the core's own HLE BIOS.
 
+**Root cause found (2026-12-11).** The crash was not the graphics context. The core asks
+`RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION` (57) and this frontend refused without
+writing the answer, so Flycast read whatever was on its own stack and copied it into a fixed buffer:
+`*** stack smashing detected ***` before a game ever loaded. Answering the question with version 0
+ends the crash, on Linux and under Wine, with a real disc and with a missing file. After that fix
+Flycast gets as far as asking `GET_PREFERRED_HW_RENDER` (56) and `SET_HW_RENDER` (14) five times, and
+refuses the game because there is no context to give it. That is the remaining work below.
+
 What is proven today:
 - The same Flycast core and the same game run 45 seconds in RetroArch on this machine with a real GL
   context and no fault.

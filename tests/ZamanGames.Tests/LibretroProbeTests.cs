@@ -210,8 +210,20 @@ public sealed class LibretroProbeTests : IDisposable
         var environment = new LibretroEnvironment("/data", "/saves", "ar");
 
         Assert.True(environment.Handle(LibretroEnvironment.GetCanDupe, Marshal.AllocHGlobal(1)), "GET_CAN_DUPE should be answered");
-        Assert.False(environment.Handle(LibretroEnvironment.GetLogInterface, IntPtr.Zero), "GET_LOG_INTERFACE is declined on purpose");
-        Assert.Contains(LibretroEnvironment.GetLogInterface, environment.DeclinedCommands);
+        // A core that can log tells us where it stopped, so the log interface is answered now.
+        Assert.True(environment.Handle(LibretroEnvironment.GetLogInterface, Marshal.AllocHGlobal(IntPtr.Size)), "GET_LOG_INTERFACE should be answered");
+        Assert.False(environment.Handle(LibretroEnvironment.GetLogInterface, IntPtr.Zero), "a null log struct is refused");
+
+        const uint unknownCommand = 9999;
+        Assert.False(environment.Handle(unknownCommand, IntPtr.Zero), "an unknown command is declined");
+        Assert.Contains(unknownCommand, environment.DeclinedCommands);
+
+        // GET_DISK_CONTROL_INTERFACE_VERSION: the answer is zero and it has to be written, or the
+        // core reads its own stack. Flycast smashed its stack on exactly this refusal.
+        var diskVersion = Marshal.AllocHGlobal(4);
+        Marshal.WriteInt32(diskVersion, 12345);
+        Assert.True(environment.Handle(LibretroEnvironment.GetDiskControlVersion, diskVersion), "the disk control version is answered");
+        Assert.Equal(0, Marshal.ReadInt32(diskVersion));
 
         var language = Marshal.AllocHGlobal(4);
         Assert.True(environment.Handle(LibretroEnvironment.GetLanguage, language));

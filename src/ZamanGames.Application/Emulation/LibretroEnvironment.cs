@@ -39,6 +39,7 @@ public sealed class LibretroEnvironment
     public const uint SetContentInfoOverride = 65;
     public const uint SetCoreOptionsDisplay = 55;
     public const uint SetCoreOptionsUpdateDisplay = 69;
+    public const uint GetDiskControlVersion = 57;
 
     /// <summary>RETRO_LANGUAGE_ARABIC in the libretro language enum.</summary>
     private const uint LanguageArabic = 11;
@@ -47,6 +48,29 @@ public sealed class LibretroEnvironment
     // asking. Setting ZAMAN_TRACE_ENV=1 prints every environment command as it arrives, so a
     // support report says which one killed the core instead of "it crashed".
     private static readonly bool Trace = Environment.GetEnvironmentVariable("ZAMAN_TRACE_ENV") == "1";
+
+    // retro_log_printf_t: (level, format, ...) - a C variadic function cannot be called from managed
+    // code, so the callback prints the format string and stops there. That is enough to see which
+    // step a core reached before it died.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void RetroLogDelegate(uint level, IntPtr format, IntPtr args);
+
+    private static readonly RetroLogDelegate LogCallback = OnCoreLog;
+
+    private static readonly IntPtr LogPointer = Marshal.GetFunctionPointerForDelegate(LogCallback);
+
+    private static void OnCoreLog(uint level, IntPtr format, IntPtr args)
+    {
+        _ = args;
+        if (!Trace)
+        {
+            return;
+        }
+
+        var text = Marshal.PtrToStringUTF8(format);
+        Console.Error.WriteLine($"core log {level}: {text}");
+        Console.Error.Flush();
+    }
 
     private readonly Dictionary<string, string> _variables = new(StringComparer.OrdinalIgnoreCase);
     // A set, not a list: a real core asks the same question every frame, and a screen that lists
@@ -183,7 +207,29 @@ public sealed class LibretroEnvironment
                 // broken.
                 return true;
 
+            case GetDiskControlVersion:
+                // The core asks which disk-control interface version this frontend speaks. Saying
+                // "none" is the truth, but the answer still has to be written: a core that gets a
+                // refusal and then reads the number it passed in reads its own stack.
+                if (data != IntPtr.Zero)
+                {
+                    Marshal.WriteInt32(data, 0);
+                }
+
+                return true;
+
             case GetLogInterface:
+                // A core that can log tells us where it stopped. The callback is one function
+                // pointer, and it writes to our own error stream only while tracing, so a normal
+                // session stays quiet.
+                if (data == IntPtr.Zero)
+                {
+                    return false;
+                }
+
+                Marshal.WriteIntPtr(data, LogPointer);
+                return true;
+
             default:
                 _declined.Add(command);
                 return false;
