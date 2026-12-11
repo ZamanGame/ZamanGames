@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace ZamanGames.Application.Emulation.Hosting;
@@ -429,8 +430,44 @@ public sealed class GlContext : IDisposable
 
     private static GlContext? TryCreateWindows()
     {
+        PreloadLocalOpenGl();
         return TryCreateWindowsCore();
     }
+
+    /// <summary>
+    /// Loads an OpenGL implementation that ships beside the executable before anything else asks for
+    /// "opengl32.dll", so the process gets the software renderer the app was given rather than the
+    /// system's own. Windows resolves a bare library name to the system copy once it is loaded, and a
+    /// machine with no graphics driver has only the built-in OpenGL 1.1 that no Dreamcast core can
+    /// use. A missing local copy is not an error: the system one is then the only choice.
+    /// </summary>
+    private static void PreloadLocalOpenGl()
+    {
+        try
+        {
+            var local = Path.Combine(AppContext.BaseDirectory, "opengl32.dll");
+            if (!File.Exists(local))
+            {
+                return;
+            }
+
+            var module = LoadLibrary(local);
+            PreloadedOpenGl = module == IntPtr.Zero
+                ? $"could not load {local} ({Marshal.GetLastWin32Error()})"
+                : LoadedModulePath(module);
+        }
+        catch (IOException ex)
+        {
+            PreloadedOpenGl = ex.Message;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            PreloadedOpenGl = ex.Message;
+        }
+    }
+
+    /// <summary>What the local OpenGL preload did, or an empty string when there was nothing to do.</summary>
+    public static string PreloadedOpenGl { get; private set; } = "";
 
     private static GlContext? TryCreateWindowsCore()
     {
@@ -492,7 +529,7 @@ public sealed class GlContext : IDisposable
         var context = WglCreateContext(deviceContext);
         if (context == IntPtr.Zero)
         {
-            CreationError = $"wglCreateContext failed ({Marshal.GetLastWin32Error()})";
+            CreationError = $"wglCreateContext failed ({Marshal.GetLastWin32Error()}) using {LoadedModulePath(GetModuleHandle("opengl32.dll"))} preload={PreloadedOpenGl}";
             ReleaseDC(window, deviceContext);
             DestroyWindow(window);
             return null;
@@ -662,6 +699,9 @@ public sealed class GlContext : IDisposable
 
     [DllImport("opengl32.dll", EntryPoint = "wglGetProcAddress", CharSet = CharSet.Ansi)]
     private static extern IntPtr WglGetProcAddress(string name);
+
+    [DllImport("kernel32.dll", EntryPoint = "LoadLibraryW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadLibrary(string path);
 
     [DllImport("kernel32.dll", EntryPoint = "GetModuleFileNameW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetModuleFileName(IntPtr module, [Out] char[] buffer, int size);
