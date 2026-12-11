@@ -114,6 +114,23 @@ public sealed class LibraryScanTests : IDisposable
     }
 
     [Fact]
+    public void Catalog_seeds_every_system_once()
+    {
+        var dbPath = Path.Combine(_root, "catalog.db");
+        using var db = ContextFor(dbPath);
+        db.Database.Migrate();
+
+        var first = ConsoleCatalog.Seed(db);
+        var second = ConsoleCatalog.Seed(db);
+
+        Assert.True(first >= 35);
+        Assert.Equal(0, second);
+        Assert.Equal(first, db.ConsoleSystems.Count());
+        // Owner's order: Sony first, then Xbox, then Nintendo.
+        Assert.Equal("ps1", db.ConsoleSystems.OrderBy(c => c.SortOrder).First().Slug);
+    }
+
+    [Fact]
     public async Task Import_skips_a_console_that_is_not_registered()
     {
         WriteFile("unknown-system/game.iso");
