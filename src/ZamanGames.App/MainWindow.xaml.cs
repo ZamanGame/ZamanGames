@@ -126,6 +126,61 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnControlCenterClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        await ShowDiagnosticsAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Control center: the installation checks, run on the UI thread only for the final paint.
+    /// The cores folder is the one under the app's data root; discovery never loads a core.
+    /// </summary>
+    private async Task ShowDiagnosticsAsync()
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var coresPath = Path.Combine(AppPaths.DataRoot, "cores");
+        var service = new ZamanGames.Application.Diagnostics.DiagnosticsService(db, AppPaths.DataRoot);
+        var report = await Task.Run(() => service.RunAsync(coresPath)).ConfigureAwait(true);
+
+        var ok = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        var warn = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush");
+        var failed = (System.Windows.Media.Brush)FindResource("DangerBrush");
+
+        var view = new ZamanGames.App.Views.DiagnosticsView();
+        view.Load(
+            report.Checks,
+            _localizer["diag.title"],
+            _localizer["diag.rerun"],
+            _localizer["diag.hint"],
+            check => string.Format(CultureInfo.CurrentCulture, _localizer[check.Id], check.Detail),
+            severity => severity switch
+            {
+                ZamanGames.Application.Diagnostics.CheckSeverity.Ok => _localizer["diag.ok"],
+                ZamanGames.Application.Diagnostics.CheckSeverity.Warning => _localizer["diag.warning"],
+                _ => _localizer["diag.failed"],
+            },
+            severity => severity switch
+            {
+                ZamanGames.Application.Diagnostics.CheckSeverity.Ok => ok,
+                ZamanGames.Application.Diagnostics.CheckSeverity.Warning => warn,
+                _ => failed,
+            },
+            string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["diag.summary"],
+                report.Checks.Count,
+                report.Checks.Count(c => c.Severity == ZamanGames.Application.Diagnostics.CheckSeverity.Ok),
+                report.Checks.Count(c => c.Severity == ZamanGames.Application.Diagnostics.CheckSeverity.Warning),
+                report.Checks.Count(c => c.Severity == ZamanGames.Application.Diagnostics.CheckSeverity.Failed)));
+
+        view.RerunRequested += async (_, _) => await ShowDiagnosticsAsync().ConfigureAwait(true);
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["diag.title"];
+    }
+
     private async void OnConsolesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         await ShowConsolesAsync().ConfigureAwait(true);
