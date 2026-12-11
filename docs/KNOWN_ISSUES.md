@@ -53,7 +53,10 @@
 13. **A core is only found if it sits in the app's cores folder and the catalog knows it.** A core
     file the catalog does not recognise is listed as unknown and never chosen, which is deliberate,
     but it means dropping an arbitrary core into the folder does nothing yet.
-14. **The first real core has run on Wine, not on a real Windows machine.** Both mGBA's Linux build
+14. **The Windows gate covers the pipeline, not the window.** Run #34 ran a real game through the
+    session on real Windows, but the in-app window, the keyboard and the sound were verified under
+    Wine only, and the CI runner has no audio device.
+15. **Earlier note, now closed:** the first real core ran on Wine before it ran on Windows. Both mGBA's Linux build
     and its Windows DLL ran a real Game Boy ROM through the pipeline (identical numbers), but the
     Windows DLL ran under Wine. No system is `Supported` until a real Windows machine does it.
 

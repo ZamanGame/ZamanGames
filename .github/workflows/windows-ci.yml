@@ -99,7 +99,11 @@ jobs:
           if ($code -ne 0) { throw "the real core run failed with exit code $code" }
           if (-not ($output -match 'loaded=True')) { throw "the core did not load the game" }
           if (-not ($output -match 'delivered=600')) { throw "the core did not deliver 600 frames" }
-          if (-not ($output -match 'distinct frames')) { throw "the frame hash line is missing" }
+          if (-not ($output -match 'audio frames=[1-9]')) { throw "the core produced no audio frames" }
+          if (-not ($output -match 'input polls=[1-9]')) { throw "the core never polled input" }
+          $distinct = [int](($output | Select-String 'distinct frames \(FNV of the pixels\)=(\d+)').Matches[0].Groups[1].Value)
+          if ($distinct -lt 60) { throw "only $distinct of 600 frames differed: the picture is not moving" }
+          Write-Host "distinct frames: $distinct of 600"
           if (-not (Test-Path (Join-Path $work "frame.bmp"))) { throw "no frame image was written" }
 
       - name: Upload the real core's last frame

@@ -175,3 +175,20 @@ Play pressed on the game's details page:
 The run loop is paced by `LibretroRunner`, which is covered by 5 tests (rate held near the target,
 a slow core reported as a slow rate, a throwing frame stopping the loop with its reason). Core
 selection is covered by 4 tests. 134 tests in total.
+
+## 2026-12-11 - Real Windows: a real game ran through the pipeline (run #34)
+
+The Windows job now does what the acceptance gate asks for, on a real `windows-latest` machine:
+
+1. publishes `tools/real-core-check-win` for win-x64,
+2. downloads the Windows mGBA core and the Libbet v0.08 ROM (both public, neither in the repo),
+3. runs 600 frames through `LibretroSession`,
+4. fails the job unless the core loads the game, delivers 600 frames, produces audio frames, polls
+   input, reports a distinct-frame count of at least 60 and writes the last frame as an image.
+
+Run #34 (`41e63d3`): **success in 2 min 32 s**, step 10 green, artifact `real-core-frame` uploaded.
+https://github.com/ZamanGame/ZamanGames/actions/runs/48851831834
+
+What it proves: a real libretro core runs a real game through our pipeline on real Windows.
+What it does not prove: the app's own window, keyboard and sound on Windows - those were verified
+under Wine only, and the runner has no audio device either.
