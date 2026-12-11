@@ -146,13 +146,14 @@ jobs:
           Copy-Item corelog.dll "publish/win-x64/corelog.dll" -Force
           Write-Host "corelog.dll built and copied next to the app"
 
-      - name: "Three cores on native Windows: real sessions write their own proof rows (required)"
+      - name: "Four cores on native Windows: real sessions write their own proof rows (required)"
         shell: pwsh
         run: |
-          # A console is Supported only from a proof row written on native Windows. NES, SNES and Game
-          # Boy need nothing but the plain software path, so these runs are expected to pass here, and
-          # they are what makes those consoles Supported for real. This step is required on purpose:
-          # if it fails, the build fails. Flycast is not in this list; it is the known failure in KI-01.
+          # A console is Supported only from a proof row written on native Windows. NES, SNES, Game Boy
+          # and Mega Drive need nothing but the plain software path, so these runs are expected to pass
+          # here, and they are what makes those consoles Supported for real. This step is required on
+          # purpose: if it fails, the build fails. Flycast is not in this list; it is the known failure
+          # in KI-01.
           #
           # Cores come from the libretro nightly build and the games are freely licensed homebrew, all
           # downloaded here: the repository ships no binaries.
@@ -161,10 +162,25 @@ jobs:
           $exe = "publish/win-x64/ZamanGames.App.exe"
           if (-not (Test-Path $exe)) { throw "published app missing: $exe" }
 
+          # The Mega Drive game comes out of the SGDK release itself: the SDK ships the ROMs it built
+          # from its own MIT-licensed samples, so the source and the build are both documented and the
+          # download is a stable release asset. The 240p Test Suite has no published Mega Drive ROM
+          # download (its Mega Drive release is a cartridge), so this is the documented free game.
+          $sgdk = Join-Path $work "sgdk.7z"
+          if (-not (Test-Path $sgdk)) {
+            Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+              -Uri "https://github.com/Stephane-D/SGDK/releases/download/v2.11/sgdk211.7z" -OutFile $sgdk
+          }
+          $sevenZip = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $sevenZip)) { throw "7-Zip is missing on the runner" }
+          & $sevenZip e $sgdk "sample/basics/hello-world/out/rom.bin" "-o$work" -y | Out-Null
+          if (-not (Test-Path (Join-Path $work "rom.bin"))) { throw "the SGDK sample ROM did not extract" }
+
           $cases = @(
             @{ Core = "fceumm";  Rom = "https://raw.githubusercontent.com/PeterLemon/NES/master/HelloWorld/HelloWorld.nes";  RomFile = "hello.nes"; Slug = "nes";  Title = "HelloWorld" },
             @{ Core = "snes9x";  Rom = "https://raw.githubusercontent.com/PeterLemon/SNES/master/HelloWorld/HelloWorld.sfc"; RomFile = "hello.sfc"; Slug = "snes"; Title = "HelloWorld" },
-            @{ Core = "mgba";    Rom = "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb";            RomFile = "libbet.gb"; Slug = "gb";   Title = "Libbet" }
+            @{ Core = "mgba";    Rom = "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb";            RomFile = "libbet.gb"; Slug = "gb";   Title = "Libbet" },
+            @{ Core = "genesis_plus_gx"; Rom = ""; RomFile = "rom.bin"; Slug = "genesis"; Title = "SGDK Hello World" }
           )
 
           $failed = @()
@@ -179,6 +195,7 @@ jobs:
 
             $rom = Join-Path $work $case.RomFile
             if (-not (Test-Path $rom)) {
+              if (-not $case.Rom) { throw "no ROM for $($case.Slug)" }
               Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -Uri $case.Rom -OutFile $rom
             }
 
