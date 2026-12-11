@@ -36,7 +36,6 @@ public partial class GameLibraryView : UserControl
         SearchBox.TextChanged += (_, _) => ApplyFilter();
         ConsoleFilterBox.SelectionChanged += (_, _) => ApplyFilter();
         SortBox.SelectionChanged += (_, _) => ApplyFilter();
-        FavoritesOnlyBox.Click += (_, _) => ApplyFilter();
         GamesListBox.MouseDoubleClick += (_, _) =>
         {
             if (GamesListBox.SelectedItem is GameCard card)
@@ -65,8 +64,8 @@ public partial class GameLibraryView : UserControl
 
         LibraryTitleText.Text = title;
         CheckFilesButton.Content = checkFilesLabel ?? "Check files";
-        FavoritesOnlyBox.Content = favoritesLabel ?? "Favorites";
-        FavoritesOnlyBox.Visibility = Visibility.Visible;
+        FavoritesFilterButton.ToolTip = favoritesLabel ?? "Favorites";
+        FavoritesFilterButton.Visibility = Visibility.Visible;
         SearchWatermark.Text = searchPlaceholder ?? string.Empty;
         EmptyStateText.Text = emptyText;
 
@@ -97,14 +96,26 @@ public partial class GameLibraryView : UserControl
         }
     }
 
-    private void OnFavoritesOnlyClicked(object sender, RoutedEventArgs e) => ApplyFilter();
+    private bool _favoritesOnly;
+
+    private void OnFavoritesOnlyClicked(object sender, RoutedEventArgs e)
+    {
+        _favoritesOnly = !_favoritesOnly;
+        FavoritesFilterStar.Fill = _favoritesOnly
+            ? (System.Windows.Media.Brush)FindResource("AccentBrush")
+            : System.Windows.Media.Brushes.Transparent;
+        FavoritesFilterStar.Stroke = _favoritesOnly
+            ? (System.Windows.Media.Brush)FindResource("AccentBrush")
+            : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush");
+        ApplyFilter();
+    }
 
     private void ApplyFilter()
     {
         var query = SearchBox.Text?.Trim() ?? string.Empty;
         var console = ConsoleFilterBox.SelectedItem as string;
 
-        var favoritesOnly = FavoritesOnlyBox.IsChecked == true;
+        var favoritesOnly = _favoritesOnly;
 
         var filtered = _all.Where(game =>
             (query.Length == 0 || game.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase))

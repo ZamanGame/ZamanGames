@@ -94,11 +94,26 @@
                           Background="{DynamicResource SurfaceBrush}"
                           Foreground="{DynamicResource TextPrimaryBrush}" />
 
-                <CheckBox x:Name="FavoritesOnlyBox"
-                          VerticalAlignment="Center"
-                          Margin="12,0,0,0"
-                          Visibility="Collapsed"
-                          Click="OnFavoritesOnlyClicked" />
+                <Button x:Name="FavoritesFilterButton"
+                        Width="36"
+                        Height="32"
+                        Margin="12,0,0,0"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource PrimaryBrush}"
+                        BorderThickness="1"
+                        Click="OnFavoritesOnlyClicked">
+                    <Path x:Name="FavoritesFilterStar"
+                          Width="16"
+                          Height="16"
+                          Stretch="Uniform"
+                          Data="M 8,0 L 10.3,5.2 L 16,5.8 L 11.8,9.8 L 12.9,15.5 L 8,12.7 L 3.1,15.5 L 4.2,9.8 L 0,5.8 L 5.7,5.2 Z"
+                          Fill="Transparent"
+                          Stroke="{DynamicResource TextSecondaryBrush}"
+                          StrokeThickness="1.2" />
+                </Button>
             </StackPanel>
 
             <ProgressBar x:Name="ScanProgressBar"
