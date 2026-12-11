@@ -88,7 +88,7 @@ public partial class MainWindow : Window
         try
         {
             var db = App.Services.GetRequiredService<ZamanDbContext>();
-            var report = await new LibraryHealthService(db).CheckAsync().ConfigureAwait(true);
+            var report = await Task.Run(() => new LibraryHealthService(db).CheckAsync()).ConfigureAwait(true);
             await ShowLibraryAsync(string.Format(
                 CultureInfo.InvariantCulture, _localizer["library.checkedFiles"], report.Checked, report.Missing)).ConfigureAwait(true);
         }
@@ -291,6 +291,11 @@ public partial class MainWindow : Window
         PageTitleText.Text = _localizer["nav.home"];
     }
 
+    private CancellationTokenSource? _scanCancellation;
+    private long _lastScanTick;
+
+    private void OnCancelScanClicked(object sender, RoutedEventArgs e) => _scanCancellation?.Cancel();
+
     private async void OnAddGamesClicked(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog { Title = _localizer["library.addGames"] };
@@ -302,20 +307,38 @@ public partial class MainWindow : Window
         var scanner = App.Services.GetRequiredService<GameFileScanner>();
         var db = App.Services.GetRequiredService<ZamanDbContext>();
         var importer = new GameLibraryImporter(db);
+        // The scanner enumerates a whole folder tree, so the counter is throttled to keep the
+        // dispatcher free; without this a large folder floods the UI thread with updates.
+        _lastScanTick = 0;
         var progress = new Progress<ScanProgress>(p =>
         {
+            var now = Environment.TickCount64;
+            if (_lastScanTick != 0 && now - _lastScanTick < 100)
+            {
+                return;
+            }
+
+            _lastScanTick = now;
             ScanProgressBar.Value = p.FilesSeen;
             ScanStatusText.Text = $"{_localizer["library.scanning"]}: {p.Candidates}";
         });
 
+        _scanCancellation = new CancellationTokenSource();
         ScanProgressBar.Visibility = Visibility.Visible;
+        ScanProgressBar.IsIndeterminate = true;
         ScanProgressBar.Value = 0;
         AddGamesButton.IsEnabled = false;
+        CancelScanButton.Visibility = Visibility.Visible;
 
         try
         {
-            var scan = await scanner.ScanAsync(new[] { dialog.FolderName }, progress).ConfigureAwait(true);
-            var summary = await importer.ImportAsync(scan).ConfigureAwait(true);
+            // Both the scan and the import run off the UI thread: the scan walks the folder tree
+            // synchronously and the import writes one row per file, so running them inline froze
+            // the window (progress stopped, and the cancel button could not be clicked).
+            var scan = await Task
+                .Run(() => scanner.ScanAsync(new[] { dialog.FolderName }, progress, _scanCancellation.Token), _scanCancellation.Token)
+                .ConfigureAwait(true);
+            var summary = await Task.Run(() => importer.ImportAsync(scan)).ConfigureAwait(true);
             ScanStatusText.Text = string.Format(
                 CultureInfo.InvariantCulture,
                 _localizer["library.imported"],
@@ -324,14 +347,22 @@ public partial class MainWindow : Window
                 summary.Unsupported);
             await RefreshAsync().ConfigureAwait(true);
         }
+        catch (OperationCanceledException)
+        {
+            ScanStatusText.Text = _localizer["library.scanCancelled"];
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ScanStatusText.Text = _localizer["library.scanFailed"];
         }
         finally
         {
+            _scanCancellation?.Dispose();
+            _scanCancellation = null;
             ScanProgressBar.Visibility = Visibility.Collapsed;
+            ScanProgressBar.IsIndeterminate = false;
             AddGamesButton.IsEnabled = true;
+            CancelScanButton.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -366,6 +397,7 @@ public partial class MainWindow : Window
         SystemStateTitle.Text = _localizer["system.state"];
         NoEngineText.Text = _localizer["system.noEngine"];
         AddGamesButton.Content = _localizer["library.addGames"];
+        CancelScanButton.Content = _localizer["library.cancelScan"];
         if (string.IsNullOrEmpty(ScanStatusText.Text))
         {
             ScanStatusText.Text = string.Empty;

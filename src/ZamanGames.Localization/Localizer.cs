@@ -70,6 +70,8 @@ public sealed class Localizer
         ["library.addGames"] = ("إضافة ألعاب", "Add games"),
         ["library.scanning"] = ("بيفحص المجلد", "Scanning"),
         ["library.imported"] = ("اتضاف {0} لعبة، اتخطى {1} مكرر، و{2} ملف مش معروف جهازه.", "Added {0} games, skipped {1} duplicates, {2} files with an unknown system."),
+        ["library.cancelScan"] = ("إلغاء الفحص", "Cancel scan"),
+        ["library.scanCancelled"] = ("اتلغى الفحص. مفيش أي لعبة اتضافت.", "Scan cancelled. Nothing was added."),
         ["library.scanFailed"] = ("الفحص فشل: المجلد مش مقروء.", "Scan failed: the folder could not be read."),
         ["firstrun.step1.title"] = ("اللغة", "Language"),
         ["firstrun.step1.hint"] = ("اختار لغة البرنامج. تقدر تغيّرها بعدين من الإعدادات.", "Choose the app language. You can change it later in settings."),

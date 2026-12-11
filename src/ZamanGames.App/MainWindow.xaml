@@ -58,6 +58,10 @@
                               SelectionChanged="OnThemeChanged" />
                     <Button x:Name="LanguageButton" Width="90" Height="30" Margin="12,0,0,0"
                             Click="OnLanguageClicked" />
+                    <Button x:Name="CancelScanButton" Width="110" Height="30" Margin="12,0,0,0"
+                            Visibility="Collapsed" Click="OnCancelScanClicked"
+                            Background="{DynamicResource SurfaceBrush}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
                     <Button x:Name="AddGamesButton" Width="130" Height="30" Margin="12,0,0,0"
                             Click="OnAddGamesClicked" Background="{DynamicResource PrimaryBrush}"
                             Foreground="White" BorderThickness="0" />
