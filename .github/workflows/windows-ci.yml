@@ -220,6 +220,7 @@ jobs:
             "run 60`nstop`n" | Set-Content $commands -NoNewline
             $hostOut = Join-Path $work "host-out.txt"
             $hostErr = Join-Path $work "host-err.txt"
+            $hostProc = $null
             $hostProc = Start-Process -FilePath $exe `
               -ArgumentList @('--core-host', $core, $rom) `
               -RedirectStandardInput $commands -RedirectStandardOutput $hostOut -RedirectStandardError $hostErr `
@@ -254,8 +255,15 @@ jobs:
             # The job log needs a token this project does not keep in CI, so the reason is also
             # emitted as annotations, which the checks API serves without one.
             Write-Host "::warning::KNOWN FAILING CHECK (Dreamcast on native Windows) - verify exit=$exit"
+
+            # The facts that matter, each on its own line: a crash leaves the log full of core
+            # messages, and the annotation list only carries the last few lines.
+            $logPath = if ($log) { $log.FullName } else { "" }
+            $declinedLine = if ($logPath) { (Get-Content $logPath | Select-String "verify-core declined" | Select-Object -Last 1) }
+            if ($declinedLine) { Write-Host ("::warning::" + ($declinedLine.ToString() -replace '%', '%25')) }
+            if ($hostProc) { Write-Host "::warning::core-host exit=$($hostProc.ExitCode)" }
             Write-Host ("::warning::" + ($verdict -replace '%', '%25'))
-            Get-Content $summary -Tail 12 | ForEach-Object {
+            Get-Content $summary -Tail 6 | ForEach-Object {
               $text = ($_ -replace '%', '%25') -replace '\r', '%0D' -replace '\n', '%0A'
               Write-Host "::warning::$text"
             }

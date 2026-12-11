@@ -135,8 +135,22 @@ public partial class App : System.Windows.Application
         using var runner = new LibretroRunner(() => session.Run(1), fps);
         runner.Start();
         var deadline = DateTime.UtcNow.AddSeconds(45);
+        var reported = "";
         while (runner.Stats.Frames < frames && runner.Stats.Error is null && DateTime.UtcNow < deadline)
         {
+            // A core that dies takes the process with it, so the questions it was refused are logged
+            // while it runs: after a fail-fast there is nothing left to log them from.
+            var declined = string.Join(",", session.DeclinedCommands);
+            if (declined != reported)
+            {
+                reported = declined;
+                Services.Logger.LogInformation(
+                    new EventId(1013, "VERIFY_CORE_DECLINED"),
+                    "verify-core declined={Declined} frames={Frames}",
+                    declined.Length == 0 ? "-" : declined,
+                    runner.Stats.Frames);
+            }
+
             Thread.Sleep(100);
         }
 
