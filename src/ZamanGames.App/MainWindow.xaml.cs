@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _themes = new ThemeService(Application.Current.Resources);
+        _themes = new ThemeService(System.Windows.Application.Current.Resources);
         _settings = App.Services.GetRequiredService<SettingsStore>();
         Loaded += OnLoaded;
     }

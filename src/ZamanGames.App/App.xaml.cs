@@ -6,7 +6,7 @@ using ZamanGames.Infrastructure;
 
 namespace ZamanGames.App;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     public static AppServices Services { get; private set; } = null!;
 

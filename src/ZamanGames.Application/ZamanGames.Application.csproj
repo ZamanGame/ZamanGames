@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ZamanGames.Domain\ZamanGames.Domain.csproj" />
     <ProjectReference Include="..\ZamanGames.Core.Contracts\ZamanGames.Core.Contracts.csproj" />
+    <ProjectReference Include="..\ZamanGames.Database\ZamanGames.Database.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
