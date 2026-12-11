@@ -58,6 +58,20 @@ public partial class MainWindow : Window
             : AppLanguage.Arabic);
         UiCulture.Apply(_localizer.Language);
 
+        // The consoles screen has to agree with the evidence: a console whose only proof rows came
+        // from Wine or the lab is not supported, whatever an older database says.
+        try
+        {
+            await new ZamanGames.Application.Library.SystemVerificationService(
+                    App.Services.GetRequiredService<ZamanDbContext>())
+                .ApplyAsync()
+                .ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or InvalidOperationException)
+        {
+            // The screen still opens; the next run tries again.
+        }
+
         var theme = await _settings.GetThemeAsync().ConfigureAwait(true);
         ApplyTheme(theme, persist: false);
         PopulateThemeBox();

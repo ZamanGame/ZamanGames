@@ -23,7 +23,7 @@ namespace ZamanGames.Database.Migrations
             // native Windows run says so.
             migrationBuilder.Sql("UPDATE \"CoreVerifications\" SET \"Environment\" = 1;");
             migrationBuilder.Sql(
-                "UPDATE \"ConsoleSystems\" SET \"SupportStatus\" = 2 WHERE \"SupportStatus\" = 3 " +
+                "UPDATE \"ConsoleSystems\" SET \"SupportStatus\" = 'InDevelopment' WHERE \"SupportStatus\" = 'Supported' " +
                 "AND \"Id\" NOT IN (SELECT \"ConsoleSystemId\" FROM \"CoreVerifications\" WHERE \"Environment\" = 0);");
         }
 
