@@ -80,6 +80,8 @@ public sealed class LibretroSession : IDisposable
     private bool _disposed;
     private int _framesDelivered;
     private long _audioFrames;
+    private int _graphicsThread;
+
     private int _lastWidth;
     private int _lastHeight;
 
@@ -246,6 +248,11 @@ public sealed class LibretroSession : IDisposable
             {
                 Marshal.FreeCoTaskMem(pathPointer);
             }
+
+            // The game is loaded and the core has built its GL objects. Let the context go so the
+            // thread that runs the core can take it: a context belongs to one thread at a time.
+            Graphics?.ReleaseCurrent();
+            _graphicsThread = 0;
         }
     }
 
@@ -258,6 +265,14 @@ public sealed class LibretroSession : IDisposable
         if (!_started)
         {
             return new CoreRunResult(false, frames, 0, 0, 0, 0, "the core is not loaded");
+        }
+
+        // The core runs on the caller's thread, and a GL context is only usable on the thread that
+        // made it current: the app opens the game on one thread and runs the loop on another.
+        if (Graphics is not null && _graphicsThread != Environment.CurrentManagedThreadId)
+        {
+            Graphics.MakeCurrent();
+            _graphicsThread = Environment.CurrentManagedThreadId;
         }
 
         for (var i = 0; i < frames && !ShutdownRequested; i++)

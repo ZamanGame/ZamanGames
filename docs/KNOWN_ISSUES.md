@@ -81,17 +81,17 @@
   runs on it. A session that is killed rather than stopped writes no proof, which is correct but
   means an interrupted test proves nothing.
 
-- **Flycast runs and now draws a real picture through the Windows path too.** Two frontend bugs were
-  in the way. The host refused environment question 57 (disk control interface version) without
-  writing an answer, so the core read its own stack and died with "stack smashing detected"; and the
-  host handed the core the window's own default framebuffer, whose size it does not control, so the
-  readback was coloured noise on Windows while the Linux pbuffer - already the size of the frame -
-  produced the right picture. The host now makes its own framebuffer at the size the core reports,
-  hands its name to the core through question 36, and reads from that. Polyko's Super Jelly Bean
-  Quest boots through the HLE BIOS and the frame read back is byte-identical on Linux and on the
-  Windows build running under Wine (640x480, 180 frames, 214206 audio frames, same 101317 non-zero
-  bytes, same PNG). A native Windows desktop session still has to write the proof row; until then the
-  console stays Planned.
+- **Flycast draws a real picture in the host, but not yet inside the app.** Two frontend bugs are
+  fixed: the host refused environment question 57 without writing an answer, so the core read its own
+  stack and died; and it handed the core the window's default framebuffer, so the readback was
+  noise. The host now makes its own framebuffer at the frame size, answers question 36 with it, and
+  reads from it. Through the host the game boots and the frame is byte-identical on Linux and on the
+  Windows build under Wine (640x480, 180 frames, 214206 audio frames, same PNG). Inside the app the
+  same core still shows coloured noise over ~1250 frames at 59.8 fps, and the difference is thread
+  affinity: the app creates the window, device context and GL context on its UI thread, while the
+  core runs on the loop thread, and a Win32 device context belongs to the thread that took it. The
+  next step is to create the context on the thread that will run the core, which is exactly what the
+  host does and what works. No proof row has been written, so the console stays Planned.
 - **A crashing core takes the whole app with it.** A native fault inside a core kills the process,
   which is what happened with Flycast here. Running cores out of process is the fix and is not
   built yet; until then a bad core means the user's session disappears.

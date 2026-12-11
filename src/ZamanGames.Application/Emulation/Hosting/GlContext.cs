@@ -143,9 +143,27 @@ public sealed class GlContext : IDisposable
         }
     }
 
-    /// <summary>Binds a framebuffer for reading; zero goes back to the window or pbuffer default.</summary>
-    public void BindFramebuffer(uint framebuffer) =>
-        EntryPoint<GlBindFramebufferDelegate>("glBindFramebuffer")(GlFramebufferTarget, framebuffer);
+    /// <summary>
+    /// Binds a framebuffer for reading. Zero is the context's own default and needs no call, and a
+    /// driver that does not offer the entry point is not an error: the frame then comes from
+    /// whatever the context already has bound.
+    /// </summary>
+    public void BindFramebuffer(uint framebuffer)
+    {
+        if (framebuffer == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            EntryPoint<GlBindFramebufferDelegate>("glBindFramebuffer")(GlFramebufferTarget, framebuffer);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // Nothing to do: the readback falls back to the bound framebuffer.
+        }
+    }
 
     private void ReleaseFramebuffer()
     {
@@ -198,6 +216,50 @@ public sealed class GlContext : IDisposable
         var created = Marshal.GetDelegateForFunctionPointer<T>(address);
         _entryPoints[name] = created;
         return created;
+    }
+
+    /// <summary>
+    /// Makes this context current on the calling thread. A GL context belongs to the thread that
+    /// made it current, and the app runs the core on its own loop thread while the context was made
+    /// on the one that opened the game; without this the core's GL calls and the readback hit a
+    /// context that is not current, which reads back as noise or resolves no entry point at all.
+    /// </summary>
+    public void MakeCurrent()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            if (Surface != IntPtr.Zero && Context != IntPtr.Zero)
+            {
+                WglMakeCurrent(Surface, Context);
+            }
+
+            return;
+        }
+
+        if (Display != IntPtr.Zero && Surface != IntPtr.Zero && Context != IntPtr.Zero)
+        {
+            EglMakeCurrent(Display, Surface, Surface, Context);
+        }
+    }
+
+    /// <summary>
+    /// Releases this context from the calling thread. A GL context can be current on only one
+    /// thread at a time, so a context made current while the game loads has to be let go before the
+    /// thread that runs the core can take it; otherwise every later GL call reads a context that is
+    /// not current, which is what a screen of coloured noise is.
+    /// </summary>
+    public void ReleaseCurrent()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            WglMakeCurrent(IntPtr.Zero, IntPtr.Zero);
+            return;
+        }
+
+        if (Display != IntPtr.Zero)
+        {
+            EglMakeCurrent(Display, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        }
     }
 
     public void Dispose()
