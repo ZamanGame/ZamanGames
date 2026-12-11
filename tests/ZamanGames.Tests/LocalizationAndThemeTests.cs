@@ -35,8 +35,11 @@ public sealed class LocalizationAndThemeTests
     {
         var isolated = Bidi.Isolate(@"C:\Games");
 
-        Assert.StartsWith(Bidi.LeftToRightIsolate.ToString(), isolated, StringComparison.Ordinal);
-        Assert.EndsWith(Bidi.PopDirectionalIsolate.ToString(), isolated, StringComparison.Ordinal);
+        // Direction marks, not isolate controls: the app's Arabic font draws the isolate characters
+        // as guillemets, so they would put visible quotes around every file name on screen.
+        Assert.StartsWith(Bidi.LeftToRightMark.ToString(), isolated, StringComparison.Ordinal);
+        Assert.EndsWith(Bidi.LeftToRightMark.ToString(), isolated, StringComparison.Ordinal);
+        Assert.DoesNotContain(Bidi.LeftToRightIsolate.ToString(), isolated, StringComparison.Ordinal);
         Assert.Contains(@"C:\Games", isolated, StringComparison.Ordinal);
         Assert.Equal(string.Empty, Bidi.Isolate(null));
     }

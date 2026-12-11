@@ -161,6 +161,9 @@ public sealed class Localizer
         ["play.stateFailed"] = ("الحالة مش اتحفظت: {0}", "The state was not saved: {0}"),
         ["play.audioNoDevice"] = ("الصوت: مفيش جهاز صوت على الجهاز ده", "Sound: there is no audio device on this machine"),
         ["play.audioUnavailable"] = ("الصوت: مخرج غير متاح ({0})", "Audio: output not available ({0})"),
+        ["play.coreCrashed"] = (
+            "الكور {0} وقع قبل ما اللعبة تبدأ ({1})، والبرنامج فضل شغال. جرّب كور تاني أو راجع مدير الكورات.",
+            "The {0} core crashed before the game started ({1}). The app is still running - try another core."),
         ["play.biosMissing"] = (
             "{0} محتاج ملفات BIOS عشان يشتغل. حطّها في المجلد: {1} — الملفات الناقصة: {2}",
             "{0} needs BIOS files to run. Put them in: {1} - missing: {2}"),

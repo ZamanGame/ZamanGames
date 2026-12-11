@@ -361,5 +361,16 @@ The fix, in order of work:
 3. The headless check tools keep loading cores in process: they are diagnostics, and a crash there is
    a result, not a lost session.
 
-Until step 2 lands, a crashing core still takes the window with it; that is recorded as an open issue
-rather than hidden.
+**Status:** implemented (2026-12-11). The host ships inside the app as a hidden `--core-host` mode,
+so there is one protocol implementation and no second program to locate. `CorePreflight` runs the
+core once in that host before the session view opens, and the session view itself runs in the host.
+
+What was proven on this machine (Wine, not Windows): a working core still plays through the host -
+Snes9x rendered Star Wars Mode 7 at 60.1 fps with 454 frames and the app kept its own process - and a
+faulting core ends only the host, leaving the app alive with one Arabic sentence and the reason.
+Wine also puts up its own crash dialog for the child, which the app cannot suppress; on Windows the
+child is a plain process and there is no such dialog.
+
+One defect found and fixed while testing: a core writes its own messages on stdout (Snes9x prints
+`Map_LoROMMap`), and the first version treated that line as a bad protocol answer and refused a core
+that works. The client now reads until it sees a `ready` or `error` line.

@@ -639,6 +639,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        // A core is native code from somewhere else. Running it once in its own process first means
+        // a fault costs a sentence on this screen instead of the whole window.
+        var crash = await Task.Run(() => CorePreflight.Check(choice.Core.Path, game.FilePath)).ConfigureAwait(true);
+        if (crash is not null)
+        {
+            details.SetStatus(string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["play.coreCrashed"],
+                ZamanGames.Localization.Bidi.Isolate(choice.Core.CoreId),
+                ZamanGames.Localization.Bidi.Isolate(crash)));
+            return;
+        }
+
         var view = new GameSessionView();
         view.SetLabels(
             _localizer["play.stop"],

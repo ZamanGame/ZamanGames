@@ -312,3 +312,16 @@ machine plays it, because this one has nothing to play it on.
 - With `ZAMAN_TRACE_ENV=1` the last environment calls before the abort were 55 (core-options display)
   and 15 (get variable). That trace is where the next attempt starts.
 - No proof row, so Dreamcast stays Planned. The HLE BIOS option is set by the product and tested.
+
+
+## Core host isolation (2026-12-11, Wine on Linux)
+
+| Case | Result | Evidence |
+| --- | --- | --- |
+| Snes9x through the host | plays | Star Wars Mode 7, 454 frames, 60.1 fps, app process alive |
+| Host protocol, standalone | works | `ready 256 224 60.099 32040`, `frames 1 842`, `bye` |
+| Flycast through the host | host dies, app survives | Arabic crash line naming the core, library still reachable |
+| Unit tests | 211 passed | `dotnet test -c Release` |
+
+Not proven here: Windows itself. Wine is a layout and behaviour spot check; the Windows CI run and a
+real Windows session remain the acceptance gate.

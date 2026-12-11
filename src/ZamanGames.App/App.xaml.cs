@@ -15,6 +15,16 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Hidden mode: this same executable is the core host. One binary ships, and the code that
+        // loads a core runs in its own process so a native fault cannot take the window with it.
+        if (e.Args.Length > 0 && e.Args[0].Equals("--core-host", StringComparison.OrdinalIgnoreCase))
+        {
+            // Exit rather than Shutdown: the WPF application is not running yet in this mode, and
+            // the exit code is what the app side reads to know the core faulted.
+            Environment.Exit(ZamanGames.Application.Emulation.Hosting.CoreHostRunner.Run(e.Args[1..]));
+            return;
+        }
+
         Services = new AppServices();
         var result = Services.Bootstrap();
 

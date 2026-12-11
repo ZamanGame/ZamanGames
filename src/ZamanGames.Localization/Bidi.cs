@@ -13,11 +13,19 @@ public static class Bidi
     public const char FirstStrongIsolate = '\u2068';
     public const char PopDirectionalIsolate = '\u2069';
 
-    /// <summary>Wraps text so it is always laid out left-to-right inside a right-to-left sentence.</summary>
+    /// <summary>Left-to-right mark: sets direction without drawing anything.</summary>
+    public const char LeftToRightMark = '\u200E';
+
+    /// <summary>
+    /// Wraps text so it is always laid out left-to-right inside a right-to-left sentence. The marks
+    /// are direction marks, not isolate controls: the isolate characters are invisible in most
+    /// fonts but this app's Arabic font draws them as guillemets, which put quote marks around every
+    /// file name and core id on screen.
+    /// </summary>
     public static string Isolate(string? text) =>
         string.IsNullOrEmpty(text)
             ? string.Empty
-            : string.Concat(LeftToRightIsolate, text, PopDirectionalIsolate);
+            : string.Concat(LeftToRightMark, text, LeftToRightMark);
 
     /// <summary>Wraps text so it is always laid out right-to-left (Arabic) inside a left-to-right sentence.</summary>
     public static string IsolateRightToLeft(string? text) =>
