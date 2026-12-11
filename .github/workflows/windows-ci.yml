@@ -146,6 +146,59 @@ jobs:
           Copy-Item corelog.dll "publish/win-x64/corelog.dll" -Force
           Write-Host "corelog.dll built and copied next to the app"
 
+      - name: "Three cores on native Windows: real sessions write their own proof rows (required)"
+        shell: pwsh
+        run: |
+          # A console is Supported only from a proof row written on native Windows. NES, SNES and Game
+          # Boy need nothing but the plain software path, so these runs are expected to pass here, and
+          # they are what makes those consoles Supported for real. This step is required on purpose:
+          # if it fails, the build fails. Flycast is not in this list; it is the known failure in KI-01.
+          #
+          # Cores come from the libretro nightly build and the games are freely licensed homebrew, all
+          # downloaded here: the repository ships no binaries.
+          $work = Join-Path $env:RUNNER_TEMP "coresverify"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          if (-not (Test-Path $exe)) { throw "published app missing: $exe" }
+
+          $cases = @(
+            @{ Core = "fceumm";  Rom = "https://raw.githubusercontent.com/PeterLemon/NES/master/HelloWorld/HelloWorld.nes";  RomFile = "hello.nes"; Slug = "nes";  Title = "HelloWorld" },
+            @{ Core = "snes9x";  Rom = "https://raw.githubusercontent.com/PeterLemon/SNES/master/HelloWorld/HelloWorld.sfc"; RomFile = "hello.sfc"; Slug = "snes"; Title = "HelloWorld" },
+            @{ Core = "mgba";    Rom = "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb";            RomFile = "libbet.gb"; Slug = "gb";   Title = "Libbet" }
+          )
+
+          $failed = @()
+          foreach ($case in $cases) {
+            $zip = Join-Path $work ($case.Core + ".zip")
+            Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+              -Uri "https://buildbot.libretro.com/nightly/windows/x86_64/latest/$($case.Core)_libretro.dll.zip" `
+              -OutFile $zip
+            Expand-Archive $zip -DestinationPath $work -Force
+            $core = Join-Path $work ($case.Core + "_libretro.dll")
+            if (-not (Test-Path $core)) { throw "the $($case.Core) core did not unpack" }
+
+            $rom = Join-Path $work $case.RomFile
+            if (-not (Test-Path $rom)) {
+              Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -Uri $case.Rom -OutFile $rom
+            }
+
+            $proc = Start-Process -FilePath $exe `
+              -ArgumentList @('--verify-core', $core, $rom, '300', $case.Slug, $case.Title) `
+              -Wait -PassThru
+
+            $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
+            $log = Get-ChildItem (Join-Path $dataRoot "logs") -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
+            $line = if ($log) { Get-Content $log.FullName | Select-String "verify-core finished" | Select-Object -Last 1 }
+            Write-Host "$($case.Slug): exit=$($proc.ExitCode) $line"
+            if ($proc.ExitCode -ne 0 -or -not $line -or -not ($line.ToString() -match 'recorded=True')) {
+              $failed += $case.Slug
+              Write-Host "::error::$($case.Slug) wrote no proof row on native Windows: exit=$($proc.ExitCode) line=$line"
+            }
+          }
+
+          if ($failed.Count -gt 0) { throw "no proof row from: $($failed -join ', ')" }
+          Write-Host "every core wrote a native Windows proof row"
+
       # NOT PASSING YET, and deliberately not hidden: the step below runs a real Dreamcast session on
       # native Windows and fails today (KNOWN_ISSUES, "the Dreamcast CI check does not pass yet").
       # continue-on-error keeps that known failure from hiding a different regression, and the step
