@@ -127,3 +127,24 @@ supersedes the temporary public-during-a-run plan in TD-011.
   build. There are no exceptions: anything that must stay secret cannot go in the repository.
 - The commit identity `Zaman Games <zamangames.eg@gmail.com>` is the project address published
   on the website, so it stays.
+
+## TD-017 - The library lives on roots, and a missing drive is not an empty library (2026-12-11)
+Phase 4 asks for configurable storage and external drives. The shape chosen:
+
+1. **A root is a row in `StorageLocations`.** Kind, path, priority, primary flag, availability
+   flag and the time it was last checked. Adding a root validates that the folder exists and
+   refuses a path that is already tracked (case-insensitive, trailing separator ignored).
+2. **Exactly one root per kind is primary.** The first root added becomes primary; removing the
+   primary promotes the lowest-priority remaining root, so the app never ends up without one.
+3. **An unreachable root is kept, never deleted.** A USB drive that is not plugged in is marked
+   `IsAvailable = false` with a check timestamp. Its games keep their records and their status;
+   the library never reports them as zero games, and nothing is removed from disk or database.
+4. **Removing a root removes the root only.** Game rows, play history and favorites are never
+   deleted because a location stopped being tracked. Losing a root must not lose the library.
+5. **One scan covers every reachable root.** `ScanAllAsync` walks the roots in primary-first
+   order, imports what it finds (the same importer the library uses, so de-duplication is
+   shared), and returns the list of roots it could not reach so the UI can name them.
+
+The screen is reached from the library header rather than the navigation rail, because the
+owner's navigation list is fixed and storage belongs to the library, not to a new top-level
+section.
