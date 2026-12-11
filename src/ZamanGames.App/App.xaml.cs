@@ -2,6 +2,9 @@ using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ZamanGames.Application.Emulation;
+using ZamanGames.Application.Emulation.Audio;
+using ZamanGames.Application.Emulation.Input;
 using ZamanGames.Infrastructure;
 
 namespace ZamanGames.App;
@@ -28,6 +31,16 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // Diagnostic mode used by CI on real Windows: play a real game through the app's own
+        // composition (keyboard, waveOut sink, paced run loop) for a few seconds, report the
+        // numbers in the log and exit without opening a window.
+        var playIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--play-test", StringComparison.OrdinalIgnoreCase));
+        if (playIndex >= 0 && e.Args.Length > playIndex + 2)
+        {
+            Shutdown(RunPlayTest(e.Args[playIndex + 1], e.Args[playIndex + 2]));
+            return;
+        }
+
         base.OnStartup(e);
 
         if (!result.Usable)
@@ -43,6 +56,56 @@ public partial class App : System.Windows.Application
 
         ShowFirstRunIfNeeded();
         new MainWindow().Show();
+    }
+
+    /// <summary>
+    /// Plays a game for three seconds through the same pieces the window uses: the keyboard source,
+    /// the waveOut sink, the session and the paced run loop. It returns 0 only when frames were
+    /// really produced, so a machine without a sound device still passes (the panel would say so)
+    /// while a core that never ran does not.
+    /// </summary>
+    private static int RunPlayTest(string corePath, string gamePath)
+    {
+        var input = new KeyboardInputSource();
+        input.Press("X");
+        using var audio = new AudioOutput();
+        using var session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, audio);
+
+        var started = session.Start(gamePath);
+        if (!started.Loaded)
+        {
+            Services.Logger.LogError(
+                new EventId(1005, "PLAY_TEST_FAILED"),
+                "play-test could not load the game: {Error}",
+                started.Error);
+            return 3;
+        }
+
+        var rate = (int)Math.Max(1, Math.Round(session.AvInfo.SampleRate));
+        var audioOpen = audio.Start(new ZamanGames.App.Audio.WaveOutAudioSink(), rate);
+        var fps = session.AvInfo.Fps > 1 ? session.AvInfo.Fps : 60;
+
+        using var runner = new LibretroRunner(() => session.Run(1), fps);
+        runner.Start();
+        Thread.Sleep(3000);
+        runner.Stop();
+
+        var stats = runner.Stats;
+        var sound = audio.Stats;
+        audio.Stop();
+
+        Services.Logger.LogInformation(
+            new EventId(1004, "PLAY_TEST"),
+            "play-test finished frames={Frames} rate={Rate} target={Target} audioOpen={AudioOpen} audioPlayed={Played} audioDropped={Dropped} audioError={AudioError}",
+            stats.Frames,
+            Math.Round(stats.ActualFps, 1),
+            Math.Round(fps, 2),
+            audioOpen,
+            sound.FramesPlayed,
+            sound.FramesDropped,
+            sound.Error ?? "-");
+
+        return stats.Frames > 60 ? 0 : 4;
     }
 
     private static void ShowFirstRunIfNeeded()

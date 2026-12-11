@@ -106,6 +106,28 @@ jobs:
           Write-Host "distinct frames: $distinct of 600"
           if (-not (Test-Path (Join-Path $work "frame.bmp"))) { throw "no frame image was written" }
 
+      - name: "App play-test on Windows: the window's own pieces play a real game"
+        shell: pwsh
+        run: |
+          # The published app, in the mode that plays a game for three seconds through the same
+          # keyboard source, waveOut sink, session and paced run loop the window uses.
+          $work = Join-Path $env:RUNNER_TEMP "realcore"
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          if (-not (Test-Path $exe)) { throw "published app missing: $exe" }
+
+          $proc = Start-Process -FilePath $exe `
+            -ArgumentList @('--play-test', (Join-Path $work 'mgba_libretro.dll'), (Join-Path $work 'libbet.gb')) `
+            -Wait -PassThru
+          Write-Host "play-test exit code: $($proc.ExitCode)"
+
+          $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
+          $log = Get-ChildItem (Join-Path $dataRoot "logs") -Filter *.log | Select-Object -First 1
+          if (-not $log) { throw "no log file was written" }
+          $line = Get-Content $log.FullName | Select-String "play-test finished" | Select-Object -Last 1
+          if (-not $line) { throw "the app wrote no play-test line" }
+          Write-Host $line
+          if ($proc.ExitCode -ne 0) { throw "play-test failed with exit code $($proc.ExitCode)" }
+
       - name: Upload the real core's last frame
         if: always()
         uses: actions/upload-artifact@v4
