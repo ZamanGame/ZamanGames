@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using ZamanGames.App.Theming;
+using ZamanGames.App.Views;
 using ZamanGames.Application.Library;
 using ZamanGames.Core.Contracts;
 using ZamanGames.Database;
@@ -79,6 +80,33 @@ public partial class MainWindow : Window
 
         ApplyTheme(themeId, persist: true);
         await RefreshAsync().ConfigureAwait(true);
+    }
+
+    private async void OnLibraryClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var rows = await db.Games
+            .Include(g => g.ConsoleSystem)
+            .OrderBy(g => g.Title)
+            .Select(g => new GameCard(g.Title, g.ConsoleSystem!.NameAr))
+            .ToListAsync()
+            .ConfigureAwait(true);
+
+        var consoles = rows.Select(r => r.ConsoleName).Distinct().OrderBy(n => n).ToList();
+        var view = new GameLibraryView();
+        view.Load(rows, consoles, _localizer["nav.library"], _localizer["library.empty"]);
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.library"];
+    }
+
+    private void OnHomeClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        PageHost.Visibility = Visibility.Collapsed;
+        PageHost.Content = null;
+        DashboardPanel.Visibility = Visibility.Visible;
+        PageTitleText.Text = _localizer["nav.home"];
     }
 
     private async void OnAddGamesClicked(object sender, RoutedEventArgs e)

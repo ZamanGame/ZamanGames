@@ -73,19 +73,22 @@
                 <DataTemplate>
                     <Border Style="{StaticResource CardBorder}"
                             Width="200"
-                            Height="240"
+                            Height="250"
+                            Padding="12"
                             Margin="8">
-                        <StackPanel>
-                            <Border Height="140"
-                                    Background="{DynamicResource SurfaceBrush}" />
-                            <TextBlock Text="{Binding Title}"
-                                       Style="{StaticResource BodyText}"
-                                       TextTrimming="CharacterEllipsis"
-                                       Margin="0,8,0,0" />
-                            <TextBlock Text="{Binding ConsoleName}"
-                                       Style="{StaticResource BodyText}"
-                                       FontSize="12" />
-                        </StackPanel>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="120" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="{DynamicResource NavBackgroundBrush}" CornerRadius="8" />
+                            <TextBlock Grid.Row="1" Text="{Binding Title}" Style="{StaticResource BodyText}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,10,0,0" />
+                            <TextBlock Grid.Row="2" Text="{Binding ConsoleName}" Style="{StaticResource BodyText}"
+                                       FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,4,0,0" />
+                        </Grid>
                     </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>

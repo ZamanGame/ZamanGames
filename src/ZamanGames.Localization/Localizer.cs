@@ -40,6 +40,7 @@ public sealed class Localizer
             "No real engine is integrated yet - the pipeline is proven with a development adapter only."),
         ["footer.version"] = ("النسخة", "Version"),
         ["footer.log"] = ("السجل", "Log"),
+        ["library.empty"] = ("مفيش ألعاب هنا لسه. اضغط «إضافة ألعاب» واختار المجلد اللي فيه ألعابك.", "No games here yet. Press Add games and choose the folder that holds them."),
         ["library.addGames"] = ("إضافة ألعاب", "Add games"),
         ["library.scanning"] = ("بيفحص المجلد", "Scanning"),
         ["library.imported"] = ("اتضاف {0} لعبة، اتخطى {1} مكرر، و{2} ملف مش معروف جهازه.", "Added {0} games, skipped {1} duplicates, {2} files with an unknown system."),

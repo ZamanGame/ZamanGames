@@ -19,8 +19,10 @@
                            Foreground="{DynamicResource AccentBrush}" Margin="8,8,8,2" />
                 <TextBlock x:Name="BrandLatinText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                            FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="8,0,8,24" />
-                <TextBlock x:Name="NavHome" Style="{StaticResource TitleText}" FontSize="17" Margin="8,10" />
-                <TextBlock x:Name="NavLibrary" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10" />
+                <TextBlock x:Name="NavHome" Style="{StaticResource TitleText}" FontSize="17" Margin="8,10"
+                           MouseLeftButtonUp="OnHomeClicked" Cursor="Hand" />
+                <TextBlock x:Name="NavLibrary" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10"
+                           MouseLeftButtonUp="OnLibraryClicked" Cursor="Hand" />
                 <TextBlock x:Name="NavConsoles" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10" />
                 <TextBlock x:Name="NavCores" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10" />
                 <TextBlock x:Name="NavControllers" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10" />
@@ -30,7 +32,7 @@
         </Border>
 
         <!-- Content -->
-        <Grid Grid.Column="1" Margin="32,24,32,16">
+        <Grid x:Name="DashboardPanel" Grid.Column="1" Margin="32,24,32,16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -103,5 +105,6 @@
                 <TextBlock x:Name="FooterText" Style="{StaticResource BodyText}" FontSize="13" Margin="0,4,0,0" />
             </StackPanel>
         </Grid>
+        <ContentControl x:Name="PageHost" Grid.Column="1" Margin="32,24,32,16" Visibility="Collapsed" />
     </Grid>
 </Window>
