@@ -15,7 +15,14 @@ public static class CoreOptionDefaults
             // It is marked "restart required", which is why it is set before the core initialises.
             // The key is reicast_hle_bios, not flycast_hle_bios: the core's own option table uses the
             // older reicast_ prefix for every key, and an unknown key is silently ignored.
-            ["flycast"] = new[] { ("reicast_hle_bios", "enabled") },
+            // Threaded rendering off: with it on, the core draws on a thread of its own, and an OpenGL
+            // context belongs to the thread that made it current. Our session reads the frame from the
+            // thread that ran the core, so the drawing has to happen there too.
+            ["flycast"] = new[]
+            {
+                ("reicast_hle_bios", "enabled"),
+                ("reicast_threaded_rendering", "disabled"),
+            },
         };
 
     /// <summary>The options to set for a core id, or an empty list when the core needs none.</summary>
