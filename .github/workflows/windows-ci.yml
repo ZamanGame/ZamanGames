@@ -5,11 +5,14 @@
 name: windows-ci
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  # Manual only, by owner decision 2026-12-11: every Windows minute is accounted for.
+  # The mirror is private; it is made public only for the duration of an approved run.
   workflow_dispatch:
+    inputs:
+      reason:
+        description: 'What this run is verifying (recorded in TEST_RESULTS.md)'
+        required: true
+        type: string
 
 permissions:
   contents: read

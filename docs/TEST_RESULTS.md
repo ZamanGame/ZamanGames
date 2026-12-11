@@ -68,6 +68,12 @@ the database and logs, and that the WPF shell renders.
 
 **No Windows verification has happened yet.** The Windows workflow has never executed a step.
 
+Owner decision after these two failures (2026-12-11): the mirror stays private by default and is
+made public only while an approved run is active; the workflow is `workflow_dispatch` only (no
+push, no pull_request triggers); the owner is told before and after each run, and the run is
+recorded here with date, duration, what was verified and the result. Until a run is recorded in
+this file, nothing in this project is claimed to be verified on Windows.
+
 ## Not tested (and therefore not claimed)
 
 | Area | Why | Where it will be tested |
