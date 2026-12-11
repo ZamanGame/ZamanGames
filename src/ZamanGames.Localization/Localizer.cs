@@ -164,6 +164,21 @@ public sealed class Localizer
         ["play.coreCrashed"] = (
             "الكور {0} وقع قبل ما اللعبة تبدأ ({1})، والبرنامج فضل شغال. جرّب كور تاني أو راجع مدير الكورات.",
             "The {0} core crashed before the game started ({1}). The app is still running - try another core."),
+        ["preflight.ended"] = (
+            "الكور قفل نفسه قبل ما اللعبة تتحمّل",
+            "the core ended before it loaded the game"),
+        ["preflight.timeout"] = (
+            "الكور خد وقت أطول من المسموح وهو بيحمّل اللعبة",
+            "the core took too long to load the game"),
+        ["preflight.refused"] = (
+            "الكور رفض اللعبة دي",
+            "the core refused this game"),
+        ["preflight.died"] = (
+            "الكور قفل فجأة وهو بيحمّل اللعبة",
+            "the core stopped suddenly while loading the game"),
+        ["preflight.startFailed"] = (
+            "البرنامج ما قدرش يشغّل الكور",
+            "the app could not start the core"),
         ["play.biosMissing"] = (
             "{0} محتاج ملفات BIOS عشان يشتغل. حطّها في المجلد: {1} — الملفات الناقصة: {2}",
             "{0} needs BIOS files to run. Put them in: {1} - missing: {2}"),
