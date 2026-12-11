@@ -603,10 +603,22 @@ public partial class MainWindow : Window
         var choice = CoreResolver.ForSystem(report, game.ConsoleSystem?.Slug);
         if (!choice.Found || choice.Core is null)
         {
-            details.SetStatus(string.Format(
-                CultureInfo.CurrentCulture,
-                _localizer["play.noCore"],
-                ZamanGames.Localization.Bidi.Isolate(choice.Reason)));
+            // The reason is said in the user's language: the resolver's own sentence is English
+            // diagnostics, and an English clause inside an Arabic line reads as a broken screen.
+            var reason = choice.Code switch
+            {
+                ZamanGames.Application.Emulation.CoreChoiceReason.NoSystem => _localizer["play.noCore.noSystem"],
+                ZamanGames.Application.Emulation.CoreChoiceReason.NoCoresFolder => string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localizer["play.noCore.folder"],
+                    ZamanGames.Localization.Bidi.Isolate(choice.Detail ?? string.Empty)),
+                ZamanGames.Application.Emulation.CoreChoiceReason.NoCoreForSystem => string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localizer["play.noCore.system"],
+                    ZamanGames.Localization.Bidi.Isolate(choice.Detail ?? string.Empty)),
+                _ => _localizer["play.noCore.noSystem"],
+            };
+            details.SetStatus(reason);
             return;
         }
 
