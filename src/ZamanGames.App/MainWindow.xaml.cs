@@ -4,7 +4,9 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
 using ZamanGames.App.Theming;
+using ZamanGames.Application.Library;
 using ZamanGames.Core.Contracts;
 using ZamanGames.Database;
 using ZamanGames.Infrastructure;
@@ -79,6 +81,50 @@ public partial class MainWindow : Window
         await RefreshAsync().ConfigureAwait(true);
     }
 
+    private async void OnAddGamesClicked(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = _localizer["library.addGames"] };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        var scanner = App.Services.GetRequiredService<GameFileScanner>();
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var importer = new GameLibraryImporter(db);
+        var progress = new Progress<ScanProgress>(p =>
+        {
+            ScanProgressBar.Value = p.FilesSeen;
+            ScanStatusText.Text = $"{_localizer["library.scanning"]}: {p.Candidates}";
+        });
+
+        ScanProgressBar.Visibility = Visibility.Visible;
+        ScanProgressBar.Value = 0;
+        AddGamesButton.IsEnabled = false;
+
+        try
+        {
+            var scan = await scanner.ScanAsync(new[] { dialog.FolderName }, progress).ConfigureAwait(true);
+            var summary = await importer.ImportAsync(scan).ConfigureAwait(true);
+            ScanStatusText.Text = string.Format(
+                CultureInfo.InvariantCulture,
+                _localizer["library.imported"],
+                summary.Added,
+                summary.Duplicates,
+                summary.Unsupported);
+            await RefreshAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ScanStatusText.Text = _localizer["library.scanFailed"];
+        }
+        finally
+        {
+            ScanProgressBar.Visibility = Visibility.Collapsed;
+            AddGamesButton.IsEnabled = true;
+        }
+    }
+
     private async void OnLanguageClicked(object sender, RoutedEventArgs e)
     {
         _localizer = new Localizer(_localizer.RightToLeft ? AppLanguage.English : AppLanguage.Arabic);
@@ -109,6 +155,11 @@ public partial class MainWindow : Window
         DatabaseLabel.Text = _localizer["card.database"];
         SystemStateTitle.Text = _localizer["system.state"];
         NoEngineText.Text = _localizer["system.noEngine"];
+        AddGamesButton.Content = _localizer["library.addGames"];
+        if (string.IsNullOrEmpty(ScanStatusText.Text))
+        {
+            ScanStatusText.Text = string.Empty;
+        }
 
         var services = App.Services;
         var bootstrap = services.BootstrapResult

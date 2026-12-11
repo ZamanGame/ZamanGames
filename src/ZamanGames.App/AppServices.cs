@@ -2,6 +2,7 @@ using System.IO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ZamanGames.Application.Library;
 using ZamanGames.Core.Contracts;
 using ZamanGames.Core.Runtime;
 using ZamanGames.Database;
@@ -32,6 +33,8 @@ public sealed class AppServices : IDisposable
             options.UseSqlite($"Data Source={AppPaths.DatabasePath}"));
 
         services.AddSingleton<SettingsStore>();
+        services.AddSingleton<GameFileScanner>();
+        services.AddScoped<GameLibraryImporter>();
         services.AddSingleton<ICoreRegistry>(_ =>
         {
             var registry = new CoreRegistry();
@@ -60,6 +63,12 @@ public sealed class AppServices : IDisposable
         if (result.Usable)
         {
             Logger.LogInformation(new EventId(1001, "DATABASE_READY"), "database {Outcome} at {Path}", result.Outcome, AppPaths.DatabasePath);
+            using var scope = _provider.CreateScope();
+            var seeded = ConsoleCatalog.Seed(scope.ServiceProvider.GetRequiredService<ZamanDbContext>());
+            if (seeded > 0)
+            {
+                Logger.LogInformation(new EventId(1005, "CONSOLE_CATALOG_SEEDED"), "seeded {Count} console systems", seeded);
+            }
         }
         else
         {

@@ -56,6 +56,9 @@
                               SelectionChanged="OnThemeChanged" />
                     <Button x:Name="LanguageButton" Width="90" Height="30" Margin="12,0,0,0"
                             Click="OnLanguageClicked" />
+                    <Button x:Name="AddGamesButton" Width="130" Height="30" Margin="12,0,0,0"
+                            Click="OnAddGamesClicked" Background="{DynamicResource PrimaryBrush}"
+                            Foreground="White" BorderThickness="0" />
                 </StackPanel>
             </Grid>
 
@@ -93,7 +96,12 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock x:Name="FooterText" Grid.Row="4" Style="{StaticResource BodyText}" FontSize="13" Margin="0,16,0,0" />
+            <StackPanel Grid.Row="4">
+                <ProgressBar x:Name="ScanProgressBar" Height="4" Visibility="Collapsed" Margin="0,12,0,0"
+                             Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceBrush}" />
+                <TextBlock x:Name="ScanStatusText" Style="{StaticResource BodyText}" FontSize="13" Margin="0,8,0,0" />
+                <TextBlock x:Name="FooterText" Style="{StaticResource BodyText}" FontSize="13" Margin="0,4,0,0" />
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>
