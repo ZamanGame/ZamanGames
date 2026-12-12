@@ -530,6 +530,32 @@ jobs:
           Write-Host $line
           if ($proc.ExitCode -ne 0) { throw "play-test failed with exit code $($proc.ExitCode)" }
 
+      - name: "The download button: a real Windows press on the core screen has to start the queue"
+        shell: pwsh
+        run: |
+          # Under a display server with no window manager an injected press never reached the
+          # handler, so this button is only proven here: a real press on real Windows. The check
+          # finds the button by its automation id, presses the middle of the rectangle it really
+          # occupies, and fails the run if the queue did not start.
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          if (-not (Test-Path $exe)) { throw "published app missing: $exe" }
+
+          $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
+          $cores = Join-Path $dataRoot "cores"
+          New-Item -ItemType Directory -Force -Path $cores | Out-Null
+          Get-ChildItem $cores -Filter "mgba_*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+
+          $out = Join-Path $env:RUNNER_TEMP "click-core-download.txt"
+          $proc = Start-Process -FilePath $exe -ArgumentList @('--click-core-download', 'mgba') `
+            -Wait -PassThru -RedirectStandardOutput $out
+          $text = if (Test-Path $out) { Get-Content $out -Raw } else { "" }
+          Write-Host $text
+          Write-Host "exit code: $($proc.ExitCode)"
+
+          if ($text -notmatch 'coreButton: .*found=True') { throw "the download button was not found on the core screen" }
+          if ($text -notmatch 'coreButtonResult: .*state=(Queued|Running|Done)') { throw "the press did not start the download queue" }
+          if ($proc.ExitCode -ne 0) { throw "the download button check failed with exit code $($proc.ExitCode)" }
+
       - name: "Build the C log shim so a core's own words are readable"
         shell: pwsh
         run: |
