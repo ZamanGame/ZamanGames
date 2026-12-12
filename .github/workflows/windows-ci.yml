@@ -381,6 +381,13 @@ jobs:
           name: openbios
           path: ${{ runner.temp }}/openbios
 
+      - name: "Fetch the PS1 homebrew executable from the other job"
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ps1-content
+          path: ${{ runner.temp }}/ps1-content
+
       - name: "Report the OpenBIOS binary"
         continue-on-error: true
         shell: pwsh
