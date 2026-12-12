@@ -185,16 +185,23 @@ Function InstFilesShown
     SetCtlColors $0 0x00FFFFFF 0x00201810
   ${EndIf}
 
-  ; The bar takes the page's width, with the same margin on both sides. Both rectangles are measured
-  ; rather than assumed: the earlier attempt guessed a width and drew the bar off the page.
   GetDlgItem $0 $R0 1004
   ${If} $0 != 0
     System::Call 'uxtheme::SetWindowTheme(i r0, w "", w "")'
     SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
     SendMessage $0 0x2001 0 0x00201810  ; PBM_SETBKCOLOR, the same dark the page uses
 
-    ; The bar keeps the geometry NSIS gave it. Two attempts to widen it moved it off the page and
-    ; left the page empty; a bar in the wrong place is worse than a short bar in the right one.
+    ; Only the width changes: SWP_NOMOVE, so the bar cannot be pushed off the page the way the first
+    ; attempt pushed it. Its left edge and its own offset from the page set the margin on both sides.
+    System::Call 'user32::GetWindowRect(p $R0, @r1)'
+    System::Call '*$1(i.r2, i.r3, i.r4, i.r5)'
+    IntOp $R1 $4 - $2
+    System::Call 'user32::GetWindowRect(p $0, @r1)'
+    System::Call '*$1(i.r6, i.r7, i.r8, i.r9)'
+    IntOp $R2 $6 - $2
+    IntOp $R3 $R2 + $R2
+    IntOp $R4 $R1 - $R3
+    System::Call 'user32::SetWindowPos(p $0, p 0, i 0, i 0, i r4, i 0, i 0x0016)'
   ${EndIf}
 FunctionEnd
 
