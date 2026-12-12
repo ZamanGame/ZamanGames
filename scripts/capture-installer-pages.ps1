@@ -87,6 +87,11 @@ $handle = Get-Window $process
 Save-WindowShot $handle '01-welcome.png' | Out-Null
 Press-Button $handle '1'
 
+# The directory page is photographed the instant it opens, and the run that did that produced a
+# picture of an empty page: the header was painted and the path box and buttons were not. The press
+# on the next line found the button at its rect a moment later, so the page was fine and the picture
+# was early. It gets a moment to finish painting before the shutter.
+Start-Sleep -Milliseconds 900
 Save-WindowShot $handle '02-directory.png' | Out-Null
 Press-Button $handle '1'
 
