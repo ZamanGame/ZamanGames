@@ -296,9 +296,20 @@ jobs:
             exit 0
           fi
           git commit -m "CI report for run ${{ github.run_id }}"
-          git push --force origin ci-reports 2>&1 | tee push.log
-          if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-            echo "::error::the report could not be published to ci-reports - see the git output above"
+          # Three tries: the branch can move under a run that started a moment earlier, and one
+          # rejected push used to cost the whole report. Each attempt prints what git said.
+          pushed=0
+          for attempt in 1 2 3; do
+            if git push --force origin ci-reports 2>&1 | tee "push-$attempt.log"; then
+              pushed=1
+              break
+            fi
+            echo "::warning::push attempt $attempt was rejected, retrying"
+            sleep 8
+            git fetch origin ci-reports --quiet || true
+          done
+          if [ "$pushed" -ne 1 ]; then
+            echo "::error::the report could not be published to ci-reports after three tries - see the push logs above"
             exit 1
           fi
           echo "::warning::report published on ci-reports for run ${{ github.run_id }}"
