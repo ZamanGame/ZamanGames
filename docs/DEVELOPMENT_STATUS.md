@@ -220,11 +220,18 @@ project's own `convertExecutable.py` into the `.psexe` format a PlayStation load
 runs the program through the same gate as every other core. The Windows runner's own numbers:
 
     ps1 firmware: playstation firmware: already installed path=...\system\OPENBIOS.BIN bytes=524288
+    ps1 content: example01_basicGraphics.psexe 4096 bytes
     ps1 verify-core finished frames=305 rate=59.9 target=59.94 audioOpen=False litBytes=702407
         pictureBytes=1344000 console=ps1 recorded=True refused=- becameSupported=False
 
 So: the app places the firmware itself, the core finds it, and a real program runs at full speed with
-no Sony file anywhere and no action from the user. `becameSupported=False` is correct - a build agent
+no Sony file anywhere and no action from the user. The program is named in the report next to the
+numbers, and the step is repeated across runs: three consecutive runs ran a PlayStation program to
+completion (305, 306 and 305 frames at 59.9 per second).
+
+One caution about the numbers: `litBytes` is dominated by the firmware's own boot screen, so it does
+not by itself prove the loaded program drew anything. What it proves is that the core accepted the
+PS-EXE, booted the firmware and delivered a full session at the console's frame rate. `becameSupported=False` is correct - a build agent
 never proves the user's machine.
 
 What this does not prove: the program is a homebrew example, not a commercial game, and the run is a
