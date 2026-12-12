@@ -16,6 +16,36 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // A crash in a diagnostic run has to leave its reason somewhere readable: the process dies
+        // with a bare exit code otherwise, and the runner only shows the last stack line.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+            {
+                Console.Error.WriteLine($"unhandled {ex.GetType().FullName}: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace ?? "");
+                try
+                {
+                    Services?.Logger.LogError(
+                        new EventId(1099, "UNHANDLED"),
+                        "unhandled {Type}: {Message} at {Top}",
+                        ex.GetType().FullName,
+                        ex.Message,
+                        (ex.StackTrace ?? "").Split('\n').FirstOrDefault() ?? "");
+                }
+                catch (Exception logFailure) when (logFailure is ObjectDisposedException or InvalidOperationException)
+                {
+                    // The logger itself is gone; stderr already has the reason.
+                }
+            }
+        };
+
+        base.OnStartup(e);
+        OnStartupCore(e);
+    }
+
+    private void OnStartupCore(StartupEventArgs e)
+    {
         // Hidden mode: this same executable is the core host. One binary ships, and the code that
         // loads a core runs in its own process so a native fault cannot take the window with it.
         if (e.Args.Length > 0 && e.Args[0].Equals("--core-host", StringComparison.OrdinalIgnoreCase))
@@ -80,8 +110,6 @@ public partial class App : System.Windows.Application
             Shutdown(verify);
             return;
         }
-
-        base.OnStartup(e);
 
         if (!result.Usable)
         {

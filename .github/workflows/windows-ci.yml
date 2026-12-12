@@ -238,9 +238,12 @@ jobs:
                 Write-Host ("::error::log " + ($last -replace '%', '%25'))
               }
               if (Test-Path $errFile) {
-                $errTail = @(Get-Content $errFile | Select-Object -Last 6)
-                foreach ($e in $errTail) { Write-Host $e }
-                if ($errTail.Count -gt 0) { Write-Host ("::error::stderr " + ($errTail[-1] -replace '%', '%25')) }
+                $errAll = @(Get-Content $errFile)
+                # The first lines carry the exception type and message; the last ones are just the
+                # bottom of the stack.
+                foreach ($e in @($errAll | Select-Object -First 8)) { Write-Host $e }
+                foreach ($e in @($errAll | Select-Object -Last 4)) { Write-Host $e }
+                if ($errAll.Count -gt 0) { Write-Host ("::error::stderr " + ($errAll[0] -replace '%', '%25')) }
               }
             }
           }
