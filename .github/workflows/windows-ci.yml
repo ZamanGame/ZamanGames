@@ -272,7 +272,9 @@ jobs:
           path: installer-pages
 
       - name: Publish it on the ci-reports branch
-        continue-on-error: true
+        # This used to be continue-on-error, and a rejected push then looked exactly like a quiet
+        # success: the run was green and the branch still carried the previous run's report. It now
+        # fails loudly and prints what git said.
         run: |
           set -euo pipefail
           git config user.name "zaman-ci"
@@ -286,7 +288,12 @@ jobs:
             exit 0
           fi
           git commit -m "CI report for run ${{ github.run_id }}"
-          git push --force origin ci-reports
+          git push --force origin ci-reports 2>&1 | tee push.log
+          if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+            echo "::error::the report could not be published to ci-reports - see the git output above"
+            exit 1
+          fi
+          echo "::warning::report published on ci-reports for run ${{ github.run_id }}"
 
   # The same Dreamcast gate on an older machine. User-mode shadow stacks arrived with Windows 11 22H2,
   # so Server 2022 is the closest thing a runner offers to the owner's Windows 10: if the session runs
