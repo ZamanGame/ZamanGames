@@ -232,6 +232,13 @@ public partial class App : System.Windows.Application
         // Diagnostic mode used by CI on real Windows: play a real game through the app's own
         // composition (keyboard, waveOut sink, paced run loop) for a few seconds, report the
         // numbers in the log and exit without opening a window.
+        var demoIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase));
+        if (demoIndex >= 0)
+        {
+            RunDemo();
+            return;
+        }
+
         var playIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--play-test", StringComparison.OrdinalIgnoreCase));
         if (playIndex >= 0 && e.Args.Length > playIndex + 2)
         {
@@ -619,6 +626,37 @@ public partial class App : System.Windows.Application
     /// really produced, so a machine without a sound device still passes (the panel would say so)
     /// while a core that never ran does not.
     /// </summary>
+    /// <summary>
+    /// Walks the real window through three screens at a walking pace, so a screen recording shows the
+    /// program being used rather than a still picture of it. The window closes itself at the end.
+    /// </summary>
+    private static void RunDemo()
+    {
+        var window = new MainWindow
+        {
+            Width = 1400,
+            Height = 820,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = 40,
+            Top = 40,
+        };
+
+        window.Loaded += async (_, _) =>
+        {
+            var pace = TimeSpan.FromMilliseconds(4200);
+            await window.ShowLibraryForScreenshotAsync();
+            await Task.Delay(pace);
+            await window.ShowConsolesForScreenshotAsync();
+            await Task.Delay(pace);
+            await window.ShowCoresForScreenshotAsync();
+            await Task.Delay(pace);
+            window.Close();
+            Current.Shutdown(0);
+        };
+
+        window.Show();
+    }
+
     private static int RunPlayTest(string corePath, string gamePath)
     {
         var input = new KeyboardInputSource();

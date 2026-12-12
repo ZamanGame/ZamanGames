@@ -136,20 +136,23 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 ; system green. PBM_SETBARCOLOR is 0x409 and PBM_SETBKCOLOR is 0x2001; the colour is a COLORREF,
 ; which is 0x00BBGGRR, so the orange reads backwards.
 Function InstFilesShown
-  ; The progress bar is a child of the page's own dialog (1256), not of the outer window, which is why
-  ; asking the outer window for control 1004 found nothing and the bar stayed green.
-  GetDlgItem $1 $HWNDPARENT 1256
-  ${If} $1 != 0
-    GetDlgItem $0 $1 1004
-    ${If} $0 != 0
-      SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
-      SendMessage $0 0x2001 0 0x00F0F0F0  ; PBM_SETBKCOLOR, a light track
-    ${EndIf}
+  ; During the install there is nothing to move forward to and nothing to go back to, so only Cancel
+  ; is shown. The greyed-out Next and Back made it look like another step was waiting.
+  GetDlgItem $0 $HWNDPARENT 1
+  ShowWindow $0 ${SW_HIDE}
+  GetDlgItem $0 $HWNDPARENT 3
+  ShowWindow $0 ${SW_HIDE}
+
+  ; The progress bar ignores PBM_SETBARCOLOR while Windows draws it with visual styles, so the theme is
+  ; removed from that one control first. The handle is control 1004 on the installer's own window.
+  GetDlgItem $0 $HWNDPARENT 1004
+  ${If} $0 != 0
+    System::Call 'uxtheme::SetWindowTheme(ir0, w "", w "")'
+    SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
+    SendMessage $0 0x2001 0 0x00F0F0F0  ; PBM_SETBKCOLOR, a light track
   ${EndIf}
 FunctionEnd
 
-; The finish page shows one button: «إنهاء». Next and Cancel are hidden, because there is nothing
-; left to move forward to and nothing to cancel.
 Function FinishShown
   GetDlgItem $0 $HWNDPARENT 2
   ShowWindow $0 ${SW_HIDE}
