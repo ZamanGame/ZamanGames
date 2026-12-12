@@ -36,9 +36,12 @@ public sealed class Localizer
         ["cores.size"] = ("{0} ميجابايت", "{0} MB"),
         ["cores.unproven"] = ("مفيش أنظمة متحققة", "No consoles proved yet"),
         ["cores.selfCheckShort"] = ("بيفحص نفسه على جهازك…", "Checking itself on your machine…"),
+        // The cause is established: Windows denies the core's request to change the execution context
+        // of code it generated. The screen says that, and says nothing about changing any setting -
+        // the user's protection is not the price of a game.
         ["cores.needsSecuritySetting"] = (
-            "دريم كاست مش شغالة على الجهاز ده. السبب بيتحدد.",
-            "Dreamcast does not run on this machine. The cause is being established."),
+            "دريم كاست مش شغالة على الجهاز ده لأن ويندوز بيمنعها من تغيير سياق التنفيذ.",
+            "Dreamcast does not run on this machine because Windows denies it the execution-context change it asks for."),
         ["cores.wineOnly"] = ("اتجرّب على Wine بس، مش على ويندوز أصلي", "Ran under Wine only, not on native Windows"),
         ["cores.nativeAndLab"] = ("{0}، بالإضافة إلى {1}", "{0}, plus {1}"),
         ["cores.count"] = ("عدد الكورات: {0}", "Installed cores: {0}"),

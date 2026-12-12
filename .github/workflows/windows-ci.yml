@@ -214,6 +214,76 @@ jobs:
           git commit -m "CI report for run ${{ github.run_id }}"
           git push --force origin ci-reports
 
+  # The same Dreamcast gate on a machine that has no hardware-enforced stack protection: Windows
+  # Server 2019. If the session runs there, the failure is a property of the newer operating system's
+  # context validation and not of the core or of the app, which is what decides whether Dreamcast can
+  # ever be called supported on the owner's own Windows 10 machine.
+  dreamcast-legacy:
+    name: "Dreamcast on Windows Server 2019: does the same session run where CET does not exist?"
+    runs-on: windows-2019
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish win-x64
+        run: dotnet publish src/ZamanGames.App -c Release -r win-x64 --self-contained true -o publish/win-x64
+
+      - name: "Dreamcast session on Server 2019, with the numbers"
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP "dc2019"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          if (-not (Test-Path $exe)) { throw "published app missing: $exe" }
+
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host ("::warning::server 2019 runner os=" + $os.Caption + " build=" + $os.BuildNumber)
+          try {
+            $systemMitigation = Get-ProcessMitigation -System -ErrorAction Stop
+            $shadow = ($systemMitigation.UserShadowStack | Out-String) -replace '\s+', ' '
+            Write-Host ("::warning::server 2019 user shadow stack: " + (($shadow.Trim()) -replace '%', '%25'))
+          }
+          catch {
+            Write-Host "::warning::server 2019 mitigation unreadable"
+          }
+
+          $zip = Join-Path $work "flycast.zip"
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://buildbot.libretro.com/nightly/windows/x86_64/latest/flycast_libretro.dll.zip" `
+            -OutFile $zip
+          Expand-Archive $zip -DestinationPath $work -Force
+          $core = Join-Path $work "flycast_libretro.dll"
+          if (-not (Test-Path $core)) { throw "the Dreamcast core did not unpack" }
+
+          # Exactly the game the newer runner uses, so the two runs differ in the machine and nothing else.
+          $rom = Join-Path $work "chroma.elf"
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://github.com/richstokes/dreamcast-homebrew/releases/download/continuous/chroma-circuit.elf" `
+            -OutFile $rom
+
+          $proc = Start-Process -FilePath $exe `
+            -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
+            -Wait -PassThru
+          Write-Host ("::warning::server 2019 dreamcast exit=" + $proc.ExitCode)
+
+          $logsDir = Join-Path $env:LOCALAPPDATA "ZamanGames\logs"
+          $log = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
+          if ($log) {
+            $line = @(Get-Content $log.FullName) | Select-String "verify-core finished" | Select-Object -Last 1
+            if ($line) {
+              $text = ($line.ToString() -replace '.*message="', '') -replace '".*', ''
+              Write-Host ("::warning::server 2019 dreamcast " + ($text -replace '%', '%25'))
+            } else {
+              Write-Host "::warning::server 2019 dreamcast wrote no verify-core line"
+            }
+          }
+
   windows:
     needs: [openbios, ps1-content]
     # A failed OpenBIOS build must not hide the Windows gate: the PS1 step reports the missing
@@ -809,49 +879,6 @@ jobs:
             }
           }
 
-
-      - name: "Dreamcast with the interpreter: can a config file switch the dynarec off?"
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          # The kernel refuses to relax its context validation from inside a process (error 87), so
-          # the remaining route is to stop the core from translating code at all. Flycast keeps that
-          # switch in its own configuration file rather than in a libretro option, so this writes the
-          # file where the core looks for it and runs a short session. If the session still dies with
-          # the same code, the file was not read, and that is an answer too.
-          $work = Join-Path $env:RUNNER_TEMP "dcverify"
-          $core = Join-Path $work "flycast_libretro.dll"
-          $rom = Join-Path $work "chroma.elf"
-          if (-not (Test-Path $core) -or -not (Test-Path $rom)) {
-            Write-Host "::warning::interpreter probe skipped: the earlier step left no core or no ROM"
-            exit 0
-          }
-
-          $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
-          $system = Join-Path $dataRoot "system"
-          foreach ($dir in @((Join-Path $system "flycast"), (Join-Path $dataRoot "flycast"))) {
-            New-Item -ItemType Directory -Force -Path $dir | Out-Null
-            Set-Content -Path (Join-Path $dir "emu.cfg") -Value "[config]`nDynarec = no`n" -Encoding ascii
-            Write-Host ("interpreter probe: wrote " + (Join-Path $dir "emu.cfg"))
-          }
-
-          $exe = "publish/win-x64/ZamanGames.App.exe"
-          $proc = Start-Process -FilePath $exe `
-            -ArgumentList @('--verify-core', $core, $rom, '600', 'dreamcast', 'Chroma Circuit') `
-            -Wait -PassThru
-          Write-Host ("::warning::interpreter probe exit=" + $proc.ExitCode)
-
-          $logsDir = Join-Path $dataRoot "logs"
-          $log = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
-          if ($log) {
-            $line = @(Get-Content $log.FullName) | Select-String "verify-core finished" | Select-Object -Last 1
-            if ($line) {
-              $text = ($line.ToString() -replace '.*message="', '') -replace '".*', ''
-              Write-Host ("::warning::interpreter probe " + ($text -replace '%', '%25'))
-            } else {
-              Write-Host "::warning::interpreter probe wrote no verify-core line"
-            }
-          }
 
       - name: "Fail-fast subcode: what the kernel says the process did wrong"
         continue-on-error: true
