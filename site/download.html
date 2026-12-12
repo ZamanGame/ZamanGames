@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نزّل ألعاب زمان للكمبيوتر — النسخة 0.1.0</title>
+<meta name="description" content="مثبّت ألعاب زمان للويندوز: مكتبة ألعابك القديمة في برنامج واحد، بواجهة عربية من اليمين للشمال.">
+<style>
+  :root{
+    --bg:#070c1a; --panel:#0f1730; --line:#1e2a4a; --text:#eef2ff; --muted:#9aa6c8;
+    --orange:#ff6b35; --gold:#f2b543; --blue:#3b5bdb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI","Cairo",Tahoma,Arial,sans-serif;line-height:1.9}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+  header{border-bottom:1px solid var(--line);background:#080e20}
+  header .wrap{display:flex;align-items:center;gap:14px;padding:16px 22px}
+  header img{width:44px;height:44px;border-radius:10px}
+  header .name{font-size:22px;font-weight:700}
+  header .latin{font-size:12px;color:var(--muted);margin-top:-6px}
+  .hero{padding:46px 0 26px;text-align:center}
+  .hero h1{font-size:34px;margin:0 0 10px}
+  .hero p{color:var(--muted);margin:0 auto 26px;max-width:640px}
+  .btn{display:inline-block;background:var(--orange);color:#12100c;font-weight:800;
+    font-size:19px;padding:16px 34px;border-radius:14px;text-decoration:none}
+  .btn small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
+  .facts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px;
+    color:var(--muted);font-size:13px}
+  .facts span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+  .hash{margin-top:14px;font-size:11px;color:#6f7ba0;word-break:break-all;direction:ltr}
+  h2{font-size:22px;margin:38px 0 14px}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .shots figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .shots img{width:100%;display:block}
+  .shots figcaption{padding:10px 14px;font-size:13px;color:var(--muted)}
+  ul.plain{padding-inline-start:20px;margin:0}
+  ul.plain li{margin:6px 0}
+  .note{background:var(--panel);border:1px solid var(--line);border-inline-start:4px solid var(--gold);
+    border-radius:12px;padding:14px 18px;color:var(--muted);font-size:14px;margin-top:16px}
+  footer{margin-top:44px;border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:13px}
+  a{color:var(--gold)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <img src="assets/logo.webp" alt="شعار ألعاب زمان">
+    <div>
+      <div class="name">ألعاب زمان</div>
+      <div class="latin">ZamanGames</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>نزّل ألعاب زمان للكمبيوتر</h1>
+    <p>مكتبة واحدة بتلمّ ألعابك القديمة، بتشغّل الكورات الحقيقية، وبواجهة عربية من اليمين للشمال.</p>
+    <a class="btn" href="https://raw.githubusercontent.com/ZamanGame/ZamanGames/ci-reports/setup/ZamanGames-Setup-0.1.0.exe">
+      تحميل المثبّت للويندوز
+      <small>النسخة 0.1.0 — 45.7 ميجابايت</small>
+    </a>
+    <div class="facts">
+      <span>ويندوز 10 و11 — 64 بت</span>
+      <span>مجاني</span>
+      <span>واجهة عربية وإنجليزية</span>
+      <span>بياناتك بتفضل على جهازك</span>
+    </div>
+    <div class="hash">sha256: BEB71C04D1983E8FF5CF481A8D664CA9DDECC3957B2265AFDE431EEC05391D66</div>
+  </section>
+
+  <h2>شكل البرنامج</h2>
+  <div class="shots">
+    <figure>
+      <img src="assets/shot-library.png" alt="مدير الكورات في ألعاب زمان">
+      <figcaption>مدير الكورات: المثبت على الجهاز وأزرار التنزيل</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/shot-installer.png" alt="شاشة ترحيب المثبّت">
+      <figcaption>المثبّت بيقولك بياناتك بتتخزن فين قبل ما تبدأ</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/shot-installing.png" alt="شاشة التثبيت">
+      <figcaption>التثبيت في خطوة واحدة</figcaption>
+    </figure>
+  </div>
+
+  <h2>إيه اللي جوه النسخة دي</h2>
+  <ul class="plain">
+    <li>مكتبة ألعاب بتقرأ مجلداتك وتنظّمها حسب الجهاز.</li>
+    <li>مدير كورات: تنزيل الكور من داخل البرنامج ومتابعة حالته.</li>
+    <li>تشغيل ألعاب حقيقية على كورات libretro — اتأكدنا منها على ويندوز نفسه.</li>
+    <li>ست ثيمات، وواجهة عربية من اليمين للشمال مع إمكانية التبديل للإنجليزي.</li>
+    <li>حفظ الحالة واسترجاعها، وسجل تشغيل لكل لعبة.</li>
+  </ul>
+
+  <div class="note">
+    <strong>قبل ما تنزّل:</strong> البرنامج محتاج إنترنت أول مرة عشان ينزّل الكور اللي تختاره،
+    وبياناتك (الألعاب والحفظ والسجلات) بتتخزن في مجلد المستخدم ومش بتتمسح مع الترقية ولا مع الإزالة.
+    دعم Dreamcast لسه تحت التطوير، ومش بيتحسب مدعوم غير لما يتحقق على جهازك.
+  </div>
+
+  <footer>
+    ألعاب زمان — <a href="https://t.me/ZamanGamesEG">تليجرام</a> ·
+    <a href="mailto:zamangames.eg@gmail.com">zamangames.eg@gmail.com</a>
+  </footer>
+</main>
+</body>
+</html>
