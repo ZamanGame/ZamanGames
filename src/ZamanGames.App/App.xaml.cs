@@ -1174,7 +1174,8 @@ public partial class App : System.Windows.Application
                 $"dataRoot={AppPaths.DataRoot}{Environment.NewLine}" +
                 $"coresRoot={AppPaths.CoresRoot}{Environment.NewLine}" +
                 $"coresFolder={coresFolder} files={coreFiles.Length} [{string.Join(",", coreFiles)}]{Environment.NewLine}" +
-                $"discovered={discoveredCores.Cores.Count} [{string.Join(",", discoveredCores.Cores.Select(c => c.CoreId))}]{Environment.NewLine}");
+                $"discovered={discoveredCores.Cores.Count} [{string.Join(",", discoveredCores.Cores.Select(c => c.CoreId))}]{Environment.NewLine}" +
+                $"recentGames={Services.RecentGames.Count} recentError={(AppServices.RecentGamesError == "" ? "none" : AppServices.RecentGamesError)}{Environment.NewLine}");
             window.Close();
             return 0;
         }
