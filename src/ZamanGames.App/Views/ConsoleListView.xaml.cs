@@ -50,10 +50,19 @@ public partial class ConsoleListView : UserControl
         string summaryFormat,
         string gamesFormat,
         Func<ZamanGames.Domain.Enums.SupportStatus, string> statusText,
-        Func<ZamanGames.Domain.Enums.SupportStatus, Brush> statusBrush)
+        Func<ZamanGames.Domain.Enums.SupportStatus, Brush> statusBrush,
+        Func<string, string>? digits = null)
     {
+        // The screen formats first and the caller's digit rule runs after, so an Arabic screen shows
+        // Arabic-Indic digits in every number it prints.
+        string Format(string format, params object[] args)
+        {
+            var text = string.Format(CultureInfo.CurrentCulture, format, args);
+            return digits is null ? text : digits(text);
+        }
+
         TitleText.Text = title;
-        SummaryText.Text = string.Format(CultureInfo.CurrentCulture, summaryFormat, consoles.Count, withGames);
+        SummaryText.Text = Format(summaryFormat, consoles.Count, withGames);
 
         _rows.Clear();
         foreach (var console in consoles)
@@ -61,7 +70,7 @@ public partial class ConsoleListView : UserControl
             _rows.Add(new ConsoleListRow(
                 console.Name,
                 console.Manufacturer,
-                string.Format(CultureInfo.CurrentCulture, gamesFormat, console.GameCount),
+                Format(gamesFormat, console.GameCount),
                 statusText(console.Status),
                 statusBrush(console.Status)));
         }

@@ -697,7 +697,8 @@ public partial class MainWindow : Window
                 ZamanGames.Domain.Enums.SupportStatus.InDevelopment => accent,
                 ZamanGames.Domain.Enums.SupportStatus.Experimental => (System.Windows.Media.Brush)FindResource("SecondaryBrush"),
                 _ => secondary,
-            });
+            },
+            _localizer.Digits);
 
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;

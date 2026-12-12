@@ -223,6 +223,10 @@ jobs:
             }
             $line = $fresh | Select-String "verify-core finished" | Select-Object -Last 1
             Write-Host "$($case.Slug): exit=$($proc.ExitCode) $line"
+            # Annotations are readable without a token, so the numbers themselves are emitted here:
+            # the job log is not, and a verdict without its numbers is not evidence.
+            $numbers = if ($line) { ($line.ToString() -replace '.*message="', '') -replace '".*', '' } else { "no verify-core line" }
+            Write-Host ("::warning::" + ($case.Slug + " native Windows: exit=" + $proc.ExitCode + " " + $numbers).Substring(0, [Math]::Min(900, ($case.Slug + " native Windows: exit=" + $proc.ExitCode + " " + $numbers).Length)))
 
             if ($proc.ExitCode -ne 0 -or -not $line -or -not ($line.ToString() -match 'recorded=True')) {
               $failed += $case.Slug
