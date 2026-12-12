@@ -610,6 +610,50 @@ jobs:
             throw "the download button check failed with exit code $($proc.ExitCode)"
           }
 
+      - name: "Every image the build ships: can Windows itself load it?"
+        shell: pwsh
+        run: |
+          # The installer step threw a FileFormatException, which comes from image decoding, so each
+          # shipped image is opened here with the same decoders Windows uses. A file that cannot be
+          # loaded is named, and the step fails, because a broken icon would reach the executable and
+          # every shortcut built from it.
+          Add-Type -AssemblyName System.Drawing
+          $failed = @()
+          $files = @(
+            'assets\zamangames.ico',
+            'assets\installer-welcome.bmp',
+            'assets\installer-header.bmp'
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path $file)) { Write-Host "::error::missing image: $file"; $failed += $file; continue }
+            $bytes = (Get-Item $file).Length
+            try {
+              $stream = [System.IO.File]::OpenRead($file)
+              $decoder = [System.Windows.Media.Imaging.BitmapDecoder]::Create(
+                $stream,
+                [System.Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,
+                [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+              $frames = $decoder.Frames.Count
+              $w = $decoder.Frames[0].PixelWidth
+              $h = $decoder.Frames[0].PixelHeight
+              $stream.Dispose()
+              Write-Host "::warning::image ok: $file $bytes bytes, frames=$frames, first=$($w)x$($h)"
+            }
+            catch {
+              Write-Host ("::error::image rejected by Windows: " + $file + " :: " + $_.Exception.GetType().FullName + " :: " + $_.Exception.Message)
+              $failed += $file
+            }
+            try {
+              $icon = New-Object System.Drawing.Icon((Resolve-Path $file))
+              Write-Host "::warning::System.Drawing loaded: $file -> $($icon.Width)x$($icon.Height)"
+              $icon.Dispose()
+            }
+            catch {
+              Write-Host ("::warning::System.Drawing refused: " + $file + " :: " + $_.Exception.Message)
+            }
+          }
+          if ($failed.Count -gt 0) { throw "images Windows cannot load: $($failed -join ', ')" }
+
       - name: "Build the installer on Windows, install it silently, and uninstall it without losing data"
         id: installercheck
         continue-on-error: true
