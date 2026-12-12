@@ -335,6 +335,40 @@ public sealed class LibretroSession : IDisposable
     /// <summary>How many bytes of battery save the loaded game keeps in memory.</summary>
     public int SaveRamSize => _started ? (int)_getMemorySize(MemorySaveRam) : 0;
 
+    /// <summary>RETRO_MEMORY_SYSTEM_RAM: the console's own memory, where a game reacts to input.</summary>
+    private const uint MemorySystemRam = 2;
+
+    /// <summary>How much system memory the loaded game has, or 0 when the core reports none.</summary>
+    public int SystemRamSize => _started ? (int)_getMemorySize(MemorySystemRam) : 0;
+
+    /// <summary>
+    /// A copy of the console's memory as it stands. Input proof reads this: a game that received a
+    /// button press changes its own memory, and a game that received nothing does not.
+    /// </summary>
+    public byte[] ReadSystemRam()
+    {
+        if (!_started || _disposed)
+        {
+            return Array.Empty<byte>();
+        }
+
+        var size = SystemRamSize;
+        if (size <= 0)
+        {
+            return Array.Empty<byte>();
+        }
+
+        var pointer = _getMemoryData(MemorySystemRam);
+        if (pointer == IntPtr.Zero)
+        {
+            return Array.Empty<byte>();
+        }
+
+        var buffer = new byte[size];
+        System.Runtime.InteropServices.Marshal.Copy(pointer, buffer, 0, size);
+        return buffer;
+    }
+
     /// <summary>How large a state snapshot is, or 0 when the core cannot make one.</summary>
     public int StateSize => _started ? (int)_serializeSize() : 0;
 

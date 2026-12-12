@@ -243,6 +243,16 @@ public partial class App : System.Windows.Application
         // same session the window uses, then write the proof row from that run. It is the same gate
         // the window applies when a session stops, so a console can only reach Supported from a run
         // that actually happened.
+        var inputProofIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--input-proof", StringComparison.OrdinalIgnoreCase));
+        if (inputProofIndex >= 0 && e.Args.Length > inputProofIndex + 3)
+        {
+            Shutdown(RunInputProof(
+                e.Args[inputProofIndex + 1],
+                e.Args[inputProofIndex + 2],
+                int.TryParse(e.Args[inputProofIndex + 3], out var proofFrames) ? proofFrames : 60));
+            return;
+        }
+
         var verifyIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--verify-core", StringComparison.OrdinalIgnoreCase));
         if (verifyIndex >= 0)
         {
@@ -303,6 +313,88 @@ public partial class App : System.Windows.Application
     /// delivers too few frames, or no picture at all, records nothing and exits non-zero: the gate is
     /// the row, and the row is only written from a run that happened.
     /// </summary>
+    /// <summary>
+    /// Proves a button pressed on the pad reaches the core, by reading the core's own memory. Two runs
+    /// of the same game for the same number of frames: one with nothing pressed, one with a button
+    /// held. If the memory differs, the core received the press - the number comes from inside the
+    /// core, not from our own state.
+    /// </summary>
+    private static int RunInputProof(string corePath, string gamePath, int frames)
+    {
+        if (frames <= 0)
+        {
+            Console.Error.WriteLine("input-proof: frames must be above zero");
+            return 4;
+        }
+
+        static string Fingerprint(byte[] ram)
+        {
+            if (ram.Length == 0)
+            {
+                return "none";
+            }
+
+            var hash = System.Security.Cryptography.SHA256.HashData(ram);
+            return Convert.ToHexString(hash, 0, 8).ToLowerInvariant();
+        }
+
+        byte[] Run(bool press, out long polls, out int ramSize)
+        {
+            var pad = new ZamanGames.Application.Input.FakePadSource("xinput", "input proof pad");
+            var input = new ZamanGames.Application.Emulation.Input.CombinedInputSource(
+                new ZamanGames.Application.Emulation.Input.KeyboardInputSource(),
+                new ZamanGames.Application.Emulation.Input.PadInputSource(pad));
+
+            using var audio = new AudioOutput();
+            using var session = LibretroSession.Open(corePath, AppPaths.SystemRoot, "ar", input, audio);
+            CoreOptionDefaults.Apply(session, CoreOptionDefaults.CoreIdFromPath(corePath));
+            var started = session.Start(gamePath);
+            if (!started.Loaded)
+            {
+                Console.Error.WriteLine("input-proof: the core could not load the game: " + started.Error);
+                polls = 0;
+                ramSize = 0;
+                return Array.Empty<byte>();
+            }
+
+            if (press)
+            {
+                pad.Press(ZamanGames.Application.Emulation.Input.RetroJoypadId.Start);
+            }
+
+            session.Run(frames);
+            polls = session.InputPolls;
+            ramSize = session.SystemRamSize;
+            return session.ReadSystemRam();
+        }
+
+        var quiet = Run(press: false, out var quietPolls, out var quietRamSize);
+        var pressed = Run(press: true, out var pressedPolls, out var pressedRamSize);
+
+        if (quiet.Length == 0 || pressed.Length == 0)
+        {
+            Console.WriteLine(
+                $"inputProof: ram=none quietRam={quietRamSize} pressedRam={pressedRamSize} " +
+                $"polls={quietPolls}/{pressedPolls} differ=False");
+            return 5;
+        }
+
+        var differs = !quiet.AsSpan().SequenceEqual(pressed);
+        var changedBytes = 0;
+        for (var i = 0; i < Math.Min(quiet.Length, pressed.Length); i++)
+        {
+            if (quiet[i] != pressed[i])
+            {
+                changedBytes++;
+            }
+        }
+
+        Console.WriteLine(
+            $"inputProof: frames={frames} ram={quiet.Length} quiet={Fingerprint(quiet)} pressed={Fingerprint(pressed)} " +
+            $"changedBytes={changedBytes} polls={quietPolls}/{pressedPolls} differ={(differs ? "True" : "False")}");
+        return differs ? 0 : 6;
+    }
+
     private static int RunVerifyCore(string corePath, string gamePath, int frames, string consoleSlug, string gameTitle)
     {
         if (frames <= 0)
