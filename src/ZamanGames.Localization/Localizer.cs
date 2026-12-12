@@ -37,8 +37,8 @@ public sealed class Localizer
         ["cores.unproven"] = ("مفيش أنظمة متحققة", "No consoles proved yet"),
         ["cores.selfCheckShort"] = ("بيفحص نفسه على جهازك…", "Checking itself on your machine…"),
         ["cores.needsSecuritySetting"] = (
-            "دريم كاست محتاجة إعداد أمان معيّن على الجهاز ده: افتح Windows Security ثم Device security ثم Core isolation، وأوقف Hardware-enforced Stack Protection، وبعدها افتح البرنامج تاني. الكور بيولّد شيفرة بتتنفّذ، والحماية دي بتمنعها.",
-            "Dreamcast needs one security setting on this machine: Windows Security > Device security > Core isolation, turn off Hardware-enforced Stack Protection, then open the app again. The core generates code to run, and that protection blocks it."),
+            "دريم كاست مش شغالة على الجهاز ده. السبب بيتحدد.",
+            "Dreamcast does not run on this machine. The cause is being established."),
         ["cores.wineOnly"] = ("اتجرّب على Wine بس، مش على ويندوز أصلي", "Ran under Wine only, not on native Windows"),
         ["cores.nativeAndLab"] = ("{0}، بالإضافة إلى {1}", "{0}, plus {1}"),
         ["cores.count"] = ("عدد الكورات: {0}", "Installed cores: {0}"),

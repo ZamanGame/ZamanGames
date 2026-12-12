@@ -439,6 +439,21 @@ jobs:
             exit 0
           }
 
+          # What this machine is, before what it did: the build number and whether the system has a
+          # user-mode shadow stack at all decide whether a JIT failure here says anything about the
+          # user's machine.
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host ("::warning::runner os=" + $os.Caption + " build=" + $os.BuildNumber + " version=" + $os.Version)
+          try {
+            $systemMitigation = Get-ProcessMitigation -System -ErrorAction Stop
+            $shadow = $systemMitigation.UserShadowStack | Out-String
+            $flat = ($shadow -replace '\s+', ' ').Trim()
+            Write-Host ("::warning::system user shadow stack: " + ($flat -replace '%', '%25'))
+          }
+          catch {
+            Write-Host ("::warning::system mitigation unreadable: " + $_)
+          }
+
           for ($attempt = 1; $attempt -le 3; $attempt++) {
             $logsDir = Join-Path $env:LOCALAPPDATA "ZamanGames\logs"
             $beforeLog = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1

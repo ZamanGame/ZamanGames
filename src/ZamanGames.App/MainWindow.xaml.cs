@@ -541,6 +541,12 @@ public partial class MainWindow : Window
     /// are, and the consoles a real session has proved them on - a core nothing has run yet says so
     /// instead of looking installed and ready.
     /// </summary>
+    /// <summary>
+    /// Opens the core manager for a screenshot. Used by the Windows CI to look at the screen on a
+    /// real Windows machine instead of under Wine, which is only a layout spot-check.
+    /// </summary>
+    public async Task ShowCoresForScreenshotAsync() => await ShowCoresAsync().ConfigureAwait(true);
+
     private async Task ShowCoresAsync()
     {
         _showingCores = true;

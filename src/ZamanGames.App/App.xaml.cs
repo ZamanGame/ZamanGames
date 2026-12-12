@@ -85,6 +85,15 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // Diagnostic mode used by CI on real Windows: open the core manager and write it to a PNG,
+        // so the screen is looked at on Windows itself rather than under Wine.
+        var shotIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-cores", StringComparison.OrdinalIgnoreCase));
+        if (shotIndex >= 0 && e.Args.Length > shotIndex + 1)
+        {
+            Shutdown(ScreenshotCores(e.Args[shotIndex + 1]));
+            return;
+        }
+
         // Diagnostic mode used by CI on real Windows: play a real game through the app's own
         // composition (keyboard, waveOut sink, paced run loop) for a few seconds, report the
         // numbers in the log and exit without opening a window.
@@ -375,4 +384,45 @@ public partial class App : System.Windows.Application
         Services?.Dispose();
         base.OnExit(e);
     }
+
+    /// <summary>Opens the core manager, waits for it to lay out, writes it to a PNG and exits.</summary>
+    private static int ScreenshotCores(string path)
+    {
+        try
+        {
+            var window = new MainWindow
+            {
+                Width = 1400,
+                Height = 820,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+            };
+            window.Show();
+            window.ShowCoresForScreenshotAsync().GetAwaiter().GetResult();
+
+            // One pass through the dispatcher so the cards are laid out before the pixels are read.
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
+
+            var width = (int)Math.Max(1, window.ActualWidth);
+            var height = (int)Math.Max(1, window.ActualHeight);
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render(window);
+
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using var stream = File.Create(path);
+            encoder.Save(stream);
+            window.Close();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"screenshot-cores failed: {ex.GetType().Name}: {ex.Message}");
+            return 7;
+        }
+    }
+
 }
