@@ -892,6 +892,7 @@ public partial class MainWindow : Window
             : hit.GetType().Name + "/" + (System.Windows.Automation.AutomationProperties.GetName(hit) ?? "-");
 
         var before = CoreDownloads.Queue.Items.Count;
+        var beforeIds = CoreDownloads.Queue.Items.Select(i => i.Id).ToHashSet();
         Console.WriteLine(
             $"coreButton: slug={coreSlug} found=True rect={Math.Round(origin.X)},{Math.Round(origin.Y)}," +
             $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText}");
@@ -941,10 +942,14 @@ public partial class MainWindow : Window
         }
 
 
-        var added = CoreDownloads.Queue.Items.FirstOrDefault(i => i.FileName.Contains(coreSlug, StringComparison.OrdinalIgnoreCase));
+        // The new item is the one that was not there before. Matching on the file name looked
+        // reasonable and was wrong: the archive is named for the core but not with its slug, so a
+        // started download reported state=none and the check called a working button broken.
+        var added = CoreDownloads.Queue.Items.FirstOrDefault(i => !beforeIds.Contains(i.Id));
         var state = added is null ? "none" : added.State.ToString();
+        var fileName = added?.FileName ?? "-";
 
-        return $"coreButtonResult: slug={coreSlug} via={via} itemsBefore={before} itemsAfter={CoreDownloads.Queue.Items.Count} state={state}";
+        return $"coreButtonResult: slug={coreSlug} via={via} itemsBefore={before} itemsAfter={CoreDownloads.Queue.Items.Count} file={fileName} state={state}";
     }
 
     private static System.Windows.Controls.Button? FindByAutomationId(System.Windows.DependencyObject root, string id)
