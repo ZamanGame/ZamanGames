@@ -156,3 +156,23 @@ visual evidence of anything. The pixels that count are the ones CI draws on Wind
 225 tests, all passing on Linux (2026-12-12). The suite covers the session pipeline, the declined
 command list under concurrent access (KI-01), the verification environment gate, the self-check
 plan and run, the counted Arabic phrases, and the storage and library rules.
+
+## PS1 firmware: OpenBIOS, built from source (owner decision 2026-12-12)
+
+The PlayStation cannot boot without a firmware image, and the project never downloads or bundles
+Sony's. The owner chose OpenBIOS - the free reimplementation in `grumpycoders/pcsx-redux` - over the
+alternatives (a 32-bit HLE core with known compatibility gaps, or asking the user for their own BIOS
+file), because PS1 has to work on first run with no action from the user.
+
+The build runs in the workflow's own `openbios` job on `ubuntu-latest`, which has docker, so nothing
+has to be installed on the build machine: `dockermake.sh` pulls the project's build image and runs
+`make` in `src/mips/openbios`. The source is pinned to commit
+`55442e5707721480b10f43ce7d8b6b4c649657b4` so the binary is reproducible, and `openbios.bin`
+travels as a workflow artifact (`openbios`, 30 days) rather than living in the repository. The
+Windows job downloads it and publishes its size and SHA-256 as an annotation, and says so plainly
+when the artifact is missing.
+
+Status: the build job exists and is the next thing to watch. The application does not consume the
+image yet - that needs the PS1 core integration (a PS1 core that reads its firmware from the session
+system directory, the image placed under the name that core looks for, and the same proof gate as
+every other core: a real session plus a `CoreVerifications` row on the user's own machine).

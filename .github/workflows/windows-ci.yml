@@ -22,7 +22,44 @@ permissions:
   contents: read
 
 jobs:
+  # The PlayStation needs a firmware image to boot, and the project never ships or downloads one
+  # that belongs to Sony. OpenBIOS is a free reimplementation built from source; it is built here,
+  # on a runner that has docker, from a pinned commit so the result is reproducible, and the binary
+  # travels as an artifact instead of living in the repository.
+  openbios:
+    name: "OpenBIOS: build the PS1 firmware from source"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the OpenBIOS source at a pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: grumpycoders/pcsx-redux
+          ref: 55442e5707721480b10f43ce7d8b6b4c649657b4
+          path: pcsx-redux
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Build openbios.bin with the project's own docker image
+        run: |
+          cd pcsx-redux/src/mips/openbios
+          # dockermake.sh replaces make: it pulls the project's build image and runs make inside it.
+          ../../../../dockermake.sh
+          ls -l openbios.bin openbios.elf
+
+      - name: Upload openbios.bin
+        uses: actions/upload-artifact@v4
+        with:
+          name: openbios
+          path: pcsx-redux/src/mips/openbios/openbios.bin
+          if-no-files-found: error
+          retention-days: 30
+
   windows:
+    needs: openbios
+    # A failed OpenBIOS build must not hide the Windows gate: the PS1 step reports the missing
+    # artifact on its own, and everything else runs as usual.
+    if: always()
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -33,6 +70,28 @@ jobs:
       - name: Security scan (secrets, personal emails, machine paths)
         shell: bash
         run: bash scripts/security-scan.sh
+
+      - name: "Fetch the OpenBIOS build from the other job (PS1 firmware, never Sony's)"
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: openbios
+          path: ${{ runner.temp }}/openbios
+
+      - name: "Report the OpenBIOS binary"
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # A firmware image that is not there must say so, not pass quietly: every later PS1 claim
+          # depends on this file existing and being the one this workflow built.
+          $bin = Join-Path $env:RUNNER_TEMP "openbios\openbios.bin"
+          if (-not (Test-Path $bin)) {
+            Write-Host "::warning::openbios.bin was not produced by the openbios job - PS1 has no firmware on this run"
+            exit 0
+          }
+          $bytes = (Get-Item $bin).Length
+          $hash = (Get-FileHash $bin -Algorithm SHA256).Hash
+          Write-Host ("::warning::openbios.bin: " + $bytes + " bytes sha256=" + $hash)
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
