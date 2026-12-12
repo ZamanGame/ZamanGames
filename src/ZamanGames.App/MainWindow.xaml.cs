@@ -2402,7 +2402,6 @@ public partial class MainWindow : Window
         GamesLabel.Text = _localizer["card.games"];
         CoresLabel.Text = _localizer["card.cores"];
         DatabaseLabel.Text = _localizer["card.database"];
-        SystemStateTitle.Text = _localizer["system.state"];
         NoEngineText.Text = _localizer["system.noEngine"];
         AddGamesButton.Content = _localizer["library.addGames"];
         CancelScanButton.Content = _localizer["library.cancelScan"];
@@ -2435,16 +2434,8 @@ public partial class MainWindow : Window
         // when the machine really has no core, and says what to do about it.
         NoEngineText.Visibility = registry.Cores.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var coreNames = string.Join("، ", registry.Cores.Select(c => c.DisplayName));
-        // With no core registered the line names the interface and stops; "Cores: " with nothing
-        // after it reads like something failed to load.
-        CoreApiText.Text = coreNames.Length == 0
-            ? $"{_localizer["system.coreApi"]} {Bidi.Isolate("v" + CoreContract.Version)}"
-            : _localizer.RightToLeft
-                ? $"{_localizer["system.coreApi"]} {Bidi.Isolate("v" + CoreContract.Version)} — {_localizer["system.cores"]}: {Bidi.Isolate(coreNames)}"
-                : $"{_localizer["system.coreApi"]} v{CoreContract.Version} - {_localizer["system.cores"]}: {coreNames}";
-        DataPathText.Text = $"{_localizer["system.dataRoot"]}: {Bidi.Isolate(AppPaths.DataRoot)}";
-        FooterText.Text = $"{_localizer["footer.version"]} {Bidi.Isolate("0.1.0")} — {_localizer["footer.log"]}: "
-            + Bidi.Isolate(Path.Combine(AppPaths.DataRoot, "logs"));
+        // The interface version and the data folder are for the About screen, not the first screen a
+        // person sees: they were the only two lines left in a card that read like a developer console.
+        FooterText.Text = $"{_localizer["footer.version"]} {Bidi.Isolate("0.1.0")}";
     }
 }

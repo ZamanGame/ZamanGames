@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -46,6 +46,9 @@ public partial class AboutView : UserControl
         FactsPanel.Children.Add(Fact(localizer["about.runtime"], runtime));
         FactsPanel.Children.Add(Fact(localizer["about.data"], dataRoot));
         FactsPanel.Children.Add(Fact(localizer["about.license"], localizer["about.licenseValue"]));
+        // What used to sit on the home screen as a diagnostics card lives here, where it is wanted.
+        FactsPanel.Children.Add(Fact(localizer["system.coreApi"], "v" + ZamanGames.Core.Contracts.CoreContract.Version));
+        FactsPanel.Children.Add(Fact(localizer["footer.log"], System.IO.Path.Combine(dataRoot, "logs")));
 
         CreditsText.Text = Format(
             localizer["about.creditsText"],
