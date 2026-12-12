@@ -136,7 +136,7 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 ; which is 0x00BBGGRR, so the orange reads backwards.
 Function InstFilesShown
   GetDlgItem $0 $HWNDPARENT 1004
-  SendMessage $0 0x409 0 0x003692C2   ; #C29236, the logo dot darkened 20% so it reads on white
+  SendMessage $0 0x409 0 0x00356BFF   ; #FF6B35, the same orange the program uses on every screen
   SendMessage $0 0x2001 0 0x00F0F0F0   ; a light track, so the bar is the only strong colour
 FunctionEnd
 
