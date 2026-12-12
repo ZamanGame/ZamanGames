@@ -502,6 +502,25 @@ jobs:
             }
           }
 
+          # A fail-fast is ended by the kernel, so the process itself never gets to name it: the
+          # handler inside the child stayed silent on the runs that carried it. Windows still records
+          # the fault, with the faulting module and the exception code, and that record is what says
+          # where it died.
+          try {
+            $faults = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000; StartTime = (Get-Date).AddMinutes(-45) } -ErrorAction Stop)
+            if ($faults.Count -eq 0) {
+              Write-Host "::warning::application error log: no fault recorded for these attempts"
+            }
+            foreach ($fault in ($faults | Select-Object -First 3)) {
+              $line = ($fault.Message -replace '\s+', ' ').Trim()
+              if ($line.Length -gt 260) { $line = $line.Substring(0, 260) }
+              Write-Host ("::warning::windows fault: " + ($line -replace '%', '%25'))
+            }
+          }
+          catch {
+            Write-Host ("::warning::application error log unreadable: " + ($_ -replace '%', '%25'))
+          }
+
       - name: Upload the Dreamcast verification summary
         if: always()
         uses: actions/upload-artifact@v4
