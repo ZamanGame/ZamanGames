@@ -551,6 +551,31 @@ public partial class MainWindow : Window
         PageTitleText.Text = title;
     }
 
+    private ZamanGames.Application.Downloads.DownloadQueue? _downloadQueue;
+
+    /// <summary>One queue for the whole window, so a download started anywhere is visible here.</summary>
+    private ZamanGames.Application.Downloads.DownloadQueue Downloads =>
+        _downloadQueue ??= new ZamanGames.Application.Downloads.DownloadQueue(
+            Path.Combine(AppPaths.DataRoot, "downloads"));
+
+    private async void OnDownloadsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowDownloadsAsync().ConfigureAwait(true);
+
+    /// <summary>The downloads screen, opened the same way a click would open it.</summary>
+    public async Task ShowDownloadsForScreenshotAsync() => await ShowDownloadsAsync().ConfigureAwait(true);
+
+    private Task ShowDownloadsAsync()
+    {
+        var view = new ZamanGames.App.Views.DownloadsView();
+        view.Load(Downloads, _localizer, _localizer.Digits);
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.downloads"];
+        return Task.CompletedTask;
+    }
+
     private async void OnEmulatorsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         await ShowEmulatorsAsync().ConfigureAwait(true);
 
@@ -1660,6 +1685,7 @@ public partial class MainWindow : Window
         NavRetro.Text = _localizer["nav.retro"];
         NavCores.Text = _localizer["nav.cores"];
         NavEmulators.Text = _localizer["nav.emulators"];
+        NavDownloads.Text = _localizer["nav.downloads"];
         NavControllers.Text = _localizer["nav.controllers"];
         NavSaves.Text = _localizer["nav.saves"];
         NavSettings.Text = _localizer["nav.settings"];
