@@ -1,0 +1,28 @@
+<UserControl x:Class="ZamanGames.App.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource UiFont}"
+             Background="{DynamicResource BackgroundBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8,0,0">
+            <TextBlock x:Name="TitleText" Style="{StaticResource TitleText}" FontSize="28" Margin="0,0,0,12" />
+            <TextBlock x:Name="SummaryText" FontSize="13" Margin="0,0,0,18" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+            <Border Style="{StaticResource CardBorder}" Padding="18" Margin="0,0,0,12">
+                <StackPanel x:Name="FactsPanel" />
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="18">
+                <StackPanel>
+                    <TextBlock x:Name="CreditsTitle" FontSize="16" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="CreditsText" FontSize="13" TextWrapping="Wrap" LineHeight="22"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

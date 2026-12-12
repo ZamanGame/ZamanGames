@@ -119,6 +119,13 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var aboutShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-about", StringComparison.OrdinalIgnoreCase));
+        if (aboutShot >= 0 && e.Args.Length > aboutShot + 1)
+        {
+            Shutdown(ScreenshotCores(e.Args[aboutShot + 1], "", page: "about"));
+            return;
+        }
+
         var favoritesShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-favorites", StringComparison.OrdinalIgnoreCase));
         if (favoritesShot >= 0 && e.Args.Length > favoritesShot + 1)
         {
@@ -570,6 +577,9 @@ public partial class App : System.Windows.Application
                 case "recent":
                     window.ShowRecentForScreenshotAsync().GetAwaiter().GetResult();
                     break;
+                case "about":
+                    window.ShowAboutForScreenshotAsync().GetAwaiter().GetResult();
+                    break;
                 default:
                     window.ShowCoresForScreenshotAsync().GetAwaiter().GetResult();
                     break;
@@ -601,6 +611,7 @@ public partial class App : System.Windows.Application
                 "library" => window.DescribeLibraryLayout(),
                 "favorites" => "favorites: " + window.PageTitleForCheck(),
                 "recent" => "recent: " + window.PageTitleForCheck(),
+                "about" => "about: " + window.PageTitleForCheck(),
                 _ => window.DescribeCoreListLayout(),
             };
             File.WriteAllText(path + ".txt", facts + Environment.NewLine);

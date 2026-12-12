@@ -567,6 +567,24 @@ public partial class MainWindow : Window
     /// </summary>
     public async Task ShowCoresForScreenshotAsync() => await ShowCoresAsync().ConfigureAwait(true);
 
+    private async void OnAboutClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowAboutAsync().ConfigureAwait(true);
+
+    /// <summary>The about screen, opened the same way a click would open it.</summary>
+    public async Task ShowAboutForScreenshotAsync() => await ShowAboutAsync().ConfigureAwait(true);
+
+    private Task ShowAboutAsync()
+    {
+        var view = new ZamanGames.App.Views.AboutView();
+        view.Load(_localizer, AppPaths.DataRoot, _localizer.Digits);
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.about"];
+        return Task.CompletedTask;
+    }
+
     /// <summary>The title the page currently shows, so a check can name the screen it captured.</summary>
     public string PageTitleForCheck() => PageTitleText.Text;
 
@@ -1504,6 +1522,7 @@ public partial class MainWindow : Window
         NavControllers.Text = _localizer["nav.controllers"];
         NavSaves.Text = _localizer["nav.saves"];
         NavSettings.Text = _localizer["nav.settings"];
+        NavAbout.Text = _localizer["nav.about"];
         PageTitleText.Text = _localizer["nav.home"];
         SubtitleText.Text = _localizer["home.subtitle"];
         ThemeLabel.Text = _localizer["action.theme"];
