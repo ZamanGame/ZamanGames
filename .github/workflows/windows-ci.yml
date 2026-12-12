@@ -229,6 +229,14 @@ jobs:
           print('::warning::' + escaped)
           PY
 
+      - name: Fetch the demo recording from the run
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: demo-recording
+          path: demo-recording
+
       - name: Fetch the installer pages from the run
         if: always()
         continue-on-error: true
@@ -246,6 +254,7 @@ jobs:
           git checkout -B ci-reports
           git add -f ci-report.txt
           if [ -d installer-pages ]; then git add -f installer-pages; fi
+          if [ -d demo-recording ]; then git add -f demo-recording; fi
           if git diff --cached --quiet; then
             echo "nothing new to publish"
             exit 0
@@ -783,6 +792,44 @@ jobs:
         with:
           name: installer-pages
           path: ${{ runner.temp }}/installer-pages
+          if-no-files-found: warn
+
+      - name: "Record the program running: a real screen capture, not a mock"
+        id: demorecording
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # gdigrab records the actual desktop while the real window is used, so the clip shows the
+          # product and not a rendering of it. ffmpeg ships with the runner image.
+          $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          if (-not $ffmpeg) { Write-Host "::error::ffmpeg is missing on the runner"; exit 1 }
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          if (-not (Test-Path $exe)) { Write-Host "::error::published app missing: $exe"; exit 1 }
+
+          $out = Join-Path $env:RUNNER_TEMP "demo-recording"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $mp4 = Join-Path $out "zaman-demo.mp4"
+
+          $rec = Start-Process -FilePath $ffmpeg -PassThru -ArgumentList @(
+            '-y', '-f', 'gdigrab', '-framerate', '15', '-t', '18', '-i', 'desktop',
+            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', $mp4)
+          Start-Sleep -Seconds 2
+
+          $app = Start-Process -FilePath $exe -ArgumentList @('--demo') -Wait -PassThru
+          Write-Host "demo exit code: $($app.ExitCode)"
+
+          $rec.WaitForExit()
+          if (-not (Test-Path $mp4)) { Write-Host "::error::no recording was written"; exit 1 }
+          $bytes = (Get-Item $mp4).Length
+          Write-Host ("::warning::demo recording: $bytes bytes at $mp4")
+          if ($bytes -lt 20000) { Write-Host "::error::the recording is too small to be real"; exit 1 }
+
+      - name: "Keep the recording as an artifact"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-recording
+          path: ${{ runner.temp }}/demo-recording
           if-no-files-found: warn
 
       - name: "Build the C log shim so a core's own words are readable"
