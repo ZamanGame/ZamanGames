@@ -98,44 +98,14 @@
   which is what happened with Flycast here. Running cores out of process is the fix and is not
   built yet; until then a bad core means the user's session disappears.
 
-- **KI-01: the Dreamcast check on native Windows does not pass yet.** The `windows-ci` job has a step
-  that runs a real Flycast session on `windows-latest` and expects a proof row. It is
-  `continue-on-error: true` so this known failure cannot hide a different regression, it still throws
-  and still exits non-zero on its own, and it becomes required again in the same commit that makes it
-  pass. What the runs have established so far, each from a CI annotation rather than a guess:
-  - The core, a 65 KB MIT-licensed SH-4 demo and Mesa 26.3.1 all download and unpack on the runner.
-  - Windows did take the system's own OpenGL: `wglCreateContext` returned null with the built-in
-    driver. Loading the `opengl32.dll` beside the executable by its full path first fixed that, and
-    the session now reports `gl=4.6 (Compatibility Profile) Mesa 26.3.1`, `current=True`, from
-    `publish\win-x64\opengl32.dll`.
-  - Mesa then chose D3D12 over the Basic Render Driver and the core died with `0xC0000409`;
-    `GALLIUM_DRIVER=llvmpipe` and `MESA_LOADER_DRIVER_OVERRIDE=llvmpipe` now pin the software
-    rasterizer, and the session reports `renderer=llvmpipe (LLVM 23.1.6)`.
-  - The core's own messages are readable now. A libretro core logs with printf-style arguments, and
-    managed code cannot walk a C `va_list` - the third argument arrives as a bare register value, so
-    `vsnprintf` from C# returns nothing. `native/corelog/corelog.c` is the callback itself: real C,
-    built by `cl.exe` on the runner and loaded by the frontend when present. On the runner Flycast now
-    prints its VMEM layout and `[REIOS] Booting up`, then dies with `0xC0000409`.
-  - The refused environment questions are logged while the run goes, because a fail-fast leaves
-    nothing to log them from afterwards.
-  - Ruled out since: the window's process (the out-of-process host dies with the same
-    `0xC0000409`), a refused environment question (`declined=` never prints), the thread stack (16 MB
-    on the run loop, the standalone host and the hidden host mode changed nothing), and the Mesa
-    version (24.3.4 and 26.3.1 behave identically).
-  - A one-frame run dies the same way, so the fail-fast is inside the boot itself, not after the core
-    has been running.
-  - Also ruled out: the ROM (a second Dreamcast program dies identically), the BIOS setting (with the
-    high-level BIOS turned off the core still dies instead of refusing for lack of firmware) and
-    threaded rendering (drawing on the run thread instead of the core's own changed nothing).
-  Five variables have been eliminated and every configuration dies with the same `0xC0000409` on the
-  same first frame, while the same session code, core and ROM run on Linux and under Wine. What is
-  left is the core's own Windows build in this environment. The realistic ways forward are a real
-  Windows machine the owner controls, a different Flycast build, or accepting Wine as the verification
-  environment with this limitation written down - a decision for the owner, not something to keep
-  probing at.
-
-## Risks being watched
-
+- **KI-01: resolved.** The Dreamcast check on native Windows now passes and is a required step
+  again. The cause was not OpenGL and not the core: the app reported the list of environment
+  commands a core declined *while the core's own thread was still adding to it*, so the enumeration
+  threw `System.InvalidOperationException: Collection was modified after the enumerator was
+  instantiated` and the process died. Flycast declines the most commands, which is why it died
+  first and most often; the four software cores died the same way on the runs where the timing
+  landed. The list is guarded and read as a copy now, and a real Flycast session writes its proof
+  row on `windows-latest`.
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which
   would restrict distributing modified builds. Must be confirmed before PS1 work starts, and
   the PS1 candidate may have to change.

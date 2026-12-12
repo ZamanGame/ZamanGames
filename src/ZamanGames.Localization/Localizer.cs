@@ -35,7 +35,7 @@ public sealed class Localizer
         ["cores.labOnly"] = ("مفيش تحقق على ويندوز ({0})", "No Windows verification ({0})"),
         ["cores.size"] = ("{0} ميجابايت", "{0} MB"),
         ["cores.unproven"] = ("مفيش أنظمة متحققة", "No consoles proved yet"),
-        ["cores.selfCheck"] = ("بيفحص نفسه على جهازك… {0}", "Checking itself on your machine… {0}"),
+        ["cores.selfCheckShort"] = ("بيفحص نفسه على جهازك…", "Checking itself on your machine…"),
         ["cores.wineOnly"] = ("اتجرّب على Wine بس، مش على ويندوز أصلي", "Ran under Wine only, not on native Windows"),
         ["cores.nativeAndLab"] = ("{0}، بالإضافة إلى {1}", "{0}, plus {1}"),
         ["cores.count"] = ("عدد الكورات: {0}", "Installed cores: {0}"),

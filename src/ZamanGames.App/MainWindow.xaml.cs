@@ -552,25 +552,6 @@ public partial class MainWindow : Window
             .ToListAsync()
             .ConfigureAwait(true);
 
-        if (!string.IsNullOrEmpty(_selfCheckCoreId))
-        {
-            panel.Children.Add(new System.Windows.Controls.TextBlock
-            {
-                Text = _localizer.Format("cores.selfCheck", ZamanGames.Localization.Bidi.Isolate(_selfCheckCoreId)),
-                Foreground = (System.Windows.Media.Brush)FindResource("SecondaryBrush"),
-                Margin = new Thickness(0, 0, 0, 6),
-            });
-            panel.Children.Add(new System.Windows.Controls.ProgressBar
-            {
-                IsIndeterminate = true,
-                Height = 4,
-                Margin = new Thickness(0, 0, 0, 14),
-                Foreground = (System.Windows.Media.Brush)FindResource("SecondaryBrush"),
-                Background = (System.Windows.Media.Brush)FindResource("PrimaryBrush"),
-                BorderThickness = new Thickness(0),
-            });
-        }
-
         if (files.Length == 0)
         {
             panel.Children.Add(new System.Windows.Controls.TextBlock
@@ -594,6 +575,7 @@ public partial class MainWindow : Window
         {
             var coreId = ZamanGames.Application.Emulation.CoreOptionDefaults.CoreIdFromPath(file);
             var size = new FileInfo(file).Length;
+            var checkingNow = string.Equals(_selfCheckCoreId, coreId, StringComparison.OrdinalIgnoreCase);
             var rows = proofs
                 .Where(p => string.Equals(p.CoreId, coreId, StringComparison.OrdinalIgnoreCase))
                 .ToList();
@@ -631,7 +613,9 @@ public partial class MainWindow : Window
             });
             text.Children.Add(new System.Windows.Controls.TextBlock
             {
-                Text = provedOnWindows > 0
+                Text = checkingNow
+                    ? _localizer["cores.selfCheckShort"]
+                    : provedOnWindows > 0
                     ? provedElsewhere > 0
                         ? string.Format(
                             CultureInfo.CurrentCulture,
@@ -645,7 +629,8 @@ public partial class MainWindow : Window
                 FontSize = 13,
                 // Green means proved on Windows, the machine the app ships to. Gray means it is not,
                 // whatever else the row might say. Orange is reserved for work in progress.
-                Foreground = (System.Windows.Media.Brush)FindResource(provedOnWindows > 0 ? "SuccessBrush" : "TextSecondaryBrush"),
+                Foreground = (System.Windows.Media.Brush)FindResource(
+                    checkingNow ? "TextSecondaryBrush" : provedOnWindows > 0 ? "SuccessBrush" : "TextSecondaryBrush"),
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
