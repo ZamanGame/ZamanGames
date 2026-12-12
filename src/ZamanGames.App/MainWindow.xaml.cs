@@ -933,11 +933,25 @@ public partial class MainWindow : Window
             hitText += " remeasured";
         }
 
+        // The rectangle and the press have to be compared in the same coordinate system. The rect is
+        // measured inside the window; the press happens on the screen. PointToScreen and PointFromScreen
+        // must therefore round-trip: if they do not, the window moved between measuring and pressing,
+        // and the press would land on whatever is now at those screen coordinates.
+        var screenCentre = PointToScreen(new Point(origin.X + (button.ActualWidth / 2), origin.Y + (button.ActualHeight / 2)));
+        var back = PointFromScreen(screenCentre);
+        var roundTrip = (Math.Abs(back.X - local.X) < 1.5) && (Math.Abs(back.Y - local.Y) < 1.5);
+        var roundTripText = roundTrip ? "ok" : $"off({Math.Round(back.X - local.X)},{Math.Round(back.Y - local.Y)})";
+        var screenTopLeft = PointToScreen(new Point(origin.X, origin.Y));
+        var rectScreen = $"{Math.Round(screenTopLeft.X)},{Math.Round(screenTopLeft.Y)}," +
+                         $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)}";
+        var inside = screenCentre.X >= screenTopLeft.X && screenCentre.X <= screenTopLeft.X + button.ActualWidth &&
+                     screenCentre.Y >= screenTopLeft.Y && screenCentre.Y <= screenTopLeft.Y + button.ActualHeight;
+
         var before = CoreDownloads.Queue.Items.Count;
         var beforeIds = CoreDownloads.Queue.Items.Select(i => i.Id).ToHashSet();
         Console.WriteLine(
             $"coreButton: slug={coreSlug} found=True rect={Math.Round(origin.X)},{Math.Round(origin.Y)}," +
-            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText} hitId={hitId} stable={stable}");
+            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText} hitId={hitId} stable={stable} rectScreen={rectScreen} centreInRect={inside} roundTrip={roundTripText}");
 
         // A real press at the middle of the rectangle the button really occupies. The first press on
         // an inactive window only activates it, so the press is repeated once the window is active.
