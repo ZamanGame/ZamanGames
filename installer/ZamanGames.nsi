@@ -66,6 +66,7 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !define MUI_HEADERIMAGE_BITMAP "${HDRBMP}"
 !define MUI_HEADERIMAGE_RIGHT
 
+!include "LogicLib.nsh"
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
@@ -135,9 +136,13 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 ; system green. PBM_SETBARCOLOR is 0x409 and PBM_SETBKCOLOR is 0x2001; the colour is a COLORREF,
 ; which is 0x00BBGGRR, so the orange reads backwards.
 Function InstFilesShown
-  GetDlgItem $0 $HWNDPARENT 1004
-  SendMessage $0 0x409 0 0x00356BFF   ; #FF6B35, the same orange the program uses on every screen
-  SendMessage $0 0x2001 0 0x00F0F0F0   ; a light track, so the bar is the only strong colour
+  ; The progress bar lives on the page's own dialog, not on the outer window, so it is found by its
+  ; class instead of by a control id: GetDlgItem on $HWNDPARENT found nothing and the bar stayed green.
+  FindWindow $0 "msctls_progress32" "" $HWNDPARENT
+  ${If} $0 != 0
+    SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
+    SendMessage $0 0x2001 0 0x00F0F0F0  ; PBM_SETBKCOLOR, a light track
+  ${EndIf}
 FunctionEnd
 
 ; The finish page shows one button: «إنهاء». Next and Cancel are hidden, because there is nothing
