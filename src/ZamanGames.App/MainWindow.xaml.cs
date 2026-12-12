@@ -891,11 +891,35 @@ public partial class MainWindow : Window
             ? "none"
             : hit.GetType().Name + "/" + (System.Windows.Automation.AutomationProperties.GetName(hit) ?? "-");
 
+        // What is under the point has to be the button that was measured, or the press proves
+        // nothing: a layout that moved between measuring and pressing lands on a neighbour, and the
+        // queue then shows a different core's archive than the one that was asked for.
+        var hitButton = NearestButton(hit);
+        var hitId = hitButton is null
+            ? "none"
+            : System.Windows.Automation.AutomationProperties.GetAutomationId(hitButton);
+        if (hitId != "CoreDownloadButton_" + coreSlug)
+        {
+            UpdateLayout();
+            await Task.Delay(150);
+            origin = button.TransformToAncestor(this).Transform(new Point(0, 0));
+            local = new Point(origin.X + (button.ActualWidth / 2), origin.Y + (button.ActualHeight / 2));
+            middle = PointToScreen(local);
+            x = (int)Math.Round(middle.X);
+            y = (int)Math.Round(middle.Y);
+            hit = InputHitTest(local) as System.Windows.FrameworkElement;
+            hitButton = NearestButton(hit);
+            hitId = hitButton is null
+                ? "none"
+                : System.Windows.Automation.AutomationProperties.GetAutomationId(hitButton);
+            hitText += " remeasured";
+        }
+
         var before = CoreDownloads.Queue.Items.Count;
         var beforeIds = CoreDownloads.Queue.Items.Select(i => i.Id).ToHashSet();
         Console.WriteLine(
             $"coreButton: slug={coreSlug} found=True rect={Math.Round(origin.X)},{Math.Round(origin.Y)}," +
-            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText}");
+            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText} hitId={hitId}");
 
         // A real press at the middle of the rectangle the button really occupies. The first press on
         // an inactive window only activates it, so the press is repeated once the window is active.
@@ -950,6 +974,22 @@ public partial class MainWindow : Window
         var fileName = added?.FileName ?? "-";
 
         return $"coreButtonResult: slug={coreSlug} via={via} itemsBefore={before} itemsAfter={CoreDownloads.Queue.Items.Count} file={fileName} state={state}";
+    }
+
+    private static System.Windows.Controls.Button? NearestButton(System.Windows.DependencyObject? element)
+    {
+        var current = element;
+        while (current is not null)
+        {
+            if (current is System.Windows.Controls.Button button)
+            {
+                return button;
+            }
+
+            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+        }
+
+        return null;
     }
 
     private static System.Windows.Controls.Button? FindByAutomationId(System.Windows.DependencyObject root, string id)

@@ -347,8 +347,11 @@ public partial class App : System.Windows.Application
             var facts = await window.ClickCoreDownloadAsync(coreSlug);
             Console.WriteLine(facts);
 
-            var started = facts.Contains("found=True", StringComparison.Ordinal) &&
-                          !facts.EndsWith("state=none", StringComparison.Ordinal);
+            // The queue started if the item it reports is queued, running or done. Looking for
+            // "found=True" here was wrong: that word is on the first line, not in this result line.
+            var started = facts.Contains("state=Queued", StringComparison.Ordinal) ||
+                          facts.Contains("state=Running", StringComparison.Ordinal) ||
+                          facts.Contains("state=Done", StringComparison.Ordinal);
 
             window.Close();
             Current.Shutdown(started ? 0 : 8);
