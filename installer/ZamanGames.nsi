@@ -36,7 +36,13 @@ VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "CompanyName" "${APP_PUBLISHER}"
 VIAddVersionKey "LegalCopyright" "GPL-3.0"
 
+!define MUI_ICON "${ICONFILE}"
+!define MUI_UNICON "${ICONFILE}"
+
 !include "MUI2.nsh"
+
+Icon "${ICONFILE}"
+UninstallIcon "${ICONFILE}"
 !include "FileFunc.nsh"
 
 !define MUI_ABORTWARNING
