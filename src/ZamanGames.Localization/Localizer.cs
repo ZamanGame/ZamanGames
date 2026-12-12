@@ -27,6 +27,13 @@ public sealed class Localizer
 
         ["arcade.empty"] = ("مفيش ألعاب أركيد في المكتبة لسه", "No arcade games in the library yet"),
         ["retro.empty"] = ("المكتبة فاضية لسه، ضيف ألعاب الأول", "The library is empty; add games first"),
+        ["nav.favorites"] = ("المفضلة", "Favorites"),
+        ["nav.recent"] = ("اللي اتلعب قريب", "Recently played"),
+        ["favorites.summary"] = ("ألعاب علّمتها بنجمة: {0}", "Games you marked with a star: {0}"),
+        ["favorites.empty"] = ("مفيش ألعاب في المفضلة لسه. علّم أي لعبة بنجمة من المكتبة وهتلاقيها هنا.", "No favourites yet. Star a game in the library and it appears here."),
+        ["recent.summary"] = ("ألعاب اتلعب منها جلسة كاملة: {0}", "Games with a finished session: {0}"),
+        ["recent.empty"] = ("مفيش جلسات لعب لسه. شغّل أي لعبة وهيظهر هنا بوقت اللعب.", "No sessions yet. Start a game and it appears here with how long you played."),
+        ["recent.minutes"] = ("{0} دقيقة في آخر جلسة", "{0} minutes in the last session"),
         ["nav.cores"] = ("مدير الكورات", "Core Manager"),
         ["cores.title"] = ("الكورات المثبتة على الجهاز", "Cores installed on this machine"),
         ["cores.subtitle"] = ("كل كور بملفه وحجمه، والأنظمة اللي اتأكدت منه بجلسة حقيقية.", "Each core with its file and size, and the consoles a real session proved it on."),

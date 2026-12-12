@@ -30,6 +30,70 @@ public sealed class LibrarySectionService
     public LibrarySectionService(ZamanDbContext db) =>
         _db = db ?? throw new ArgumentNullException(nameof(db));
 
+    /// <summary>
+    /// The games the user marked as favourites, most recently marked first. An empty list is a real
+    /// answer here, and the screen says how to fill it rather than inventing anything.
+    /// </summary>
+    public async Task<SectionContent> FavoritesAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.GameFavorites
+            .AsNoTracking()
+            .Include(f => f.Game)
+            .ThenInclude(g => g!.ConsoleSystem)
+            .Where(f => f.Game != null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // SQLite cannot order a DateTimeOffset in SQL; the rows are few and the order is applied here.
+        rows = rows.OrderByDescending(f => f.AddedAt).ToList();
+
+        var games = rows
+            .Select(f => new SectionRow(
+                f.Game!.Title,
+                1,
+                f.Game.ConsoleSystem?.NameEn ?? f.Game.FilePath,
+                f.GameId))
+            .ToList();
+
+        return new SectionContent(games.Count, 0, games);
+    }
+
+    /// <summary>
+    /// The games actually played, newest session first, with how long the last session lasted. The
+    /// rows come from the play history, so a game that was never launched cannot appear here.
+    /// </summary>
+    public async Task<SectionContent> RecentlyPlayedAsync(CancellationToken cancellationToken = default)
+    {
+        var sessions = await _db.PlayHistory
+            .AsNoTracking()
+            .Include(h => h.Game)
+            .ThenInclude(g => g!.ConsoleSystem)
+            .Where(h => h.Game != null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // Same reason as the favourites: DateTimeOffset ordering happens on this side of the database.
+        sessions = sessions.OrderByDescending(h => h.StartedAt).ToList();
+
+        var games = sessions
+            .GroupBy(h => h.GameId)
+            .Select(group =>
+            {
+                var latest = group.First();
+                var minutes = latest.DurationSeconds is { } seconds
+                    ? Math.Max(1, (int)Math.Round(seconds / 60.0))
+                    : 0;
+                return new SectionRow(
+                    latest.Game!.Title,
+                    minutes,
+                    latest.Game.ConsoleSystem?.NameEn ?? latest.Game.FilePath,
+                    latest.GameId);
+            })
+            .ToList();
+
+        return new SectionContent(games.Count, 0, games);
+    }
+
     /// <summary>Arcade games, newest record first, with the file each one points at.</summary>
     public async Task<SectionContent> ArcadeAsync(CancellationToken cancellationToken = default)
     {

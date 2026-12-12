@@ -119,6 +119,20 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var favoritesShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-favorites", StringComparison.OrdinalIgnoreCase));
+        if (favoritesShot >= 0 && e.Args.Length > favoritesShot + 1)
+        {
+            Shutdown(ScreenshotCores(e.Args[favoritesShot + 1], "", page: "favorites"));
+            return;
+        }
+
+        var recentShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-recent", StringComparison.OrdinalIgnoreCase));
+        if (recentShot >= 0 && e.Args.Length > recentShot + 1)
+        {
+            Shutdown(ScreenshotCores(e.Args[recentShot + 1], "", page: "recent"));
+            return;
+        }
+
         var libraryShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-library", StringComparison.OrdinalIgnoreCase));
         if (libraryShot >= 0 && e.Args.Length > libraryShot + 1)
         {
@@ -550,6 +564,12 @@ public partial class App : System.Windows.Application
                 case "library":
                     window.ShowLibraryForScreenshotAsync().GetAwaiter().GetResult();
                     break;
+                case "favorites":
+                    window.ShowFavoritesForScreenshotAsync().GetAwaiter().GetResult();
+                    break;
+                case "recent":
+                    window.ShowRecentForScreenshotAsync().GetAwaiter().GetResult();
+                    break;
                 default:
                     window.ShowCoresForScreenshotAsync().GetAwaiter().GetResult();
                     break;
@@ -579,6 +599,8 @@ public partial class App : System.Windows.Application
             {
                 "consoles" => window.DescribeConsoleListLayout(),
                 "library" => window.DescribeLibraryLayout(),
+                "favorites" => "favorites: " + window.PageTitleForCheck(),
+                "recent" => "recent: " + window.PageTitleForCheck(),
                 _ => window.DescribeCoreListLayout(),
             };
             File.WriteAllText(path + ".txt", facts + Environment.NewLine);

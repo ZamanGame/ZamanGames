@@ -488,6 +488,26 @@ public partial class MainWindow : Window
         PageTitleText.Text = _localizer["diag.title"];
     }
 
+    private async void OnFavoritesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowSectionAsync(
+            _localizer["nav.favorites"],
+            _localizer["favorites.empty"],
+            content => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["favorites.summary"],
+                _localizer.Count("games", content.GameCount)),
+            db => new LibrarySectionService(db).FavoritesAsync()).ConfigureAwait(true);
+
+    private async void OnRecentClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowSectionAsync(
+            _localizer["nav.recent"],
+            _localizer["recent.empty"],
+            content => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["recent.summary"],
+                _localizer.Count("games", content.GameCount)),
+            db => new LibrarySectionService(db).RecentlyPlayedAsync()).ConfigureAwait(true);
+
     private async void OnArcadeClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         await ShowSectionAsync(
             _localizer["nav.arcade"],
@@ -546,6 +566,31 @@ public partial class MainWindow : Window
     /// real Windows machine instead of under Wine, which is only a layout spot-check.
     /// </summary>
     public async Task ShowCoresForScreenshotAsync() => await ShowCoresAsync().ConfigureAwait(true);
+
+    /// <summary>The title the page currently shows, so a check can name the screen it captured.</summary>
+    public string PageTitleForCheck() => PageTitleText.Text;
+
+    /// <summary>The favourites screen, opened the same way a click would open it.</summary>
+    public async Task ShowFavoritesForScreenshotAsync() =>
+        await ShowSectionAsync(
+            _localizer["nav.favorites"],
+            _localizer["favorites.empty"],
+            content => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["favorites.summary"],
+                _localizer.Count("games", content.GameCount)),
+            db => new LibrarySectionService(db).FavoritesAsync()).ConfigureAwait(true);
+
+    /// <summary>The recently played screen, opened the same way a click would open it.</summary>
+    public async Task ShowRecentForScreenshotAsync() =>
+        await ShowSectionAsync(
+            _localizer["nav.recent"],
+            _localizer["recent.empty"],
+            content => string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["recent.summary"],
+                _localizer.Count("games", content.GameCount)),
+            db => new LibrarySectionService(db).RecentlyPlayedAsync()).ConfigureAwait(true);
 
     /// <summary>Shows the library for the same kind of check, without a user clicking.</summary>
     public async Task ShowLibraryForScreenshotAsync() => await ShowLibraryAsync().ConfigureAwait(true);
@@ -1450,6 +1495,8 @@ public partial class MainWindow : Window
         BrandLatinText.Text = "ZamanGames";
         NavHome.Text = _localizer["nav.home"];
         NavLibrary.Text = _localizer["nav.library"];
+        NavFavorites.Text = _localizer["nav.favorites"];
+        NavRecent.Text = _localizer["nav.recent"];
         NavConsoles.Text = _localizer["nav.consoles"];
         NavArcade.Text = _localizer["nav.arcade"];
         NavRetro.Text = _localizer["nav.retro"];
