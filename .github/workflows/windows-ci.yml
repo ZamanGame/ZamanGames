@@ -614,10 +614,22 @@ jobs:
           # user's data folder exactly where it was.
           try {
           Write-Host "installer step: start"
-          choco install nsis --no-progress -y | Out-Host
-          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
-          if (-not (Test-Path $makensis)) { throw "NSIS is missing on the runner" }
-          Write-Host "installer step: makensis found"
+          # The same NSIS the build agent uses, from the same download: a newer or older compiler on
+          # the runner makes "it builds here" meaningless. 3.08 is the version the .nsi is written for.
+          $nsisRoot = Join-Path $env:RUNNER_TEMP "nsis-3.08"
+          $makensis = Join-Path $nsisRoot "makensis.exe"
+          if (-not (Test-Path $makensis)) {
+            $zip = Join-Path $env:RUNNER_TEMP "nsis-3.08.zip"
+            Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+              -Uri "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.08/nsis-3.08.zip" -OutFile $zip
+            Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP -Force
+            $makensis = Join-Path (Join-Path $env:RUNNER_TEMP "nsis-3.08") "makensis.exe"
+          }
+          if (-not (Test-Path $makensis)) { throw "NSIS 3.08 did not unpack on the runner" }
+          $version = (& $makensis /VERSION) -join ' '
+          Write-Host "installer step: makensis $version at $makensis"
+          $arabicNlf = Get-ChildItem (Join-Path $nsisRoot "Contrib\Language files") -Filter "Arabic.nlf" -ErrorAction SilentlyContinue
+          Write-Host "installer step: Arabic.nlf present: $([bool]$arabicNlf)"
 
           $root = (Get-Location).Path
           $nsisLog = & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "installer\ZamanGames.nsi" 2>&1
