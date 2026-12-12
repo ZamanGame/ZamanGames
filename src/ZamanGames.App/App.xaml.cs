@@ -1392,7 +1392,7 @@ public partial class App : System.Windows.Application
             };
             File.WriteAllText(
                 path + ".txt",
-                facts + " " + window.DescribePageScroll() + " " + MirrorStatus(path) + Environment.NewLine);
+                facts + " recentError=" + (ZamanGames.App.AppServices.RecentGamesError == "" ? "none" : ZamanGames.App.AppServices.RecentGamesError) + " " + window.DescribePageScroll() + " " + MirrorStatus(path) + Environment.NewLine);
             Console.WriteLine(facts);
 
             window.Close();

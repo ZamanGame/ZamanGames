@@ -74,6 +74,9 @@ public sealed class AppServices : IDisposable
     /// a query on the drawing path is what broke the core-manager picture, and there is no reason
     /// to ask a local database the same question every time a window is painted.
     /// </summary>
+    /// <summary>Why the recent-games read came back empty, in the app's own words. Empty when it worked.</summary>
+    public static string RecentGamesError { get; private set; } = "";
+
     public IReadOnlyList<ZamanGames.App.Views.GameCard> RecentGames { get; private set; }
         = Array.Empty<ZamanGames.App.Views.GameCard>();
 
@@ -152,6 +155,7 @@ public sealed class AppServices : IDisposable
         catch (Exception ex)
         {
             RecentGames = Array.Empty<ZamanGames.App.Views.GameCard>();
+            RecentGamesError = ex.GetType().Name + ": " + ex.Message;
             Logger.LogWarning(new EventId(1110, "RECENT_FAILED"), "reading the recent games failed: {Message}", ex.Message);
         }
         if (result.Usable)
