@@ -207,8 +207,12 @@ frame. `becameSupported=False` is correct and intended: that run was Wine, not t
 
 What this does not prove: the content was a 2352-byte placeholder, not a game. It proves the core
 boots on OpenBIOS and delivers frames; it does not prove a PlayStation game runs. That needs a real
-homebrew PS-EXE (the MIT `spicyjpeg/ps1-bare-metal` examples build with `gcc-mipsel-linux-gnu`,
-which a runner can install) and then a native Windows session through the same proof gate.
+homebrew PS-EXE and a native Windows session through the same proof gate. Both are now wired: the
+workflow's `ps1-content` job installs `gcc-mipsel-linux-gnu`, builds the MIT `spicyjpeg/ps1-bare-metal`
+examples at pinned commit `8acb8d09e98b216e9a2e8d78d390f5c2da16b9a9`, and uploads `hello.ps-exe`; the
+Windows job runs it on `mednafen_psx` over the OpenBIOS image and publishes the firmware line and the
+session numbers as annotations. The step is advisory on purpose: a PS1 pass there says the firmware
+boots and a program runs on it, never that the console is supported.
 
 Status: the build job exists and is the next thing to watch. The application does not consume the
 image yet - that needs the PS1 core integration (a PS1 core that reads its firmware from the session
