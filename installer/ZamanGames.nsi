@@ -1,4 +1,4 @@
-; ZamanGames installer.
+﻿; ZamanGames installer.
 ;
 ; Two things this script is careful about, because they are what a person notices:
 ;   1. Upgrading over an older copy replaces the program and leaves everything the person
@@ -9,62 +9,76 @@
 ; The program goes under the user's own AppData, so installing needs no administrator rights.
 ; User data lives in %LOCALAPPDATA%\ZamanGames, which is outside the install folder on purpose:
 ; a folder that gets replaced on upgrade must not be the folder that holds saves.
+;
+; THIS FILE IS SAVED AS UTF-8 WITH A BOM. Without the BOM, makensis reads the Arabic as ANSI and
+; the installer shows mojibake on every Windows machine, not only under Wine.
 
 Unicode true
 
 !define APP_NAME "ZamanGames"
 !define APP_NAME_AR "ألعاب زمان"
 !define APP_VERSION "0.1.0"
-!define APP_PUBLISHER "ZamanGames"
+!define APP_PUBLISHER "سنا للبرمجيات"
 !define APP_EXE "ZamanGames.App.exe"
 !define APP_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ZamanGames"
 !define DATA_DIR "$LOCALAPPDATA\ZamanGames"
 
-Name "${APP_NAME_AR} - ${APP_NAME} ${APP_VERSION}"
+Name "${APP_NAME_AR} ${APP_VERSION}"
 OutFile "${OUTDIR}\ZamanGames-Setup-${APP_VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\ZamanGames"
 InstallDirRegKey HKCU "${APP_KEY}" "InstallLocation"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
-BrandingText "${APP_NAME} ${APP_VERSION}"
+; A build with -DNOCOMPRESS is only for inspection: the compressed installer hides its own
+; strings, so the Arabic cannot be checked in the file that actually ships.
+!ifdef NOCOMPRESS
+  SetCompress off
+!else
+  SetCompressor /SOLID lzma
+!endif
+BrandingText "${APP_NAME_AR} ${APP_VERSION}"
 
 VIProductVersion "0.1.0.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "FileDescription" "${APP_NAME} installer"
 VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
-VIAddVersionKey "CompanyName" "${APP_PUBLISHER}"
+VIAddVersionKey "CompanyName" "Sana Software"
 VIAddVersionKey "LegalCopyright" "GPL-3.0"
 
 !define MUI_ICON "${ICONFILE}"
 !define MUI_UNICON "${ICONFILE}"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${BRANDBMP}"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_BITMAP "${HDRBMP}"
+!define MUI_HEADERIMAGE_RIGHT
 
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 
 Icon "${ICONFILE}"
 UninstallIcon "${ICONFILE}"
-!include "FileFunc.nsh"
 
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "${APP_NAME_AR} - ${APP_NAME} ${APP_VERSION}"
+!define MUI_WELCOMEPAGE_TITLE "${APP_NAME_AR} - النسخة ${APP_VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "منصة ألعاب زمان على الكمبيوتر.$\r$\n$\r$\nهيتثبت البرنامج في مجلد تختاره، وتقدر تغيّره من الشاشة الجاية.$\r$\n$\r$\nبياناتك - الألعاب والحفظ والسجلات - بتتخزن في مكان تاني ومش بتتمسح لا مع الترقية ولا مع الإزالة."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 
-!define MUI_FINISHPAGE_TITLE "${APP_NAME} جاهز"
+!define MUI_FINISHPAGE_TITLE "${APP_NAME_AR} جاهز"
 !define MUI_FINISHPAGE_TEXT "تم التثبيت. تقدر تفتح البرنامج من الاختصار على سطح المكتب أو من قائمة ابدأ.$\r$\n$\r$\nبيانات المستخدم بتتخزن في:$\r$\n${DATA_DIR}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "افتح ${APP_NAME} دلوقتي"
+!define MUI_FINISHPAGE_RUN_TEXT "افتح ${APP_NAME_AR} دلوقتي"
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_UNPAGE_FINISH
 
+; Arabic only, and first: a second language would turn the buttons back to English and drop the
+; right-to-left layout on the pages that follow the first one.
 !insertmacro MUI_LANGUAGE "Arabic"
-!insertmacro MUI_LANGUAGE "English"
 
 Function .onInit
   ; An older copy is replaced in place, so the person keeps one program, not two.
@@ -118,14 +132,12 @@ Section "Uninstall"
 
   RMDir /r "$INSTDIR"
 
-  ; Said out loud on the last page, not only in the script: a person who uninstalls has to know
-  ; their games and saves are still on the disk, and where.
   ; A silent uninstall never stops to ask: it keeps the data, which is the safe answer.
   IfSilent done
   IfFileExists "${DATA_DIR}\*.*" 0 done
-    MessageBox MB_OKCANCEL|MB_ICONINFORMATION \
-      "برنامج ${APP_NAME} اتشال.$\r$\n$\r$\nبياناتك لسه موجودة في:$\r$\n${DATA_DIR}$\r$\n$\r$\nلو عايز تمسحها كمان، اختار موافق. لو مش متأكد، اختار إلغاء وهتفضل زي ما هي." \
-      IDOK deleteData
+  MessageBox MB_OKCANCEL|MB_ICONINFORMATION \
+    "برنامج ${APP_NAME_AR} اتشال.$\r$\n$\r$\nبياناتك لسه موجودة في:$\r$\n${DATA_DIR}$\r$\n$\r$\nلو عايز تمسحها كمان، اختار موافق. لو مش متأكد، اختار إلغاء وهتفضل زي ما هي." \
+    IDOK deleteData
   Goto done
 
   deleteData:
