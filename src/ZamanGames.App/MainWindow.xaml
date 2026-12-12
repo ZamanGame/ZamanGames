@@ -158,15 +158,12 @@
                                             </Image>
                                         </Grid>
                                     </Border>
-                                    <!-- Name and console on one line: two lines in a card this short were
-                                         cut at the bottom, and one line cannot be cut twice. -->
-                                    <TextBlock Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource TextPrimaryBrush}">
-                                        <Run Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" />
-                                        <Run Text=" · " FontSize="10" Foreground="{DynamicResource AccentBrush}" />
-                                        <Run Text="{Binding ConsoleName}" FontSize="10"
-                                             Foreground="{DynamicResource AccentBrush}" />
-                                    </TextBlock>
+                                    <!-- The title alone, on one line. Two lines were cut at the card's bottom,
+                                         and a title plus a console on one line was cut at its side; the console
+                                         is on the library card, where there is room for it. -->
+                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                               Margin="0,8,0,0" TextTrimming="CharacterEllipsis" MaxWidth="134"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
