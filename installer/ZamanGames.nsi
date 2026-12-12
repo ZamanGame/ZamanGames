@@ -101,7 +101,9 @@ UninstallIcon "${ICONFILE}"
 !define MUI_FINISHPAGE_TITLE "${APP_NAME_AR} جاهز"
 ; The finish page's text control is short: the long version was cut off in the Windows screenshots
 ; and the line naming the data folder never appeared. Four short lines fit.
-!define MUI_FINISHPAGE_TEXT "تم التثبيت.$\r$\n$\r$\nبياناتك بتتخزن في:$\r$\n${DATA_DIR}"
+; The full path was a machine's own user name printed on the last page; the folder is named in
+; words instead, and the uninstaller still says where the data stays.
+!define MUI_FINISHPAGE_TEXT "تم التثبيت.$\r$\n$\r$\nبياناتك بتتخزن في مجلد بيانات المستخدم،$\r$\nومش بتتمسح مع الإزالة."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "افتح ${APP_NAME_AR} دلوقتي"
 !define MUI_PAGE_HEADER_TEXT "ألعاب زمان جاهز"
@@ -169,11 +171,37 @@ Function InstFilesShown
   ; #32770 page dialog, not of the outer window: looking for the details button on the outer window
   ; was why hiding it did nothing for two runs, and the bar's colour never took for the same reason.
   SetCtlColors $R0 0x00FFFFFF 0x00201810
+
+  ; The file list is empty on this page - the button that would fill it is hidden above - and an
+  ; empty list is the large black rectangle that made the page look unfinished.
+  GetDlgItem $0 $R0 1016
+  ${If} $0 != 0
+    ShowWindow $0 ${SW_HIDE}
+  ${EndIf}
+
+  ; The status line keeps the page's colours.
+  GetDlgItem $0 $R0 1006
+  ${If} $0 != 0
+    SetCtlColors $0 0x00FFFFFF 0x00201810
+  ${EndIf}
+
+  ; The bar takes the page's width, with the same margin on both sides. Both rectangles are measured
+  ; rather than assumed: the earlier attempt guessed a width and drew the bar off the page.
   GetDlgItem $0 $R0 1004
   ${If} $0 != 0
     System::Call 'uxtheme::SetWindowTheme(i r0, w "", w "")'
     SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
     SendMessage $0 0x2001 0 0x00201810  ; PBM_SETBKCOLOR, the same dark the page uses
+
+    System::Call 'user32::GetWindowRect(p $R0, @r1)'
+    System::Call '*$1(i.r2, i.r3, i.r4, i.r5)'   ; the page: left, top, right, bottom
+    IntOp $R1 $4 - $2                            ; the page's width
+    System::Call 'user32::GetWindowRect(p $0, @r1)'
+    System::Call '*$1(i.r6, i.r7, i.r8, i.r9)'   ; the bar: left, top, right, bottom
+    IntOp $R2 $6 - $2                            ; the bar's own x inside the page
+    IntOp $R3 $7 - $3                            ; the bar's own y inside the page
+    IntOp $R4 $R1 - 40                           ; its width, 20 pixels in from each edge
+    System::Call 'user32::SetWindowPos(p $0, p 0, i r2, i r3, i r4, i 16, i 0x0014)'
   ${EndIf}
 FunctionEnd
 
