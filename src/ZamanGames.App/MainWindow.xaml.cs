@@ -2423,6 +2423,30 @@ public partial class MainWindow : Window
         };
 
         var db = services.GetRequiredService<ZamanDbContext>();
+
+        // The row of games under the counts, read synchronously on purpose: an await here runs on the
+        // path the screenshot mode calls while it blocks the UI thread, and that deadlocked the
+        // window twice. Eight rows of a local SQLite file do not need a round-trip to the dispatcher.
+        var recentGames = db.Games
+            .Include(g => g.ConsoleSystem)
+            .Include(g => g.Artwork)
+            .OrderByDescending(g => g.LastPlayedAt ?? DateTimeOffset.MinValue)
+            .ThenBy(g => g.Title)
+            .Take(8)
+            .ToList();
+        RecentTitle.Text = _localizer["home.recent"];
+        RecentGames.ItemsSource = recentGames
+            .Select(g => new ZamanGames.App.Views.GameCard(
+                g.Id,
+                g.Title,
+                g.ConsoleSystem?.NameAr ?? g.ConsoleSystem?.NameEn ?? string.Empty,
+                FilePath: g.FilePath,
+                CoverPath: g.Artwork
+                    .Where(a => a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)
+                    .Select(a => a.Path)
+                    .FirstOrDefault()))
+            .ToList();
+        RecentTitle.Visibility = recentGames.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var games = await db.Games.CountAsync().ConfigureAwait(true);
         GamesCountText.Text = games.ToString(CultureInfo.InvariantCulture);
 
