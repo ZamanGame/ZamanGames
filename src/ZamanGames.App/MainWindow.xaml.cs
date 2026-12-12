@@ -567,6 +567,86 @@ public partial class MainWindow : Window
     /// </summary>
     public async Task ShowCoresForScreenshotAsync() => await ShowCoresAsync().ConfigureAwait(true);
 
+    private async void OnSavesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowSavesAsync().ConfigureAwait(true);
+
+    /// <summary>The save manager, opened the same way a click would open it.</summary>
+    public async Task ShowSavesForScreenshotAsync() => await ShowSavesAsync().ConfigureAwait(true);
+
+    /// <summary>
+    /// Save manager: what is actually on disk for each game, in-game saves and save states listed as
+    /// the two different things they are. A game with neither does not appear, so the screen cannot
+    /// suggest a save that does not exist.
+    /// </summary>
+    private async Task ShowSavesAsync()
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var store = new ZamanGames.Application.Saves.SaveDataStore(Path.Combine(AppPaths.DataRoot, "saves"));
+
+        var games = await db.Games
+            .AsNoTracking()
+            .Include(g => g.ConsoleSystem)
+            .OrderBy(g => g.Title)
+            .ToListAsync()
+            .ConfigureAwait(true);
+
+        var rows = new List<ZamanGames.Application.Library.SectionRow>();
+        foreach (var game in games)
+        {
+            var battery = store.DescribeBattery(game.Id);
+            var state = store.DescribeState(game.Id);
+            if (battery is null && state is null)
+            {
+                continue;
+            }
+
+            var parts = new List<string>();
+            if (battery is not null)
+            {
+                parts.Add(string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localizer["saves.battery"],
+                    _localizer.Digits(FormatSize(battery.SizeBytes))));
+            }
+
+            if (state is not null)
+            {
+                parts.Add(string.Format(
+                    CultureInfo.CurrentCulture,
+                    _localizer["saves.state"],
+                    _localizer.Digits(FormatSize(state.SizeBytes))));
+            }
+
+            rows.Add(new ZamanGames.Application.Library.SectionRow(
+                game.Title,
+                1,
+                (game.ConsoleSystem?.NameAr ?? game.ConsoleSystem?.NameEn ?? "") + " — " + string.Join(" · ", parts),
+                game.Id));
+        }
+
+        var content = new ZamanGames.Application.Library.SectionContent(rows.Count, 0, rows);
+        var view = new ZamanGames.App.Views.SectionView();
+        view.Load(
+            content,
+            string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["saves.summary"],
+                _localizer.Count("games", rows.Count)),
+            rows.Count,
+            _localizer,
+            _localizer["saves.empty"]);
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.saves"];
+    }
+
+    private static string FormatSize(long bytes) =>
+        bytes >= 1024 * 1024
+            ? string.Format(CultureInfo.CurrentCulture, "{0:0.0} MB", bytes / (1024.0 * 1024.0))
+            : string.Format(CultureInfo.CurrentCulture, "{0:0.0} KB", bytes / 1024.0);
+
     private async void OnAboutClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         await ShowAboutAsync().ConfigureAwait(true);
 

@@ -27,6 +27,11 @@ public sealed class Localizer
 
         ["arcade.empty"] = ("مفيش ألعاب أركيد في المكتبة لسه", "No arcade games in the library yet"),
         ["retro.empty"] = ("المكتبة فاضية لسه، ضيف ألعاب الأول", "The library is empty; add games first"),
+        ["saves.summary"] = ("ألعاب عندها ملفات حفظ على الجهاز: {0}", "Games with save files on this machine: {0}"),
+        ["saves.empty"] = ("مفيش ملفات حفظ لسه. أول ما تلعب لعبة وتعمل حفظ، هتلاقي ملفها هنا بحجمه وتاريخه.", "No save files yet. Once a game saves, its file appears here with its size and date."),
+        ["saves.battery"] = ("حفظ داخل اللعبة: {0}", "In-game save: {0}"),
+        ["saves.state"] = ("حالة محفوظة: {0}", "Save state: {0}"),
+        ["saves.kindNote"] = ("الحفظ داخل اللعبة والحالة المحفوظة نوعين مختلفين، وكل واحد مكتوب لوحده.", "An in-game save and a save state are different things, and each is listed as its own."),
         ["nav.about"] = ("عن البرنامج", "About"),
         ["about.summary"] = ("إصدار البرنامج ومكوناته ورخصها.", "This build, what it runs on, and the licences of what it uses."),
         ["about.version"] = ("الإصدار", "Version"),
