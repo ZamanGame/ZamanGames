@@ -243,6 +243,13 @@ public partial class App : System.Windows.Application
         // same session the window uses, then write the proof row from that run. It is the same gate
         // the window applies when a session stops, so a console can only reach Supported from a run
         // that actually happened.
+        var downloadIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--download-core", StringComparison.OrdinalIgnoreCase));
+        if (downloadIndex >= 0 && e.Args.Length > downloadIndex + 1)
+        {
+            Shutdown(RunCoreDownload(e.Args[downloadIndex + 1]));
+            return;
+        }
+
         var inputProofIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--input-proof", StringComparison.OrdinalIgnoreCase));
         if (inputProofIndex >= 0 && e.Args.Length > inputProofIndex + 3)
         {
@@ -319,6 +326,38 @@ public partial class App : System.Windows.Application
     /// held. If the memory differs, the core received the press - the number comes from inside the
     /// core, not from our own state.
     /// </summary>
+    /// <summary>
+    /// Downloads one core through the queue the app uses, installs it, and prints what happened. The
+    /// point is to exercise the real path over the real network: enqueue, progress, unpack, install.
+    /// </summary>
+    private static int RunCoreDownload(string coreSlug)
+    {
+        var queue = new ZamanGames.Application.Downloads.DownloadQueue(
+            Path.Combine(AppPaths.DataRoot, "downloads"));
+        var service = new ZamanGames.Application.Downloads.CoreDownloadService(queue, AppPaths.CoresRoot);
+        using var coordinator = new ZamanGames.Application.Downloads.CoreDownloadCoordinator(queue, service);
+
+        var finished = new System.Threading.Tasks.TaskCompletionSource<ZamanGames.Application.Downloads.CoreDownloadEvent>(
+            System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        coordinator.Finished += result => finished.TrySetResult(result);
+
+        var item = coordinator.Enqueue(coreSlug);
+        if (!finished.Task.Wait(TimeSpan.FromMinutes(3)))
+        {
+            Console.WriteLine($"coreDownload: slug={coreSlug} state=timeout bytes={item.BytesReceived}");
+            queue.Dispose();
+            return 7;
+        }
+
+        var outcome = finished.Task.Result;
+        Console.WriteLine(
+            $"coreDownload: slug={outcome.CoreSlug} state={outcome.State} bytes={item.BytesReceived} " +
+            $"path={outcome.CorePath ?? "-"} detail={outcome.Detail ?? "-"}");
+
+        queue.Dispose();
+        return outcome.State == ZamanGames.Application.Downloads.DownloadState.Done ? 0 : 6;
+    }
+
     private static int RunInputProof(string corePath, string gamePath, int frames)
     {
         if (frames <= 0)

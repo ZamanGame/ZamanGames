@@ -580,6 +580,39 @@ public partial class MainWindow : Window
     /// </summary>
     private ZamanGames.Application.Input.IPadSource? _padSource;
 
+    private ZamanGames.Application.Downloads.CoreDownloadCoordinator? _coreDownloads;
+
+    /// <summary>
+    /// The download queue the app actually uses. One queue, one coordinator, created on first use:
+    /// a second queue would mean two downloads of the same core racing into the same folder.
+    /// </summary>
+    private ZamanGames.Application.Downloads.CoreDownloadCoordinator CoreDownloads
+    {
+        get
+        {
+            if (_coreDownloads is not null)
+            {
+                return _coreDownloads;
+            }
+
+            var queue = new ZamanGames.Application.Downloads.DownloadQueue(
+                Path.Combine(AppPaths.DataRoot, "downloads"));
+            var service = new ZamanGames.Application.Downloads.CoreDownloadService(queue, AppPaths.CoresRoot);
+            _coreDownloads = new ZamanGames.Application.Downloads.CoreDownloadCoordinator(queue, service);
+            _coreDownloads.Finished += result =>
+            {
+                App.Services.Logger.LogInformation(
+                    new EventId(1110, "CORE_DOWNLOAD"),
+                    "core download {Slug} ended {State} path={Path} detail={Detail}",
+                    result.CoreSlug,
+                    result.State,
+                    result.CorePath ?? "-",
+                    result.Detail ?? "-");
+            };
+            return _coreDownloads;
+        }
+    }
+
     /// <summary>
     /// The pad the program reads. On Windows that is the XInput device; anywhere else it is a source
     /// with nothing behind it, which reports that honestly instead of pretending a pad is there.
@@ -1047,6 +1080,48 @@ public partial class MainWindow : Window
             .Select(g => new { g.Key.CoreId, g.Key.Environment, Count = g.Count() })
             .ToListAsync()
             .ConfigureAwait(true);
+
+        // A core the app supports but cannot find is offered for download, with the button that asks
+        // the queue for it. Nothing is fetched until the user presses it.
+        var missing = new[]
+            {
+                "fceumm", "snes9x", "mgba", "genesis_plus_gx",
+            }
+            .Where(slug => !files.Any(file => Path.GetFileName(file).StartsWith(slug + "_", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        if (missing.Count > 0)
+        {
+            panel.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = _localizer["cores.missing"],
+                Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8),
+            });
+
+            var row = new System.Windows.Controls.WrapPanel { Margin = new Thickness(0, 0, 0, 16) };
+            foreach (var slug in missing)
+            {
+                var button = new System.Windows.Controls.Button
+                {
+                    Content = new System.Windows.Controls.TextBlock { Text = _localizer["cores.download"] + " " + slug },
+                    Height = 30,
+                    Padding = new Thickness(12, 0, 12, 0),
+                    Margin = new Thickness(0, 0, 8, 8),
+                };
+
+                var coreSlug = slug;
+                button.Click += async (_, _) =>
+                {
+                    CoreDownloads.Enqueue(coreSlug);
+                    await ShowCoresAsync().ConfigureAwait(true);
+                };
+                row.Children.Add(button);
+            }
+
+            panel.Children.Add(row);
+        }
 
         if (files.Length == 0)
         {
