@@ -604,6 +604,13 @@ public partial class MainWindow : Window
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
         var service = new ZamanGames.Application.Controllers.ControllerCenterService(db);
+
+        // The device table is brought in step with what is plugged in before the screen is drawn, so
+        // the list is what the machine reports rather than what was there last time.
+        await new ZamanGames.Application.Input.ControllerDeviceRegistry(db)
+            .SyncAsync(PadSource)
+            .ConfigureAwait(true);
+
         var devices = await service.DevicesAsync().ConfigureAwait(true);
         var maps = await service.MapsAsync().ConfigureAwait(true);
 
@@ -1589,6 +1596,12 @@ public partial class MainWindow : Window
             ? new KeyboardInputSource(RetroPadKeyMap.FromPairs(mapping))
             : _keyboard;
 
+        // The pad plays alongside the keyboard: a button held on either reaches the core, and neither
+        // replaces the other. The session is handed the combined source.
+        var sessionInput = new ZamanGames.Application.Emulation.Input.CombinedInputSource(
+            _activeInput,
+            new ZamanGames.Application.Emulation.Input.PadInputSource(PadSource));
+
         var controlsLabel = profileChoice.Level switch
         {
             ZamanGames.Domain.Enums.ControllerProfileScope.Game => _localizer["play.controlsGame"],
@@ -1602,7 +1615,7 @@ public partial class MainWindow : Window
         var error = view.Start(
             choice.Core.Path,
             game.FilePath,
-            _activeInput,
+            sessionInput,
             new ZamanGames.App.Audio.WaveOutAudioSinkFactory(),
             game.Id,
             saves);
