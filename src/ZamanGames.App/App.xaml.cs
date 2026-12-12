@@ -50,6 +50,7 @@ public partial class App : System.Windows.Application
         // loads a core runs in its own process so a native fault cannot take the window with it.
         if (e.Args.Length > 0 && e.Args[0].Equals("--core-host", StringComparison.OrdinalIgnoreCase))
         {
+            Console.Error.WriteLine("core-host mitigation: " + ProcessMitigations.RelaxForJit());
             // Exit rather than Shutdown: the WPF application is not running yet in this mode, and
             // the exit code is what the app side reads to know the core faulted.
             // A Dreamcast core boots a whole BIOS in its emulated CPU and needs more stack than a
@@ -99,6 +100,11 @@ public partial class App : System.Windows.Application
         // the window applies when a session stops, so a console can only reach Supported from a run
         // that actually happened.
         var verifyIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--verify-core", StringComparison.OrdinalIgnoreCase));
+        if (verifyIndex >= 0)
+        {
+            Console.Error.WriteLine("verify-core mitigation: " + ProcessMitigations.RelaxForJit());
+        }
+
         if (verifyIndex >= 0 && e.Args.Length > verifyIndex + 5)
         {
             var verify = RunVerifyCore(
