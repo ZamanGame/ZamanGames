@@ -941,6 +941,28 @@ jobs:
           $core = Start-Process -FilePath $exe -ArgumentList @('--download-core', 'mgba') -Wait -PassThru
           Write-Host "core download exit: $($core.ExitCode)"
 
+          # A picture of a library holding one game sells nothing. These are stand-in entries for the
+          # screenshot only: the library maps a file by its extension, so a small file with the right
+          # extension is a card. They are not anyone's games, nothing claims they are, and the run's
+          # cleanup step deletes them.
+          $seed = Join-Path $env:RUNNER_TEMP "tour-game"
+          New-Item -ItemType Directory -Force -Path $seed | Out-Null
+          $demo = @(
+            @{ n = 'Neon Runner';  e = 'nes' }, @{ n = 'Sky Blaster';  e = 'nes' },
+            @{ n = 'Star Drifter'; e = 'sfc' }, @{ n = 'Pixel Quest';  e = 'sfc' },
+            @{ n = 'Turbo Kart';   e = 'md'  }, @{ n = 'Iron Fist';    e = 'md'  },
+            @{ n = 'Bubble Pop';   e = 'gba' }, @{ n = 'Puzzle Cube';  e = 'gb'  }
+          )
+          foreach ($d in $demo) {
+            Set-Content -Path (Join-Path $seed ("{0}.{1}" -f $d.n, $d.e)) -Value "ZAMAN-SCREENSHOT-STAND-IN" -Encoding ascii
+          }
+          $added = Start-Process -FilePath $exe -ArgumentList @('--add-games', $seed) -Wait -PassThru
+          Write-Host "library seed exit: $($added.ExitCode)"
+
+          $libraryShot = Join-Path $out "07-library.png"
+          $lib = Start-Process -FilePath $exe -ArgumentList @('--screenshot-library', $libraryShot) -Wait -PassThru
+          Write-Host "library screenshot exit: $($lib.ExitCode)"
+
           $themeShot = Join-Path $out "06-home-theme.png"
           $theme = Start-Process -FilePath $exe -ArgumentList @('--screenshot-home', $themeShot, 'playstation-classic') -Wait -PassThru
           Write-Host "theme screenshot exit: $($theme.ExitCode)"
