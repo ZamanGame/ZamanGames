@@ -1,4 +1,4 @@
-<UserControl x:Class="ZamanGames.App.Views.GameLibraryView"
+﻿<UserControl x:Class="ZamanGames.App.Views.GameLibraryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Name="Root"
@@ -168,7 +168,33 @@
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0">
                                 <Border Background="{DynamicResource NavBackgroundBrush}" CornerRadius="8" ClipToBounds="True">
-                                    <Image Source="{Binding CoverPath}" Stretch="Uniform" Margin="4" />
+                                    <Grid>
+                                        <!-- A game with no artwork still gets a cover: its own name and console,
+                                             drawn on the card. An empty grey rectangle makes a finished program
+                                             look unfinished. -->
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12">
+                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold"
+                                                       TextWrapping="Wrap" TextAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding ConsoleName}" FontSize="12" Margin="0,8,0,0"
+                                                       TextAlignment="Center"
+                                                       Foreground="{DynamicResource AccentBrush}" />
+                                        </StackPanel>
+                                        <Image Source="{Binding CoverPath}" Stretch="Uniform" Margin="4">
+                                            <Image.Style>
+                                                <Style TargetType="Image">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CoverPath}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding CoverPath}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Image.Style>
+                                        </Image>
+                                    </Grid>
                                 </Border>
                                 <Button HorizontalAlignment="Left"
                                         VerticalAlignment="Top"
