@@ -102,9 +102,19 @@ for ($i = 0; $i -lt 40; $i++) {
 }
 if (-not $process.HasExited) {
     Save-WindowShot $handle '04-finish.png' | Out-Null
-    Press-Button $handle '1'
+    # The window can close between the check and the press, and a dead handle throws. The picture is
+    # already taken at that point, so the press is allowed to fail.
+    try { Press-Button $handle '1' } catch { Write-Host "::warning::the installer closed before the finish button was pressed" }
     Start-Sleep -Seconds 2
 }
 
-if (-not $process.HasExited) { $process.Kill() }
+if (-not $process.HasExited) { try { $process.Kill() } catch { } }
+
+$missing = @('01-welcome.png', '02-directory.png', '03-installing.png', '04-finish.png') |
+    Where-Object { -not (Test-Path (Join-Path $OutDir $_)) }
+if ($missing.Count -gt 0) {
+    Write-Host ("::error::installer pages that were not captured: " + ($missing -join ', '))
+    exit 1
+}
+
 Write-Host "::warning::installer pages written to $OutDir"

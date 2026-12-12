@@ -766,7 +766,15 @@ jobs:
           }
           $out = Join-Path $env:RUNNER_TEMP "installer-pages"
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/capture-installer-pages.ps1 -Setup $setup.FullName -OutDir $out
-          if ($LASTEXITCODE -ne 0) { Write-Host "::error::walking the installer pages failed"; exit 1 }
+          # The four pictures are the result; the exit code is only a hint, because the installer can
+          # close while the script is still talking to its window.
+          $expected = @('01-welcome.png', '02-directory.png', '03-installing.png', '04-finish.png')
+          $missing = $expected | Where-Object { -not (Test-Path (Join-Path $out $_)) }
+          if ($missing) {
+            Write-Host ("::error::installer pages not captured: " + ($missing -join ', '))
+            exit 1
+          }
+          Write-Host ("installer pages: " + $expected.Count + " of " + $expected.Count + " captured")
           Get-ChildItem $out | ForEach-Object { Write-Host ("page: " + $_.Name + " " + $_.Length + " bytes") }
 
       - name: "Keep the installer pages as an artifact"
