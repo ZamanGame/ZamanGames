@@ -88,6 +88,18 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // Diagnostic mode: apply every theme and report the contrast its own colours produce, so the
+        // accessibility rule (body text at least 4.5:1 on its surface) is a number and not an opinion.
+        var themeIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--theme-report", StringComparison.OrdinalIgnoreCase));
+        if (themeIndex >= 0)
+        {
+            var target = e.Args.Length > themeIndex + 1
+                ? e.Args[themeIndex + 1]
+                : Path.Combine(Path.GetTempPath(), "theme-report.txt");
+            Shutdown(ThemeReport(target));
+            return;
+        }
+
         // Diagnostic mode used by CI on real Windows: open the core manager and write it to a PNG,
         // so the screen is looked at on Windows itself rather than under Wine.
         var shotIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-cores", StringComparison.OrdinalIgnoreCase));
@@ -414,6 +426,92 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>Opens the core manager, waits for it to lay out, writes it to a PNG and exits.</summary>
+    /// <summary>
+    /// Every theme, applied in turn, with the contrast ratio its own brushes give for body text on the
+    /// window background and on a card surface. 4.5:1 is the rule the design system sets.
+    /// </summary>
+    private static int ThemeReport(string path)
+    {
+        try
+        {
+            // A GUI subsystem binary has no stdout anyone can read, so the report is a file first.
+            using var writer = new StreamWriter(path, append: false);
+            var themes = new ZamanGames.App.Theming.ThemeService(Current.Resources);
+            var resources = Current.Resources;
+            var problems = 0;
+
+            foreach (var theme in themes.Themes)
+            {
+                themes.Apply(theme.Id);
+
+                var background = ColorOf(resources, "BackgroundBrush");
+                var surface = ColorOf(resources, "SurfaceBrush");
+                var text = ColorOf(resources, "TextPrimaryBrush");
+                var secondary = ColorOf(resources, "TextSecondaryBrush");
+
+                var onBackground = Contrast(text, background);
+                var onSurface = Contrast(text, surface);
+                // Secondary text is drawn with alpha over the surface, so the colour that matters is
+                // the one the eye sees, not the raw ARGB value.
+                var secondaryOnSurface = Contrast(Composite(secondary, surface), surface);
+                if (onBackground < 4.5 || onSurface < 4.5)
+                {
+                    problems++;
+                }
+
+                writer.WriteLine(
+                    $"theme {theme.Id}: text/background={onBackground:0.00}:1 text/surface={onSurface:0.00}:1 " +
+                    $"secondary/surface={secondaryOnSurface:0.00}:1 passes={(onBackground >= 4.5 && onSurface >= 4.5)}");
+            }
+
+            writer.WriteLine($"theme report: themes={themes.Themes.Count} belowTheRule={problems} file={path}");
+            writer.Flush();
+            return problems == 0 ? 0 : 4;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"theme-report failed: {ex.GetType().Name}: {ex.Message}");
+            return 7;
+        }
+    }
+
+    private static System.Windows.Media.Color ColorOf(ResourceDictionary resources, string key) =>
+        resources[key] is System.Windows.Media.SolidColorBrush brush
+            ? brush.Color
+            : throw new InvalidOperationException($"resource {key} is not a solid colour brush");
+
+    /// <summary>Puts a translucent colour over an opaque one, which is what the screen really shows.</summary>
+    private static System.Windows.Media.Color Composite(
+        System.Windows.Media.Color top,
+        System.Windows.Media.Color bottom)
+    {
+        var alpha = top.A / 255.0;
+        byte Mix(byte t, byte b) => (byte)Math.Round((t * alpha) + (b * (1 - alpha)));
+
+        return System.Windows.Media.Color.FromRgb(Mix(top.R, bottom.R), Mix(top.G, bottom.G), Mix(top.B, bottom.B));
+    }
+
+    /// <summary>WCAG relative luminance and contrast ratio, on the colours the theme actually ships.</summary>
+    private static double Contrast(System.Windows.Media.Color a, System.Windows.Media.Color b)
+    {
+        var la = Luminance(a);
+        var lb = Luminance(b);
+        var light = Math.Max(la, lb);
+        var dark = Math.Min(la, lb);
+        return (light + 0.05) / (dark + 0.05);
+    }
+
+    private static double Luminance(System.Windows.Media.Color color)
+    {
+        static double Channel(byte value)
+        {
+            var c = value / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+
+        return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
+    }
+
     private static int ScreenshotCores(string path, string size, string page)
     {
         try

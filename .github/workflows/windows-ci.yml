@@ -1101,6 +1101,20 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
+      - name: "Every theme on native Windows: the contrast its own colours produce"
+        shell: pwsh
+        run: |
+          # The design system requires body text at 4.5:1 against its surface in all six themes. That
+          # is a number the app can compute from the brushes it actually loads, so it does, on Windows.
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          $report = Join-Path $env:RUNNER_TEMP "theme-report.txt"
+          $proc = Start-Process -FilePath $exe -ArgumentList @('--theme-report', $report) -Wait -PassThru
+          if (-not (Test-Path $report)) { throw "the theme report was not written" }
+          foreach ($line in (Get-Content $report)) {
+            Write-Host ("::warning::" + ($line -replace '%', '%25'))
+          }
+          if ($proc.ExitCode -ne 0) { throw "a theme is below the 4.5:1 rule (exit $($proc.ExitCode))" }
+
       - name: "Core manager on native Windows: render the screen to a PNG"
         shell: pwsh
         run: |
