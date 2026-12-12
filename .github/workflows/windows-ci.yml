@@ -260,6 +260,22 @@ jobs:
             Write-Host "::warning::older-runner mitigation unreadable"
           }
 
+          # This runner has no OpenGL at all (the session refused with "wglCreateContext failed"), and
+          # the newer runner reaches the crash only because it has Mesa. The same Mesa version the
+          # newer runner reports - 24.3.4, llvmpipe - is installed here, so the machine stays the only
+          # difference between the two runs.
+          $mesa = Join-Path $work "mesa.7z"
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://github.com/pal1000/mesa-dist-win/releases/download/24.3.4/mesa3d-24.3.4-release-msvc.7z" `
+            -OutFile $mesa
+          $sevenZip = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $sevenZip)) { throw "7-Zip is missing on the runner" }
+          & $sevenZip x $mesa "-o$(Join-Path $work 'mesa')" -y | Out-Null
+          $mesaX64 = Join-Path $work "mesa\x64"
+          if (-not (Test-Path (Join-Path $mesaX64 "opengl32.dll"))) { throw "Mesa did not unpack an x64 opengl32.dll" }
+          Copy-Item (Join-Path $mesaX64 "*") "publish/win-x64/" -Force
+          Write-Host ("::warning::older-runner mesa installed: " + ((Get-Item (Join-Path $mesaX64 "opengl32.dll")).Length) + " bytes opengl32.dll")
+
           $zip = Join-Path $work "flycast.zip"
           Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
             -Uri "https://buildbot.libretro.com/nightly/windows/x86_64/latest/flycast_libretro.dll.zip" `
