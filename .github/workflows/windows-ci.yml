@@ -422,6 +422,52 @@ jobs:
 
           Get-Content $summary | Write-Host
 
+      - name: "Dreamcast diagnosis: three short sessions, the last words of each (diagnostic)"
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # KI-02: the Dreamcast session on this runner dies with 0xC0000409 on roughly one run in
+          # four, after the GL context is up. One run says nothing about a race, so this runs the
+          # same session three times and prints, per attempt, the exit code and the core's own last
+          # lines. Everything goes out as annotations, which are readable without a token.
+          $work = Join-Path $env:RUNNER_TEMP "dcverify"
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          $core = Join-Path $work "flycast_libretro.dll"
+          $rom = Join-Path $work "chroma.elf"
+          if (-not (Test-Path $core) -or -not (Test-Path $rom)) {
+            Write-Host "::warning::diagnosis skipped: the earlier step left no core or no ROM"
+            exit 0
+          }
+
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            $logsDir = Join-Path $env:LOCALAPPDATA "ZamanGames\logs"
+            $beforeLog = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
+            $beforeCount = if ($beforeLog) { @(Get-Content $beforeLog.FullName).Count } else { 0 }
+
+            $proc = Start-Process -FilePath $exe `
+              -ArgumentList @('--verify-core', $core, $rom, '120', 'dreamcast', 'Chroma Circuit') `
+              -Wait -PassThru
+
+            $log = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
+            $fresh = @()
+            if ($log) {
+              $all = @(Get-Content $log.FullName)
+              $fresh = if ($beforeLog -and $log.FullName -eq $beforeLog.FullName) { $all | Select-Object -Skip $beforeCount } else { $all }
+            }
+
+            Write-Host ("::warning::attempt " + $attempt + " exit=" + $proc.ExitCode)
+            $finished = $fresh | Select-String "verify-core finished" | Select-Object -Last 1
+            if ($finished) {
+              $text = ($finished.ToString() -replace '.*message="', '') -replace '".*', ''
+              Write-Host ("::warning::attempt " + $attempt + " " + ($text -replace '%', '%25'))
+            }
+            $lastWords = @($fresh | Select-String "core log" | Select-Object -Last 4)
+            foreach ($w in $lastWords) {
+              $text = ($w.ToString() -replace '.*message="', '') -replace '".*', ''
+              Write-Host ("::warning::attempt " + $attempt + " last: " + ($text -replace '%', '%25'))
+            }
+          }
+
       - name: Upload the Dreamcast verification summary
         if: always()
         uses: actions/upload-artifact@v4
