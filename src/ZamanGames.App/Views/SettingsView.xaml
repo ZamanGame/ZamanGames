@@ -26,7 +26,7 @@
                 <StackPanel>
                     <TextBlock x:Name="ThemeLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <ComboBox x:Name="ThemeBox" Width="260" Height="32" HorizontalAlignment="Right" FontSize="13" />
+                    <WrapPanel x:Name="ThemePanel" Orientation="Horizontal" />
                 </StackPanel>
             </Border>
 
@@ -34,10 +34,11 @@
                 <StackPanel>
                     <TextBlock x:Name="DataLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <TextBlock x:Name="DataPathText" FontSize="12" TextWrapping="Wrap" FlowDirection="LeftToRight"
-                               HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock x:Name="DataPathText" FontSize="12" TextWrapping="Wrap"
+                               HorizontalAlignment="Stretch" TextAlignment="Right"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
                     <Button x:Name="StorageButton" Width="200" Height="32" Margin="0,12,0,0"
-                            HorizontalAlignment="Right" />
+                            HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
 

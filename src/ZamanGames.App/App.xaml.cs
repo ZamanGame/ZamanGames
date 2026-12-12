@@ -17,6 +17,13 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // A screenshot run renders off-screen. Hardware compositing is what mirrors right-to-left
+        // text on the render targets used for checks, so these runs draw in software only.
+        if (e.Args.Any(a => a.StartsWith("--screenshot", StringComparison.OrdinalIgnoreCase)))
+        {
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        }
+
         // A crash in a diagnostic run has to leave its reason somewhere readable: the process dies
         // with a bare exit code otherwise, and the runner only shows the last stack line.
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -596,6 +603,102 @@ public partial class App : System.Windows.Application
         return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
     }
 
+    /// <summary>
+    /// Renders a laid-out element to a PNG. Text goes through a VisualBrush on a DrawingVisual rather
+    /// than RenderTargetBitmap.Render(element) directly: the direct path mirrors right-to-left text on
+    /// the render targets this app is checked on, which turned every screenshot into a geometry-only
+    /// artefact. The bitmap is then inspected the way a reader would see it.
+    /// </summary>
+    private static void RenderElementToPng(System.Windows.FrameworkElement root, string path)
+    {
+        var width = (int)Math.Max(1, root.ActualWidth);
+        var height = (int)Math.Max(1, root.ActualHeight);
+
+        // The off-screen path mirrors the tree horizontally for right-to-left content - the live
+        // window is correct, the bitmap is not - so the brush is drawn through a flip that puts the
+        // picture back the way the screen shows it. MirrorStatus() checks the result and the facts
+        // line carries the verdict, so a future runtime that stops mirroring is caught, not assumed.
+        var brush = new System.Windows.Media.VisualBrush(root) { Stretch = System.Windows.Media.Stretch.None };
+        brush.RelativeTransform = new System.Windows.Media.ScaleTransform(-1, 1, 0.5, 0.5);
+
+        var visual = new System.Windows.Media.DrawingVisual();
+        using (var context = visual.RenderOpen())
+        {
+            context.DrawRectangle(brush, null, new System.Windows.Rect(0, 0, width, height));
+        }
+
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
+    /// <summary>
+    /// Reads the rendered bitmap back and says which half the brand mark landed in. The mark sits at
+    /// the top of the right-hand rail in a right-to-left layout, so a mark in the left half means the
+    /// capture came out mirrored and the picture is not usable as visual evidence.
+    /// </summary>
+    private static string MirrorStatus(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var decoder = System.Windows.Media.Imaging.PngBitmapDecoder.Create(
+                stream,
+                System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+            var frame = decoder.Frames[0];
+            var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                frame, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+
+            var width = converted.PixelWidth;
+            var height = converted.PixelHeight;
+            var stride = width * 4;
+            var pixels = new byte[stride * height];
+            converted.CopyPixels(pixels, stride, 0);
+
+            long left = 0;
+            long right = 0;
+            var scanRows = Math.Max(1, height / 4);
+            for (var y = 0; y < scanRows; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    var index = (y * stride) + (x * 4);
+                    var blue = pixels[index];
+                    var green = pixels[index + 1];
+                    var red = pixels[index + 2];
+                    if (red > 180 && green is > 60 and < 150 && blue < 90)
+                    {
+                        if (x < width / 2)
+                        {
+                            left++;
+                        }
+                        else
+                        {
+                            right++;
+                        }
+                    }
+                }
+            }
+
+            if (left + right < 50)
+            {
+                return "mirror=unknown";
+            }
+
+            return right >= left ? "mirror=ok" : "mirror=flipped";
+        }
+        catch (Exception ex)
+        {
+            return "mirror=unknown (" + ex.GetType().Name + ")";
+        }
+    }
+
     /// <summary>Draws the first-paint window to a PNG, so it is looked at rather than assumed.</summary>
     private static int ScreenshotSplash(string path)
     {
@@ -607,22 +710,11 @@ public partial class App : System.Windows.Application
             window.UpdateLayout();
 
             var root = window.Content as System.Windows.FrameworkElement ?? window;
-            var width = (int)Math.Max(1, root.ActualWidth);
-            var height = (int)Math.Max(1, root.ActualHeight);
-            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
-                width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            bitmap.Render(root);
-
-            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
-            using (var stream = File.Create(path))
-            {
-                encoder.Save(stream);
-            }
+            RenderElementToPng(root, path);
 
             File.WriteAllText(
                 path + ".txt",
-                $"splash: {width}x{height} status={window.StatusLine()}{Environment.NewLine}");
+                $"splash: {(int)root.ActualWidth}x{(int)root.ActualHeight} status={window.StatusLine()} {MirrorStatus(path)}{Environment.NewLine}");
             window.Close();
             return 0;
         }
@@ -704,16 +796,7 @@ public partial class App : System.Windows.Application
             // The window's own size includes its frame; rendering the window would cut the bottom of
             // the client area, which is the part that matters. Render the content instead.
             var root = window.Content as System.Windows.FrameworkElement ?? window;
-            var width = (int)Math.Max(1, root.ActualWidth);
-            var height = (int)Math.Max(1, root.ActualHeight);
-            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
-                width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            bitmap.Render(root);
-
-            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
-            using var stream = File.Create(path);
-            encoder.Save(stream);
+            RenderElementToPng(root, path);
 
             // The layout's own numbers next to the picture: a CI job can print them, so the layout
             // can be judged from text when the image itself cannot be fetched.
@@ -730,7 +813,7 @@ public partial class App : System.Windows.Application
                 "settings" => "settings: " + window.PageTitleForCheck(),
                 _ => window.DescribeCoreListLayout(),
             };
-            File.WriteAllText(path + ".txt", facts + Environment.NewLine);
+            File.WriteAllText(path + ".txt", facts + " " + MirrorStatus(path) + Environment.NewLine);
             Console.WriteLine(facts);
 
             window.Close();
