@@ -90,7 +90,9 @@ Press-Button $handle '1'
 Save-WindowShot $handle '02-directory.png' | Out-Null
 Press-Button $handle '1'
 
-Start-Sleep -Seconds 6
+# The install itself is quick: the progress page is photographed straight away, before it turns into
+# the finish page, otherwise the picture is a second copy of the finish page.
+Start-Sleep -Milliseconds 400
 Save-WindowShot $handle '03-installing.png' | Out-Null
 
 # The last page has its own button, and pressing it closes the installer.
