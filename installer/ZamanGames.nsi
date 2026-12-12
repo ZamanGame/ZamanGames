@@ -83,7 +83,9 @@ UninstallIcon "${ICONFILE}"
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_FINISHPAGE_TITLE "${APP_NAME_AR} جاهز"
-!define MUI_FINISHPAGE_TEXT "تم التثبيت.$\r$\n$\r$\nتقدر تفتح البرنامج من الاختصار$\r$\nعلى سطح المكتب أو من قائمة ابدأ.$\r$\n$\r$\nبيانات المستخدم بتتخزن في:$\r$\n${DATA_DIR}"
+; The finish page's text control is short: the long version was cut off in the Windows screenshots
+; and the line naming the data folder never appeared. Four short lines fit.
+!define MUI_FINISHPAGE_TEXT "تم التثبيت.$\r$\n$\r$\nبياناتك بتتخزن في:$\r$\n${DATA_DIR}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "افتح ${APP_NAME_AR} دلوقتي"
 !insertmacro MUI_PAGE_FINISH
