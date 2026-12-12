@@ -1504,7 +1504,11 @@ jobs:
           # reused workspace would carry a game file out of the run. Homebrew counts too. Everything
           # the checks downloaded or installed goes, and what is left is checked rather than assumed.
           $exts = @('*.nes','*.sfc','*.smc','*.gb','*.gbc','*.gba','*.elf','*.ps-exe','*.iso','*.cue','*.bin','*.chd','*.gdi')
-          $roots = @($env:RUNNER_TEMP, (Join-Path $env:LOCALAPPDATA 'ZamanGames'), (Join-Path $env:RUNNER_TEMP 'installer-pages'))
+          $roots = @(
+            $env:RUNNER_TEMP,
+            (Join-Path $env:LOCALAPPDATA 'ZamanGames'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\ZamanGames'),
+            'publish/win-x64/firmware')
           $removed = 0
           foreach ($root in $roots) {
             if (-not (Test-Path $root)) { continue }
