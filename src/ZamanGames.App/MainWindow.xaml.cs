@@ -578,6 +578,28 @@ public partial class MainWindow : Window
     /// Controller centre. Every number on it comes from the database, and a dead zone dragged here is
     /// written to the mapping it belongs to, so what the screen shows is what the launch path uses.
     /// </summary>
+    private ZamanGames.Application.Input.IPadSource? _padSource;
+
+    /// <summary>
+    /// The pad the program reads. On Windows that is the XInput device; anywhere else it is a source
+    /// with nothing behind it, which reports that honestly instead of pretending a pad is there.
+    /// </summary>
+    private ZamanGames.Application.Input.IPadSource PadSource
+    {
+        get
+        {
+            if (_padSource is not null)
+            {
+                return _padSource;
+            }
+
+            _padSource = OperatingSystem.IsWindows()
+                ? new ZamanGames.Application.Input.XInputPadSource()
+                : new ZamanGames.Application.Input.FakePadSource("none", "no pad source");
+            return _padSource;
+        }
+    }
+
     private async Task ShowControllerCenterAsync(string? status = null)
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
@@ -587,6 +609,43 @@ public partial class MainWindow : Window
 
         var view = new ZamanGames.App.Views.ControllerCenterView();
         view.Load(_localizer, devices, maps, status);
+
+        var bindings = new ZamanGames.Application.Input.PadBindingService(db, PadSource);
+
+        view.SelfCheckRequested += (_, _) =>
+        {
+            var check = bindings.SelfCheck(Array.Empty<uint>());
+            view.ShowSelfCheck(ZamanGames.Application.Input.PadSelfCheckReport.Format(check));
+        };
+
+        view.BindRequested += async (_, action) =>
+        {
+            var target = maps.FirstOrDefault(map => map.IsDefault) ?? maps.FirstOrDefault();
+            if (target is null)
+            {
+                await ShowControllerCenterAsync(_localizer["controller.noMaps"]).ConfigureAwait(true);
+                return;
+            }
+
+            await ShowControllerCenterAsync(_localizer["controller.binding"]).ConfigureAwait(true);
+            var button = await bindings.CaptureAsync(TimeSpan.FromSeconds(8)).ConfigureAwait(true);
+            if (button is null)
+            {
+                await ShowControllerCenterAsync(_localizer["controller.bindTimeout"]).ConfigureAwait(true);
+                return;
+            }
+
+            var result = await bindings.BindAsync(target.Id, action, button.Value).ConfigureAwait(true);
+            var message = result switch
+            {
+                ZamanGames.Application.Input.BindResult.Bound =>
+                    string.Format(CultureInfo.CurrentCulture, _localizer["controller.bound"], action, _localizer.Number(button.Value)),
+                ZamanGames.Application.Input.BindResult.ButtonAlreadyUsed => _localizer["controller.bindTaken"],
+                _ => _localizer["controller.bindTimeout"],
+            };
+
+            await ShowControllerCenterAsync(message).ConfigureAwait(true);
+        };
 
         view.DeadZoneChanged += async (_, change) =>
         {

@@ -651,6 +651,168 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>
+    /// Measures the dead-zone slider from the rendered pixels: how wide the track is, how much of it
+    /// is filled, and where the thumb sits. The control's own properties can say one thing while the
+    /// picture says another, so the numbers that matter are read from the picture.
+    /// </summary>
+    private static string MeasureSliderPixels(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var decoder = System.Windows.Media.Imaging.PngBitmapDecoder.Create(
+                stream,
+                System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+            var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                decoder.Frames[0], System.Windows.Media.PixelFormats.Bgra32, null, 0);
+
+            var width = converted.PixelWidth;
+            var height = converted.PixelHeight;
+            var stride = width * 4;
+            var pixels = new byte[stride * height];
+            converted.CopyPixels(pixels, stride, 0);
+
+            static bool Accent(byte b, byte g, byte r) => r > 200 && g is > 80 and < 170 && b < 90;
+            static bool Bright(byte b, byte g, byte r) => r > 225 && g > 225 && b > 225;
+
+            // The row is chosen by its longest unbroken run of accent colour, not by its total accent
+            // count: orange text elsewhere on the screen has more pixels in a row than a thin bar.
+            var bestRow = -1;
+            var bestCount = 0;
+            var bestStart = 0;
+            var bestEnd = 0;
+            for (var y = height / 3; y < height; y++)
+            {
+                var runStart = -1;
+                for (var x = 0; x < width; x++)
+                {
+                    var index = (y * stride) + (x * 4);
+                    var accent = Accent(pixels[index], pixels[index + 1], pixels[index + 2]);
+                    if (accent && runStart < 0)
+                    {
+                        runStart = x;
+                    }
+                    else if (!accent && runStart >= 0)
+                    {
+                        var runLength = x - runStart;
+                        if (runLength > bestCount)
+                        {
+                            bestCount = runLength;
+                            bestRow = y;
+                            bestStart = runStart;
+                            bestEnd = x - 1;
+                        }
+
+                        runStart = -1;
+                    }
+                }
+
+                if (runStart >= 0 && width - runStart > bestCount)
+                {
+                    bestCount = width - runStart;
+                    bestRow = y;
+                    bestStart = runStart;
+                    bestEnd = width - 1;
+                }
+            }
+
+            if (bestRow < 0 || bestCount < 20)
+            {
+                return "sliderPixels=none";
+            }
+
+            // A rounded bar is anti-aliased at its top and bottom rows, where the neighbouring pixels
+            // are neither track nor background. The measurement is taken from the widest row near the
+            // accent run instead of from one arbitrary row.
+            var widest = 0;
+            var chosenRow = bestRow;
+            var chosenLeft = bestStart;
+            var chosenRight = bestEnd;
+            for (var candidate = Math.Max(0, bestRow - 3); candidate <= Math.Min(height - 1, bestRow + 3); candidate++)
+            {
+                var (candidateLeft, candidateRight) = WalkTrack(pixels, stride, width, candidate, bestStart, bestEnd);
+                if (candidateRight - candidateLeft > widest)
+                {
+                    widest = candidateRight - candidateLeft;
+                    chosenRow = candidate;
+                    chosenLeft = candidateLeft;
+                    chosenRight = candidateRight;
+                }
+            }
+
+            bestRow = chosenRow;
+            var left = chosenLeft;
+            var right = chosenRight;
+
+            var thumbCentre = -1;
+            for (var x = left; x <= right; x++)
+            {
+                var index = (bestRow * stride) + (x * 4);
+                if (Bright(pixels[index], pixels[index + 1], pixels[index + 2]))
+                {
+                    thumbCentre = x;
+                }
+            }
+
+            var trackWidth = right - left + 1;
+            var filled = bestEnd - bestStart + 1;
+            var ratio = trackWidth > 0 ? (double)filled / trackWidth : 0;
+            return string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                "sliderPixels=track{0}px filled{1}px ratio{2:0.00} thumbAt{3}",
+                trackWidth,
+                filled,
+                ratio,
+                thumbCentre < 0 ? "none" : ((double)(right - thumbCentre) / trackWidth).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "fromMin");
+        }
+        catch (Exception ex)
+        {
+            return "sliderPixels=error(" + ex.GetType().Name + ")";
+        }
+    }
+
+    /// <summary>Finds the ends of the slider track on one pixel row, starting from the filled run.</summary>
+    private static (int Left, int Right) WalkTrack(
+        byte[] pixels,
+        int stride,
+        int width,
+        int row,
+        int accentStart,
+        int accentEnd)
+    {
+        // The unfilled part of the track is anything clearly brighter than the card behind it, and it
+        // includes the anti-aliased pixels beside the thumb. The filled part continues while the pixel
+        // is still orange, which stops at the card edge rather than at the first blended pixel.
+        var left = accentStart;
+        while (left > 0)
+        {
+            var index = (row * stride) + ((left - 1) * 4);
+            var sum = pixels[index] + pixels[index + 1] + pixels[index + 2];
+            if (sum <= 200)
+            {
+                break;
+            }
+
+            left--;
+        }
+
+        var right = accentEnd;
+        while (right < width - 1)
+        {
+            var index = (row * stride) + ((right + 1) * 4);
+            if (pixels[index + 2] <= 150)
+            {
+                break;
+            }
+
+            right++;
+        }
+
+        return (left, right);
+    }
+
+    /// <summary>
     /// Reads the rendered bitmap back and says which half the brand mark landed in. The mark sits at
     /// the top of the right-hand rail in a right-to-left layout, so a mark in the left half means the
     /// capture came out mirrored and the picture is not usable as visual evidence.
@@ -827,7 +989,7 @@ public partial class App : System.Windows.Application
                 "emulators" => window.DescribeEmulatorState(),
                 "downloads" => "downloads: " + window.PageTitleForCheck(),
                 "settings" => "settings: " + window.PageTitleForCheck(),
-                "controller" => window.DescribeControllerCenter(),
+                "controller" => window.DescribeControllerCenter() + " " + MeasureSliderPixels(path),
                 _ => window.DescribeCoreListLayout(),
             };
             File.WriteAllText(

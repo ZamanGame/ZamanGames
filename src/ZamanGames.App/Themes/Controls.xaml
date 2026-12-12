@@ -47,14 +47,16 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Grid Height="24" Background="Transparent">
-                        <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
-                                Background="{DynamicResource SurfaceBrush}" />
+                        <!-- The whole track is drawn first in a tone that is visibly lighter than the card,
+                             so the filled part, the empty part and the card are three different colours. -->
+                        <Border Height="6" CornerRadius="3" VerticalAlignment="Center" Opacity="0.28"
+                                Background="{DynamicResource TextSecondaryBrush}" />
                         <Track x:Name="PART_Track" VerticalAlignment="Center">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Command="Slider.DecreaseLarge" Focusable="False" Cursor="Hand">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4" CornerRadius="2"
+                                            <Border Height="6" CornerRadius="3"
                                                     Background="{DynamicResource AccentBrush}" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
@@ -73,7 +75,7 @@
                                 <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Background="Transparent" Height="4" />
+                                            <Border Background="Transparent" Height="6" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>

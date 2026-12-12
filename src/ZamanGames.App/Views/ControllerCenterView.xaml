@@ -39,6 +39,11 @@
                     <TextBlock x:Name="ButtonsHintText" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
                     <UniformGrid x:Name="ButtonPanel" Columns="8" Rows="2" />
+                    <Button x:Name="SelfCheckButton" Height="32" Margin="0,10,0,0" Padding="16,0"
+                            HorizontalAlignment="Left" />
+                    <TextBlock x:Name="SelfCheckText" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                               FlowDirection="LeftToRight" HorizontalAlignment="Left" Visibility="Collapsed"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
                 </StackPanel>
             </Border>
         </StackPanel>

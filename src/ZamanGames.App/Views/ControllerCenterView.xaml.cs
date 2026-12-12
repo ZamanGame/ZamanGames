@@ -24,6 +24,12 @@ public partial class ControllerCenterView : UserControl
     /// <summary>Raised when the user asks for the standard pad layout to be written.</summary>
     public event EventHandler? DefaultMapRequested;
 
+    /// <summary>Raised when the user asks the program to report what it can see of the pad.</summary>
+    public event EventHandler? SelfCheckRequested;
+
+    /// <summary>Raised with the action the user wants to bind to the next button they press.</summary>
+    public event EventHandler<string>? BindRequested;
+
     private int _deviceCount;
     private int _mapCount;
     private int _buttonCount;
@@ -143,25 +149,37 @@ public partial class ControllerCenterView : UserControl
             }
         }
 
+        SelfCheckButton.Content = new TextBlock
+        {
+            Text = localizer["controller.selfCheck"],
+            TextAlignment = TextAlignment.Center,
+        };
+        SelfCheckButton.Click += (_, _) => SelfCheckRequested?.Invoke(this, EventArgs.Empty);
+
         ButtonsLabel.Text = localizer["controller.buttons"];
         ButtonsHintText.Text = localizer["controller.buttonsHint"];
+        // Each cell is a button: pressing it starts a capture for that action, so a binding is made by
+        // pressing the pad rather than by typing a number.
         ButtonPanel.Children.Clear();
         foreach (var (name, id) in ControllerCenterService.StandardButtons)
         {
-            ButtonPanel.Children.Add(new Border
+            var cell = new Button
             {
-                Background = (Brush)FindResource("SurfaceBrush"),
-                CornerRadius = new CornerRadius(6),
-                Margin = new Thickness(0, 0, 6, 6),
-                Padding = new Thickness(10, 6, 10, 6),
-                Child = new TextBlock
+                Content = new TextBlock
                 {
                     Text = $"{name} = {localizer.Number(id)}",
                     FontSize = 12,
                     FlowDirection = FlowDirection.LeftToRight,
-                    Foreground = (Brush)FindResource("TextSecondaryBrush"),
                 },
-            });
+                Margin = new Thickness(0, 0, 4, 4),
+                Padding = new Thickness(6, 4, 6, 4),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                ToolTip = localizer["controller.bindHint"],
+            };
+
+            var action = name;
+            cell.Click += (_, _) => BindRequested?.Invoke(this, action);
+            ButtonPanel.Children.Add(cell);
         }
     }
 
@@ -236,6 +254,13 @@ public partial class ControllerCenterView : UserControl
         sliderRow.Children.Add(slider);
         panel.Children.Add(sliderRow);
         return panel;
+    }
+
+    /// <summary>Shows the one line the user can copy and send, exactly as the program reported it.</summary>
+    public void ShowSelfCheck(string line)
+    {
+        SelfCheckText.Text = line;
+        SelfCheckText.Visibility = Visibility.Visible;
     }
 
     private static UIElement Line(string title, string detail, HorizontalAlignment far, TextAlignment farText)
