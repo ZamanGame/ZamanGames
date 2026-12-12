@@ -229,6 +229,14 @@ jobs:
           print('::warning::' + escaped)
           PY
 
+      - name: Fetch the installer pages from the run
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: installer-pages
+          path: installer-pages
+
       - name: Publish it on the ci-reports branch
         continue-on-error: true
         run: |
@@ -237,6 +245,7 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git checkout -B ci-reports
           git add -f ci-report.txt
+          if [ -d installer-pages ]; then git add -f installer-pages; fi
           if git diff --cached --quiet; then
             echo "nothing new to publish"
             exit 0
@@ -738,6 +747,31 @@ jobs:
             Write-Host ("::error::installer phase '" + $script:phase + "' failed: " + $_.Exception.GetType().FullName + " :: " + $record)
             exit 1
           }
+
+      - name: "The installer's own pages: a real press through each one, and a picture of each"
+        id: installershots
+        continue-on-error: true
+        shell: powershell
+        run: |
+          # Windows PowerShell on purpose: the UI Automation client lives in .NET Framework.
+          $setup = Get-ChildItem "publish" -Filter "ZamanGames-Setup-*.exe" | Select-Object -First 1
+          if (-not $setup) {
+            $candidate = Get-ChildItem "publish" -Filter "ZamanGames-Setup-*.exe" -ErrorAction SilentlyContinue
+            if (-not $candidate) { Write-Host "::error::no installer to walk through"; exit 1 }
+            $setup = $candidate
+          }
+          $out = Join-Path $env:RUNNER_TEMP "installer-pages"
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/capture-installer-pages.ps1 -Setup $setup.FullName -OutDir $out
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::walking the installer pages failed"; exit 1 }
+          Get-ChildItem $out | ForEach-Object { Write-Host ("page: " + $_.Name + " " + $_.Length + " bytes") }
+
+      - name: "Keep the installer pages as an artifact"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-pages
+          path: ${{ runner.temp }}/installer-pages
+          if-no-files-found: warn
 
       - name: "Build the C log shim so a core's own words are readable"
         shell: pwsh
