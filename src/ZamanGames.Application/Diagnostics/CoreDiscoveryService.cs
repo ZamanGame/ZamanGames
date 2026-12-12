@@ -84,6 +84,12 @@ public sealed class CoreDiscoveryService
             ["mame2003_plus"] = ("MAME 2003-Plus", new[] { "arcade" }),
         };
 
+    /// <summary>The consoles a known core can run, by core id. Empty for a core this build does not know.</summary>
+    public static IReadOnlyList<string> SystemsFor(string? coreId) =>
+        !string.IsNullOrWhiteSpace(coreId) && Known.TryGetValue(coreId, out var entry)
+            ? entry.Systems
+            : Array.Empty<string>();
+
     public async Task<CoreDiscoveryReport> DiscoverAsync(
         string rootPath,
         CancellationToken cancellationToken = default)
