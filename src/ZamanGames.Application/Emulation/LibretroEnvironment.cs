@@ -164,6 +164,10 @@ public sealed class LibretroEnvironment
     private readonly Dictionary<string, string> _variables = new(StringComparer.OrdinalIgnoreCase);
     // A set, not a list: a real core asks the same question every frame, and a screen that lists
     // one declined command a thousand times tells the user nothing.
+    // The core calls this callback on its own thread while the app reads the list to report what a
+    // core asked for, so the set is guarded and every read gets a copy: enumerating the live set is
+    // what threw "Collection was modified after the enumerator was instantiated" and killed a run.
+    private readonly object _declinedLock = new();
     private readonly SortedSet<uint> _declined = new();
 
     /// <summary>
@@ -201,7 +205,16 @@ public sealed class LibretroEnvironment
     public bool NeedFullPath { get; private set; }
 
     /// <summary>Commands the core asked for that this frontend does not implement yet.</summary>
-    public IReadOnlyCollection<uint> DeclinedCommands => _declined;
+    public IReadOnlyCollection<uint> DeclinedCommands
+    {
+        get
+        {
+            lock (_declinedLock)
+            {
+                return _declined.ToArray();
+            }
+        }
+    }
 
     public bool ShutdownRequested { get; private set; }
 
@@ -359,7 +372,11 @@ public sealed class LibretroEnvironment
                 return true;
 
             default:
-                _declined.Add(command);
+                lock (_declinedLock)
+                {
+                    _declined.Add(command);
+                }
+
                 return false;
         }
     }

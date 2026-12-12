@@ -152,4 +152,28 @@ public sealed class LibretroContentInfoTests
             Marshal.FreeHGlobal(answer);
         }
     }
+
+    [Fact]
+    public async Task Reading_the_declined_commands_while_the_core_declines_more_does_not_throw()
+    {
+        // The core declines commands on its own thread while the app reports the list. Enumerating
+        // the live set threw "Collection was modified after the enumerator was instantiated" and
+        // killed a verification run on Windows.
+        var environment = new LibretroEnvironment("/data", "/saves", "ar");
+        var reader = Task.Run(() =>
+        {
+            for (var i = 0; i < 3000; i++)
+            {
+                _ = environment.DeclinedCommands;
+            }
+        });
+
+        for (var i = 0; i < 3000; i++)
+        {
+            environment.Handle(0x8000u + (uint)(i % 7), IntPtr.Zero);
+        }
+
+        await reader;
+        Assert.NotEmpty(environment.DeclinedCommands);
+    }
 }
