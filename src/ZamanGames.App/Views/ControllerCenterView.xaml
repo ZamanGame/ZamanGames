@@ -1,0 +1,46 @@
+<UserControl x:Class="ZamanGames.App.Views.ControllerCenterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource UiFont}"
+             Background="{DynamicResource BackgroundBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8,0,0">
+            <TextBlock x:Name="TitleText" Style="{StaticResource TitleText}" FontSize="28" Margin="0,0,0,12" />
+            <TextBlock x:Name="SummaryText" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,18"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+            <Border Style="{StaticResource CardBorder}" Padding="18" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="DevicesLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="DevicesEmptyText" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <StackPanel x:Name="DevicePanel" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="18" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="MapsLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="MapsEmptyText" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Button x:Name="CreateDefaultButton" Width="240" Height="32" Margin="0,0,0,10"
+                            HorizontalAlignment="Left" Visibility="Collapsed" />
+                    <StackPanel x:Name="MapPanel" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="18">
+                <StackPanel>
+                    <TextBlock x:Name="ButtonsLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="ButtonsHintText" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <WrapPanel x:Name="ButtonPanel" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

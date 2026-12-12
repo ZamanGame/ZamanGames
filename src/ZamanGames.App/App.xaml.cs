@@ -155,21 +155,24 @@ public partial class App : System.Windows.Application
         var settingsShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-settings", StringComparison.OrdinalIgnoreCase));
         if (settingsShot >= 0 && e.Args.Length > settingsShot + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[settingsShot + 1], "", page: "settings"));
+            Shutdown(ScreenshotCores(
+                e.Args[settingsShot + 1],
+                e.Args.Length > settingsShot + 2 ? e.Args[settingsShot + 2] : "",
+                page: "settings"));
             return;
         }
 
         var downloadsShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-downloads", StringComparison.OrdinalIgnoreCase));
         if (downloadsShot >= 0 && e.Args.Length > downloadsShot + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[downloadsShot + 1], "", page: "downloads"));
+            Shutdown(ScreenshotCores(e.Args[downloadsShot + 1], e.Args.Length > downloadsShot + 2 ? e.Args[downloadsShot + 2] : "", page: "downloads"));
             return;
         }
 
         var emuShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-emulators", StringComparison.OrdinalIgnoreCase));
         if (emuShot >= 0 && e.Args.Length > emuShot + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[emuShot + 1], "", page: "emulators"));
+            Shutdown(ScreenshotCores(e.Args[emuShot + 1], e.Args.Length > emuShot + 2 ? e.Args[emuShot + 2] : "", page: "emulators"));
             return;
         }
 
@@ -183,28 +186,28 @@ public partial class App : System.Windows.Application
         var savesShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-saves", StringComparison.OrdinalIgnoreCase));
         if (savesShot >= 0 && e.Args.Length > savesShot + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[savesShot + 1], "", page: "saves"));
+            Shutdown(ScreenshotCores(e.Args[savesShot + 1], e.Args.Length > savesShot + 2 ? e.Args[savesShot + 2] : "", page: "saves"));
             return;
         }
 
         var aboutShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-about", StringComparison.OrdinalIgnoreCase));
         if (aboutShot >= 0 && e.Args.Length > aboutShot + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[aboutShot + 1], "", page: "about"));
+            Shutdown(ScreenshotCores(e.Args[aboutShot + 1], e.Args.Length > aboutShot + 2 ? e.Args[aboutShot + 2] : "", page: "about"));
             return;
         }
 
         var favoritesShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-favorites", StringComparison.OrdinalIgnoreCase));
         if (favoritesShot >= 0 && e.Args.Length > favoritesShot + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[favoritesShot + 1], "", page: "favorites"));
+            Shutdown(ScreenshotCores(e.Args[favoritesShot + 1], e.Args.Length > favoritesShot + 2 ? e.Args[favoritesShot + 2] : "", page: "favorites"));
             return;
         }
 
         var recentShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-recent", StringComparison.OrdinalIgnoreCase));
         if (recentShot >= 0 && e.Args.Length > recentShot + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[recentShot + 1], "", page: "recent"));
+            Shutdown(ScreenshotCores(e.Args[recentShot + 1], e.Args.Length > recentShot + 2 ? e.Args[recentShot + 2] : "", page: "recent"));
             return;
         }
 
@@ -813,7 +816,9 @@ public partial class App : System.Windows.Application
                 "settings" => "settings: " + window.PageTitleForCheck(),
                 _ => window.DescribeCoreListLayout(),
             };
-            File.WriteAllText(path + ".txt", facts + " " + MirrorStatus(path) + Environment.NewLine);
+            File.WriteAllText(
+                path + ".txt",
+                facts + " " + window.DescribePageScroll() + " " + MirrorStatus(path) + Environment.NewLine);
             Console.WriteLine(facts);
 
             window.Close();

@@ -1,0 +1,182 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using ZamanGames.Application.Controllers;
+using ZamanGames.Localization;
+
+namespace ZamanGames.App.Views;
+
+/// <summary>
+/// Controller centre: the pads the app has seen, the mappings that exist and the dead zone each one
+/// uses, plus the standard pad layout with the ids a core expects. A dead zone changed here is stored
+/// against the mapping it belongs to, so the number on screen is the number the launch path reads.
+/// </summary>
+public partial class ControllerCenterView : UserControl
+{
+    public ControllerCenterView()
+    {
+        InitializeComponent();
+    }
+
+    /// <summary>Raised when a dead zone is dragged to a new value; the window saves it.</summary>
+    public event EventHandler<(int ProfileId, double DeadZone)>? DeadZoneChanged;
+
+    /// <summary>Raised when the user asks for the standard pad layout to be written.</summary>
+    public event EventHandler? DefaultMapRequested;
+
+    public void Load(
+        Localizer localizer,
+        IReadOnlyList<ControllerDeviceRow> devices,
+        IReadOnlyList<ControllerMapRow> maps,
+        string? status)
+    {
+        var far = localizer.RightToLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        var farText = localizer.RightToLeft ? TextAlignment.Left : TextAlignment.Right;
+
+        TitleText.Text = localizer["nav.controllerCenter"];
+        SummaryText.Text = string.IsNullOrWhiteSpace(status) ? localizer["controller.summary"] : status!;
+
+        DevicesLabel.Text = localizer["controller.devices"];
+        DevicePanel.Children.Clear();
+        if (devices.Count == 0)
+        {
+            DevicesEmptyText.Text = localizer["controller.noDevices"];
+            DevicesEmptyText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            foreach (var device in devices)
+            {
+                DevicePanel.Children.Add(Line(
+                    $"{device.Name} — {device.Api} — {(device.IsConnected ? localizer["controller.connected"] : localizer["controller.lastSeen"])}",
+                    localizer["controller.lastSeenAt"] + " " + device.LastSeenAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm"),
+                    far,
+                    farText));
+            }
+        }
+
+        MapsLabel.Text = localizer["controller.maps"];
+        MapPanel.Children.Clear();
+        if (maps.Count == 0)
+        {
+            MapsEmptyText.Text = localizer["controller.noMaps"];
+            MapsEmptyText.Visibility = Visibility.Visible;
+            CreateDefaultButton.Content = new TextBlock { Text = localizer["controller.createDefault"], TextAlignment = TextAlignment.Center };
+            CreateDefaultButton.Visibility = Visibility.Visible;
+            CreateDefaultButton.Click += (_, _) => DefaultMapRequested?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            foreach (var map in maps)
+            {
+                MapPanel.Children.Add(MapRow(localizer, map, far, farText));
+            }
+        }
+
+        ButtonsLabel.Text = localizer["controller.buttons"];
+        ButtonsHintText.Text = localizer["controller.buttonsHint"];
+        ButtonPanel.Children.Clear();
+        foreach (var (name, id) in ControllerCenterService.StandardButtons)
+        {
+            ButtonPanel.Children.Add(new Border
+            {
+                Background = (Brush)FindResource("SurfaceBrush"),
+                CornerRadius = new CornerRadius(6),
+                Margin = new Thickness(0, 0, 6, 6),
+                Padding = new Thickness(10, 6, 10, 6),
+                Child = new TextBlock
+                {
+                    Text = $"{name} = {id}",
+                    FontSize = 12,
+                    FlowDirection = FlowDirection.LeftToRight,
+                    Foreground = (Brush)FindResource("TextSecondaryBrush"),
+                },
+            });
+        }
+    }
+
+    private UIElement MapRow(Localizer localizer, ControllerMapRow map, HorizontalAlignment far, TextAlignment farText)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+
+        var scope = map.Scope switch
+        {
+            ZamanGames.Domain.Enums.ControllerProfileScope.Global => localizer["controller.scopeGlobal"],
+            ZamanGames.Domain.Enums.ControllerProfileScope.Console => localizer["controller.scopeConsole"],
+            _ => localizer["controller.scopeGame"],
+        };
+
+        var heading = new TextBlock
+        {
+            Text = $"{map.Name} — {scope} — {map.ButtonCount} {localizer["controller.buttonsCount"]}",
+            FontSize = 13,
+            HorizontalAlignment = far,
+            TextAlignment = farText,
+            Foreground = (Brush)FindResource("TextPrimaryBrush"),
+        };
+        panel.Children.Add(heading);
+
+        var sliderRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = far };
+        var slider = new Slider
+        {
+            Minimum = 0.05,
+            Maximum = 0.40,
+            Value = map.DeadZone,
+            Width = 220,
+            TickFrequency = 0.05,
+            IsSnapToTickEnabled = true,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var value = new TextBlock
+        {
+            Text = map.DeadZone.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture),
+            FontSize = 12,
+            Width = 44,
+            Margin = new Thickness(10, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            FlowDirection = FlowDirection.LeftToRight,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+        };
+
+        var profileId = map.Id;
+        slider.ValueChanged += (_, args) =>
+        {
+            value.Text = args.NewValue.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture);
+            DeadZoneChanged?.Invoke(this, (profileId, args.NewValue));
+        };
+
+        sliderRow.Children.Add(new TextBlock
+        {
+            Text = localizer["controller.deadZone"],
+            FontSize = 12,
+            Margin = new Thickness(0, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+        });
+        sliderRow.Children.Add(slider);
+        sliderRow.Children.Add(value);
+        panel.Children.Add(sliderRow);
+        return panel;
+    }
+
+    private static UIElement Line(string title, string detail, HorizontalAlignment far, TextAlignment farText)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 8), HorizontalAlignment = far };
+        panel.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontSize = 13,
+            HorizontalAlignment = far,
+            TextAlignment = farText,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = detail,
+            FontSize = 11,
+            HorizontalAlignment = far,
+            TextAlignment = farText,
+            Opacity = 0.75,
+        });
+        return panel;
+    }
+}

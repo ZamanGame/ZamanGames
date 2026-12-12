@@ -49,6 +49,23 @@ public sealed class Localizer
         ["settings.launch"] = ("تشغيل الألعاب", "Launching games"),
         ["settings.launchText"] = ("اللعبة بتفتح في نافذة اللعب الكاملة جوه البرنامج، وبتتقفل لما ترجع. مفيش نافذة تانية ولا تصغير.", "A game opens in the full play surface inside the program and closes when you come back. No second window and no minimising."),
         ["nav.storage"] = ("أماكن التخزين", "Storage locations"),
+        ["nav.controllerCenter"] = ("مركز التحكم", "Controller centre"),
+        ["controller.summary"] = ("الدراعات اللي البرنامج شافها، والخرايط الموجودة، والمنطقة الميتة لكل خريطة.", "The pads the app has seen, the mappings that exist, and the dead zone each one uses."),
+        ["controller.devices"] = ("الدراعات", "Pads"),
+        ["controller.noDevices"] = ("مافيش دراع متسجل لحد الآن. وصّل دراع وافتح الشاشة تاني، وهيتسجل باسمه.", "No pad recorded yet. Plug one in and open this screen again and it will be recorded under its own name."),
+        ["controller.connected"] = ("متوصل", "connected"),
+        ["controller.lastSeen"] = ("مش متوصل", "not connected"),
+        ["controller.lastSeenAt"] = ("آخر مرة اتشاف:", "last seen:"),
+        ["controller.maps"] = ("الخرايط", "Mappings"),
+        ["controller.noMaps"] = ("مفيش خريطة دراع متسجلة. الخريطة القياسية بتكتب ترتيب الأزرار اللي كل الكورات بتفهمه.", "No controller mapping is recorded. The standard mapping writes the button order every core understands."),
+        ["controller.createDefault"] = ("اكتب الخريطة القياسية", "Write the standard mapping"),
+        ["controller.buttons"] = ("ترتيب الأزرار", "Button order"),
+        ["controller.buttonsHint"] = ("دي أرقام الأزرار اللي الكورات بتستقبلها، من غير أي تغيير.", "These are the button numbers the cores accept, unchanged."),
+        ["controller.buttonsCount"] = ("زرار", "buttons"),
+        ["controller.deadZone"] = ("المنطقة الميتة", "Dead zone"),
+        ["controller.scopeGlobal"] = ("لكل حاجة", "everything"),
+        ["controller.scopeConsole"] = ("لجهاز معيّن", "one console"),
+        ["controller.scopeGame"] = ("للعبة دي", "this game"),
         ["nav.downloads"] = ("التنزيلات والمكونات", "Downloads and components"),
         ["downloads.summary"] = ("عناصر في قائمة التنزيل: {0}", "Items in the download list: {0}"),
         ["downloads.empty"] = ("مفيش تنزيلات. أي مكوّن بينزّل هيظهر هنا بتقدمه، وتقدر توقفه في أي وقت.", "No downloads. Anything the program fetches appears here with its progress, and you can stop it at any time."),
@@ -383,6 +400,33 @@ public sealed class Localizer
     /// decimal separator, so an Arabic screen would mix "5" with Arabic text; this puts every digit
     /// in the same script the rest of the line is written in.
     /// </summary>
+    /// <summary>
+    /// A counted noun in the form the number takes. Arabic changes the noun with the count - one
+    /// عنصر, two عنصرين, three to ten عناصر, eleven and up عنصرًا - so a single "{0} عنصر" reads
+    /// wrong for almost every number a real library has.
+    /// </summary>
+    public string Entries(int count)
+    {
+        if (Language != AppLanguage.Arabic)
+        {
+            return count switch
+            {
+                0 => "no entries",
+                1 => "1 entry",
+                _ => $"{count} entries",
+            };
+        }
+
+        return count switch
+        {
+            0 => "مفيش عناصر",
+            1 => "عنصر واحد",
+            2 => "عنصرين",
+            >= 3 and <= 10 => Digits(count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " عناصر",
+            _ => Digits(count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " عنصرًا",
+        };
+    }
+
     public string Digits(string text)
     {
         if (Language != AppLanguage.Arabic || string.IsNullOrEmpty(text))

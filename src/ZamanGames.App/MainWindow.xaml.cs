@@ -485,7 +485,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["diag.title"];
+        SetPageTitle("diag.title");
     }
 
     private async void OnFavoritesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
@@ -561,6 +561,44 @@ public partial class MainWindow : Window
     private async void OnSettingsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         await ShowSettingsAsync().ConfigureAwait(true);
 
+    public async Task ShowControllerCenterForScreenshotAsync() => await ShowControllerCenterAsync().ConfigureAwait(true);
+
+    /// <summary>
+    /// Controller centre. Every number on it comes from the database, and a dead zone dragged here is
+    /// written to the mapping it belongs to, so what the screen shows is what the launch path uses.
+    /// </summary>
+    private async Task ShowControllerCenterAsync(string? status = null)
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var service = new ZamanGames.Application.Controllers.ControllerCenterService(db);
+        var devices = await service.DevicesAsync().ConfigureAwait(true);
+        var maps = await service.MapsAsync().ConfigureAwait(true);
+
+        var view = new ZamanGames.App.Views.ControllerCenterView();
+        view.Load(_localizer, devices, maps, status);
+
+        view.DeadZoneChanged += async (_, change) =>
+        {
+            var result = await service.SetDeadZoneAsync(change.ProfileId, change.DeadZone).ConfigureAwait(true);
+            if (result == ZamanGames.Application.Controllers.DeadZoneResult.OutOfRange)
+            {
+                await ShowControllerCenterAsync(_localizer["controller.deadZoneRange"]).ConfigureAwait(true);
+            }
+        };
+
+        view.DefaultMapRequested += async (_, _) =>
+        {
+            var created = await service.EnsureDefaultMapAsync().ConfigureAwait(true);
+            await ShowControllerCenterAsync(
+                created > 0 ? _localizer["controller.defaultCreated"] : _localizer["controller.defaultExists"]).ConfigureAwait(true);
+        };
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        SetPageTitle("nav.controllerCenter");
+    }
+
     /// <summary>The settings screen, opened the same way a click would open it.</summary>
     public async Task ShowSettingsForScreenshotAsync() => await ShowSettingsAsync().ConfigureAwait(true);
 
@@ -620,7 +658,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.settings"];
+        SetPageTitle("nav.settings");
     }
 
     private async void OnDownloadsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
@@ -637,7 +675,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.downloads"];
+        SetPageTitle("nav.downloads");
         return Task.CompletedTask;
     }
 
@@ -687,7 +725,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.emulators"];
+        SetPageTitle("nav.emulators");
         return Task.CompletedTask;
     }
 
@@ -779,7 +817,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.saves"];
+        SetPageTitle("nav.saves");
     }
 
     private static string FormatSize(long bytes) =>
@@ -801,7 +839,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.about"];
+        SetPageTitle("nav.about");
         return Task.CompletedTask;
     }
 
@@ -1034,7 +1072,7 @@ public partial class MainWindow : Window
         PageHost.Content = host;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.cores"];
+        SetPageTitle("nav.cores");
 
         // A card half-visible at the bottom edge reads as a broken screen. The list's own height is
         // pinned to a whole number of cards instead, so whatever does not fit is reachable by
@@ -1158,7 +1196,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.consoles"];
+        SetPageTitle("nav.consoles");
     }
 
     private CancellationTokenSource? _storageScanCancellation;
@@ -1237,7 +1275,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["storage.title"];
+        SetPageTitle("storage.title");
     }
 
     private async Task RunStorageScanAsync(
@@ -1326,7 +1364,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["nav.library"];
+        SetPageTitle("nav.library");
     }
 
     private async Task ToggleFavoriteAsync(GameCard card)
@@ -1377,7 +1415,7 @@ public partial class MainWindow : Window
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
-        PageTitleText.Text = _localizer["details.title"];
+        SetPageTitle("details.title");
     }
 
     /// <summary>
@@ -1631,6 +1669,115 @@ public partial class MainWindow : Window
             game.Artwork.FirstOrDefault(a => a.IsPrimary && a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)?.Path);
     }
 
+    /// <summary>
+    /// Sets the page title and moves the rail marker onto the page being shown. One helper, called
+    /// from every screen, so the marker cannot drift away from the screen the user is looking at.
+    /// </summary>
+    /// <summary>
+    /// The scrolling facts for the page on screen: whether the content is taller than the window, and
+    /// whether the last of it can actually be reached. A screen whose end cannot be reached is a bug
+    /// that a picture of the top of it will never show.
+    /// </summary>
+    public string DescribePageScroll()
+    {
+        var rail = DescribeScroller(NavScroll, "rail");
+        var content = FindScrollViewer(PageHost.Content as System.Windows.DependencyObject);
+        return content is null ? rail + " content=none" : rail + " " + DescribeScroller(content, "content");
+    }
+
+    private static string DescribeScroller(System.Windows.Controls.ScrollViewer? scroller, string label)
+    {
+        if (scroller is null)
+        {
+            return label + "=none";
+        }
+
+        scroller.UpdateLayout();
+        var overflow = scroller.ScrollableHeight;
+        var reachedEnd = overflow <= 0.5;
+        if (overflow > 0.5)
+        {
+            scroller.ScrollToEnd();
+            scroller.UpdateLayout();
+            reachedEnd = Math.Abs(scroller.VerticalOffset - scroller.ScrollableHeight) <= 1.0;
+            scroller.ScrollToTop();
+            scroller.UpdateLayout();
+        }
+
+        return string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            "{0}=extent{1:0}/viewport{2:0}/overflow{3:0}/reachedEnd{4}",
+            label,
+            scroller.ExtentHeight,
+            scroller.ViewportHeight,
+            overflow,
+            reachedEnd);
+    }
+
+    private static System.Windows.Controls.ScrollViewer? FindScrollViewer(System.Windows.DependencyObject? root)
+    {
+        if (root is null)
+        {
+            return null;
+        }
+
+        if (root is System.Windows.Controls.ScrollViewer found)
+        {
+            return found;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = FindScrollViewer(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+            if (child is not null)
+            {
+                return child;
+            }
+        }
+
+        return null;
+    }
+
+    private void SetPageTitle(string key)
+    {
+        PageTitleText.Text = _localizer[key];
+        SetActiveNav(key);
+    }
+
+    private void SetActiveNav(string key)
+    {
+        var items = new (string Key, System.Windows.Controls.TextBlock Item)[]
+        {
+            ("nav.home", NavHome),
+            ("nav.library", NavLibrary),
+            ("nav.favorites", NavFavorites),
+            ("nav.recent", NavRecent),
+            ("nav.consoles", NavConsoles),
+            ("nav.arcade", NavArcade),
+            ("nav.retro", NavRetro),
+            ("nav.downloads", NavDownloads),
+            ("nav.emulators", NavEmulators),
+            ("nav.cores", NavCores),
+            ("nav.controllerCenter", NavControllers),
+            ("nav.saves", NavSaves),
+            ("nav.settings", NavSettings),
+            ("nav.about", NavAbout),
+        };
+
+        var accent = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        var normal = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush");
+        var controllerAliases = new[] { "nav.controllers" };
+
+        foreach (var (itemKey, item) in items)
+        {
+            var active = string.Equals(itemKey, key, StringComparison.Ordinal) ||
+                         (itemKey == "nav.controllerCenter" && controllerAliases.Contains(key));
+            item.Foreground = active ? accent : normal;
+            item.FontWeight = active ? FontWeights.Bold : FontWeights.Normal;
+        }
+    }
+
     private async void OnLibraryClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         await ShowLibraryAsync().ConfigureAwait(true);
@@ -1641,7 +1788,7 @@ public partial class MainWindow : Window
         PageHost.Visibility = Visibility.Collapsed;
         PageHost.Content = null;
         DashboardPanel.Visibility = Visibility.Visible;
-        PageTitleText.Text = _localizer["nav.home"];
+        SetPageTitle("nav.home");
     }
 
     private CancellationTokenSource? _scanCancellation;
@@ -1755,7 +1902,7 @@ public partial class MainWindow : Window
         NavSaves.Text = _localizer["nav.saves"];
         NavSettings.Text = _localizer["nav.settings"];
         NavAbout.Text = _localizer["nav.about"];
-        PageTitleText.Text = _localizer["nav.home"];
+        SetPageTitle("nav.home");
         SubtitleText.Text = _localizer["home.subtitle"];
         ThemeLabel.Text = _localizer["action.theme"];
         LanguageButton.Content = _localizer.RightToLeft ? "English" : "العربية";

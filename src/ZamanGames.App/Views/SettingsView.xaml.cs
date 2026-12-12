@@ -79,7 +79,7 @@ public partial class SettingsView : UserControl
         PathPanel.Children.Clear();
         foreach (var row in dataPaths)
         {
-            var line = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            var line = new Grid { Margin = new Thickness(0, 0, 0, 6) };
             // In a right-to-left grid the first column is the right-hand one, so the button sits at the
             // edge the eye starts from and the path reads away from it.
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -93,7 +93,7 @@ public partial class SettingsView : UserControl
             var text = new StackPanel { HorizontalAlignment = far };
             text.Children.Add(new TextBlock
             {
-                Text = localizer[KindKey(row.Kind)],
+                Text = localizer[KindKey(row.Kind)] + "  ·  " + localizer.Entries(row.EntryCount),
                 FontSize = 13,
                 HorizontalAlignment = far,
                 TextAlignment = farText,
@@ -111,11 +111,7 @@ public partial class SettingsView : UserControl
             });
             text.Children.Add(new TextBlock
             {
-                Text = string.Format(
-                    System.Globalization.CultureInfo.CurrentCulture,
-                    localizer["settings.pathEntries"],
-                    row.EntryCount,
-                    row.IsOverridden ? localizer["settings.pathCustom"] : localizer["settings.pathDefault"]),
+                Text = row.IsOverridden ? localizer["settings.pathCustom"] : localizer["settings.pathDefault"],
                 FontSize = 11,
                 HorizontalAlignment = far,
                 TextAlignment = farText,
