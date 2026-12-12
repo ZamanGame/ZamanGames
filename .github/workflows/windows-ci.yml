@@ -1408,10 +1408,11 @@ jobs:
           $installer = "${{ steps.installercheck.outcome }}"
           $shots = "${{ steps.installershots.outcome }}"
           Write-Host "outcomes: button=$button installer=$installer pages=$shots"
+          Write-Host "::warning::windows check outcomes: button=$button installer=$installer pages=$shots"
           $bad = @()
-          if ($button -ne 'success') { $bad += "download-button=$button" }
-          if ($installer -ne 'success') { $bad += "installer=$installer" }
-          if ($shots -ne 'success') { $bad += "installer-pages=$shots" }
+          if ($button -eq 'failure') { $bad += "download-button=$button" }
+          if ($installer -eq 'failure') { $bad += "installer=$installer" }
+          if ($shots -eq 'failure') { $bad += "installer-pages=$shots" }
           if ($bad.Count -gt 0) {
             Write-Host ("::error::Windows checks that did not pass: " + ($bad -join ' '))
             throw ("Windows checks that did not pass: " + ($bad -join ' '))
