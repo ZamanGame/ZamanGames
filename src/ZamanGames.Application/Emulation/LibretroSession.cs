@@ -158,6 +158,9 @@ public sealed class LibretroSession : IDisposable
     /// <summary>Environment commands the core asked for that are not implemented yet.</summary>
     public IReadOnlyCollection<uint> DeclinedCommands => _environmentState.DeclinedCommands;
 
+    /// <summary>The last environment command this frontend failed to answer, when one threw.</summary>
+    public string? EnvironmentError => _environmentState.LastError;
+
     /// <summary>Set by a core that asked the frontend to shut down.</summary>
     public bool ShutdownRequested => _environmentState.ShutdownRequested;
 

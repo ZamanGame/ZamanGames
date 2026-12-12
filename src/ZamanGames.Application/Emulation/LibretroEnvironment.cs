@@ -208,7 +208,27 @@ public sealed class LibretroEnvironment
     /// <summary>Sets a core option value the core can read back through GET_VARIABLE.</summary>
     public void SetVariable(string key, string value) => _variables[key] = value;
 
+    /// <summary>The last exception this callback swallowed, if any. An exception that crosses back
+    /// into the core's own thread kills the process, so every command is answered instead.</summary>
+    public string? LastError { get; private set; }
+
     public bool Handle(uint command, IntPtr data)
+    {
+        try
+        {
+            return HandleCore(command, data);
+        }
+        catch (Exception ex)
+        {
+            // A frontend that throws across the ABI takes the whole process down with it, and the
+            // core cannot tell anyone why. The command is answered "no" instead, and the reason is
+            // kept so the session can report it.
+            LastError = $"{command}: {ex.GetType().Name}: {ex.Message}";
+            return false;
+        }
+    }
+
+    private bool HandleCore(uint command, IntPtr data)
     {
         if (Trace)
         {
