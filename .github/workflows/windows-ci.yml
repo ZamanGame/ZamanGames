@@ -283,6 +283,17 @@ jobs:
               $text = ($line.ToString() -replace '.*message="', '') -replace '".*', ''
               Write-Host ("::warning::older-runner dreamcast " + ($text -replace '%', '%25'))
             } else {
+              # No session line means the core refused the content or never started: say why.
+              $why = @(Get-Content $log.FullName) | Select-String "error=|refused|no opengl|OpenGL|declined=" | Select-Object -Last 3
+              foreach ($w in $why) {
+                $text = ($w.ToString() -replace '.*message="', '') -replace '".*', ''
+                Write-Host ("::warning::older-runner why: " + ($text -replace '%', '%25'))
+              }
+              $last = @(Get-Content $log.FullName) | Select-String "core log" | Select-Object -Last 2
+              foreach ($w in $last) {
+                $text = ($w.ToString() -replace '.*message="', '') -replace '".*', ''
+                Write-Host ("::warning::older-runner last: " + ($text -replace '%', '%25'))
+              }
               Write-Host "::warning::older-runner dreamcast wrote no verify-core line"
             }
           }
