@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.IO;
 using System.Windows;
 using Microsoft.EntityFrameworkCore;
@@ -226,6 +226,20 @@ public partial class App : System.Windows.Application
         {
             var size = e.Args.Length > libraryShot + 2 ? e.Args[libraryShot + 2] : "";
             Shutdown(ScreenshotCores(e.Args[libraryShot + 1], size, page: "library"));
+            return;
+        }
+
+        // CI recording: the window is walked through its own screens and then plays a real game while
+        // the window itself is written to PNG frames. A screen recorder on the runner has no desktop
+        // to grab, and gdigrab came back empty; the window's own pixels are the honest source, and the
+        // clip is assembled from them. The frames are the product, not a picture of it.
+        var tourIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--tour-frames", StringComparison.OrdinalIgnoreCase));
+        if (tourIndex >= 0 && e.Args.Length > tourIndex + 1)
+        {
+            var playSeconds = e.Args.Length > tourIndex + 2 && int.TryParse(e.Args[tourIndex + 2], out var parsedSeconds)
+                ? parsedSeconds
+                : 6;
+            RunTourFrames(e.Args[tourIndex + 1], playSeconds);
             return;
         }
 
@@ -1095,6 +1109,73 @@ public partial class App : System.Windows.Application
         {
             return "mirror=unknown (" + ex.GetType().Name + ")";
         }
+    }
+
+    /// <summary>
+    /// Walks the window through three of its own screens and then starts a real game in it, writing
+    /// the window to a PNG every 150 ms. The clip is built from those frames, so what it shows is the
+    /// window itself on this machine rather than a recording of a desktop that may not exist.
+    /// </summary>
+    private static void RunTourFrames(string directory, int playSeconds)
+    {
+        Directory.CreateDirectory(directory);
+        var window = new MainWindow
+        {
+            Width = 1280,
+            Height = 760,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = 0,
+            Top = 0,
+        };
+
+        var frame = 0;
+        var recording = true;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        timer.Tick += (_, _) =>
+        {
+            if (!recording)
+            {
+                return;
+            }
+
+            try
+            {
+                var root = window.Content as System.Windows.FrameworkElement ?? window;
+                RenderElementToPng(root, Path.Combine(directory, $"frame-{frame:D4}.png"));
+                frame++;
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException)
+            {
+                Console.Error.WriteLine($"tour frame failed: {ex.GetType().Name}: {ex.Message}");
+            }
+        };
+
+        window.Loaded += async (_, _) =>
+        {
+            timer.Start();
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                await window.ShowLibraryForScreenshotAsync();
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                await window.ShowCoresForScreenshotAsync();
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                Console.WriteLine("tour game: " + await window.TourStartGameAsync());
+                await Task.Delay(TimeSpan.FromSeconds(playSeconds));
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"tour step failed: {ex.GetType().Name}: {ex.Message}");
+            }
+
+            recording = false;
+            timer.Stop();
+            Console.WriteLine($"tour frames: {frame} written to {directory}");
+            window.Close();
+            Current.Shutdown(0);
+        };
+
+        window.Show();
     }
 
     /// <summary>Draws the first-paint window to a PNG, so it is looked at rather than assumed.</summary>

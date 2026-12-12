@@ -1,4 +1,4 @@
-# Real Windows verification lane.
+﻿# Real Windows verification lane.
 # GitLab is the source of truth for this project; this GitHub repository is a private
 # mirror used to run Windows jobs (see docs/TECHNICAL_DECISIONS.md, TD-007/TD-011/TD-014).
 # Runs on pushes to main and on pull requests, never on every branch commit.
@@ -799,31 +799,44 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          # gdigrab records the actual desktop while the real window is used, so the clip shows the
-          # product and not a rendering of it. ffmpeg ships with the runner image.
+          # The runner has no desktop for gdigrab to grab, and the first attempt came back empty for
+          # exactly that reason. The window writes its own pixels instead: the app walks through its
+          # screens, starts a real game, and every 150 ms the window is saved as a PNG. ffmpeg turns
+          # those frames into the clip.
           $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
-          if (-not $ffmpeg) { Write-Host "::error::ffmpeg is missing on the runner"; exit 1 }
+          if (-not $ffmpeg) {
+            Write-Host "installing ffmpeg"
+            choco install ffmpeg -y --no-progress | Out-Host
+            $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+          }
+          if (-not $ffmpeg) {
+            $zip = Join-Path $env:RUNNER_TEMP "ffmpeg.zip"
+            Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip
+            Expand-Archive -Path $zip -DestinationPath (Join-Path $env:RUNNER_TEMP "ffmpeg") -Force
+            $ffmpeg = (Get-ChildItem -Path (Join-Path $env:RUNNER_TEMP "ffmpeg") -Filter ffmpeg.exe -Recurse | Select-Object -First 1).FullName
+          }
+          if (-not $ffmpeg) { Write-Host "::error::ffmpeg could not be installed"; exit 1 }
+          Write-Host "ffmpeg: $ffmpeg"
+
           $exe = "publish/win-x64/ZamanGames.App.exe"
           if (-not (Test-Path $exe)) { Write-Host "::error::published app missing: $exe"; exit 1 }
 
-          # Written into the folder the installer pages already use: that artifact is the one the report
-          # job publishes, and a separate artifact was not reaching the branch.
           $out = Join-Path $env:RUNNER_TEMP "installer-pages"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $frames = Join-Path $env:RUNNER_TEMP "tour-frames"
+          New-Item -ItemType Directory -Force -Path $frames | Out-Null
           $mp4 = Join-Path $out "05-demo.mp4"
 
-          $rec = Start-Process -FilePath $ffmpeg -PassThru -ArgumentList @(
-            '-y', '-f', 'gdigrab', '-framerate', '15', '-t', '18', '-i', 'desktop',
-            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', $mp4)
-          Start-Sleep -Seconds 2
+          $app = Start-Process -FilePath $exe -ArgumentList @('--tour-frames', $frames, '6') -Wait -PassThru
+          Write-Host "tour exit code: $($app.ExitCode)"
+          $count = (Get-ChildItem -Path $frames -Filter *.png).Count
+          Write-Host "::warning::tour frames: $count"
+          if ($count -lt 40) { Write-Host "::error::too few frames to make a clip: $count"; exit 1 }
 
-          $app = Start-Process -FilePath $exe -ArgumentList @('--demo') -Wait -PassThru
-          Write-Host "demo exit code: $($app.ExitCode)"
-
-          $rec.WaitForExit()
+          & $ffmpeg -y -framerate 6.67 -i (Join-Path $frames "frame-%04d.png") -c:v libx264 -pix_fmt yuv420p -movflags +faststart $mp4
           if (-not (Test-Path $mp4)) { Write-Host "::error::no recording was written"; exit 1 }
           $bytes = (Get-Item $mp4).Length
-          Write-Host ("::warning::demo recording: $bytes bytes at $mp4")
+          Write-Host ("::warning::demo recording: $bytes bytes at $mp4 from $count frames")
           if ($bytes -lt 20000) { Write-Host "::error::the recording is too small to be real"; exit 1 }
 
       - name: "Keep the installer pages as an artifact"

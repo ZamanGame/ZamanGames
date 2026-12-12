@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -1868,7 +1868,7 @@ public partial class MainWindow : Window
     /// chosen by the system it declares; when there is none, the details panel says so with the
     /// reason instead of a play button that does nothing.
     /// </summary>
-    private async Task PlayGameAsync(ZamanGames.App.Views.GameDetailsView details, GameCard card)
+    private async Task PlayGameAsync(ZamanGames.App.Views.GameDetailsView? details, GameCard card)
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
         var game = await db.Games
@@ -1878,7 +1878,7 @@ public partial class MainWindow : Window
 
         if (game is null)
         {
-            details.SetStatus(string.Format(CultureInfo.CurrentCulture, _localizer["play.failed"], "unknown game"));
+            details?.SetStatus(string.Format(CultureInfo.CurrentCulture, _localizer["play.failed"], "unknown game"));
             return;
         }
 
@@ -1887,7 +1887,7 @@ public partial class MainWindow : Window
         var bios = new ZamanGames.Application.Bios.BiosService(AppPaths.DataRoot).Check(game.ConsoleSystem?.Slug);
         if (bios.NeedsBios && !bios.Satisfied)
         {
-            details.SetStatus(string.Format(
+            details?.SetStatus(string.Format(
                 CultureInfo.CurrentCulture,
                 _localizer["play.biosMissing"],
                 game.ConsoleSystem?.NameAr ?? string.Empty,
@@ -1916,7 +1916,7 @@ public partial class MainWindow : Window
                     ZamanGames.Localization.Bidi.Isolate(choice.Detail ?? string.Empty)),
                 _ => _localizer["play.noCore.noSystem"],
             };
-            details.SetStatus(reason);
+            details?.SetStatus(reason);
             return;
         }
 
@@ -1928,7 +1928,7 @@ public partial class MainWindow : Window
             // A core that needs a graphics context has not crashed: it said it cannot run here. The
             // screen says that instead of putting "crashed" around it.
             var template = crash == "preflight.needsGraphics" ? "play.coreNeedsGraphics" : "play.coreCrashed";
-            details.SetStatus(crash == "preflight.needsGraphics"
+            details?.SetStatus(crash == "preflight.needsGraphics"
                 ? string.Format(CultureInfo.CurrentCulture, _localizer[template], choice.Core.CoreId)
                 : string.Format(CultureInfo.CurrentCulture, _localizer[template], choice.Core.CoreId, _localizer[crash]));
             return;
@@ -1989,7 +1989,7 @@ public partial class MainWindow : Window
         if (error is not null)
         {
             view.Dispose();
-            details.SetStatus(string.Format(
+            details?.SetStatus(string.Format(
                 CultureInfo.CurrentCulture,
                 _localizer["play.failed"],
                 ZamanGames.Localization.Bidi.Isolate(error)));
@@ -2032,6 +2032,33 @@ public partial class MainWindow : Window
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = game.Title;
+    }
+
+    /// <summary>
+    /// CI recording: walks the window through its own screens and then starts a real game in it,
+    /// through the same path the play button takes, so a recording shows the product in use.
+    /// </summary>
+    public async Task<string> TourStartGameAsync()
+    {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var game = await db.Games
+            .Include(g => g.ConsoleSystem)
+            .Where(g => g.ConsoleSystemId != null)
+            .OrderBy(g => g.Title)
+            .FirstOrDefaultAsync()
+            .ConfigureAwait(true);
+        if (game is null)
+        {
+            return "no-game";
+        }
+
+        var card = new GameCard(
+            game.Id,
+            game.Title,
+            game.ConsoleSystem?.NameAr ?? string.Empty,
+            FilePath: game.FilePath);
+        await PlayGameAsync(null, card).ConfigureAwait(true);
+        return $"started game={game.Title}";
     }
 
     private async Task PickArtworkAsync(ZamanGames.App.Views.GameDetailsView view)
