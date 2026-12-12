@@ -1159,7 +1159,22 @@ public partial class App : System.Windows.Application
             window.UpdateLayout();
             var root = window.Content as System.Windows.FrameworkElement ?? window;
             RenderElementToPng(root, path);
-            File.WriteAllText(path + ".txt", $"home: theme={themeId} {MirrorStatus(path)}{Environment.NewLine}");
+            // The numbers behind the cards, written beside the picture. The cores card reads zero on
+            // this machine while a core is installed, and guessing why has already cost runs: the
+            // folder, the files in it and what discovery makes of them are recorded instead.
+            var coresFolder = System.IO.Path.Combine(AppPaths.DataRoot, "cores");
+            var coreFiles = Directory.Exists(coresFolder)
+                ? Directory.GetFiles(coresFolder).Select(f => System.IO.Path.GetFileName(f)).ToArray()
+                : Array.Empty<string>();
+            var discoveredCores = new ZamanGames.Application.Diagnostics.CoreDiscoveryService()
+                .DiscoverAsync(coresFolder).GetAwaiter().GetResult();
+            File.WriteAllText(
+                path + ".txt",
+                $"home: theme={themeId} {MirrorStatus(path)}{Environment.NewLine}" +
+                $"dataRoot={AppPaths.DataRoot}{Environment.NewLine}" +
+                $"coresRoot={AppPaths.CoresRoot}{Environment.NewLine}" +
+                $"coresFolder={coresFolder} files={coreFiles.Length} [{string.Join(",", coreFiles)}]{Environment.NewLine}" +
+                $"discovered={discoveredCores.Cores.Count} [{string.Join(",", discoveredCores.Cores.Select(c => c.CoreId))}]{Environment.NewLine}");
             window.Close();
             return 0;
         }
