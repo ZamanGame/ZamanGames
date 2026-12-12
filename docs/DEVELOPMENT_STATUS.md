@@ -151,9 +151,30 @@ What this does not prove: `RenderTargetBitmap` under Wine mirrors Arabic text, s
 visual evidence of anything. The pixels that count are the ones CI draws on Windows
 (`core manager screenshot on Windows`, 24324 bytes on the run for a3b5867).
 
+## Whole rows on every list (2026-12-12)
+
+The same fault appeared on three screens - a row sliced at the bottom edge, which reads as a drawing
+fault rather than as "there is more below" - and each is now sized to a whole number of rows and
+reports its own numbers:
+
+    library grid:  cards=11 rowHeight=308 viewport=616 wholeRows=2 remainder=0 clipped=False
+    console list:  rows=40  rowHeight=58  viewport=580 wholeRows=10 remainder=0 clipped=False
+    core list:     elements=8 cards=5 cardHeight=134.7 slot=746 viewport=680.4 fittedElements=7 clipped=False
+
+Verified under Wine at 1400x560, 1400x700 and 1400x820 with more content than fits: `remainder=0`
+(and `clipped=False`) on all three at all three heights. The console list had been snapping to a
+constant of 40 while each row really occupies 58 - the row's own margins were outside the constant -
+so it still cut a row by 28 pixels; it measures the row it actually has now. The core list counts its
+cards one at a time because a card whose text wraps is taller than its neighbours.
+
+Screenshots of these numbers can be produced on demand: `--screenshot-library`, `--screenshot-consoles`
+and `--screenshot-cores`, each writing a PNG plus a `<png>.txt` with the line above. The PNGs drawn by
+`RenderTargetBitmap` under Wine mirror Arabic text, so they are geometry evidence, not visual proof;
+the pixels that count come from the same modes on the Windows runner.
+
 ## Test count
 
-225 tests, all passing on Linux (2026-12-12). The suite covers the session pipeline, the declined
+236 tests, all passing on Linux (2026-12-12). The suite covers the session pipeline, the declined
 command list under concurrent access (KI-01), the verification environment gate, the self-check
 plan and run, the counted Arabic phrases, and the storage and library rules.
 
