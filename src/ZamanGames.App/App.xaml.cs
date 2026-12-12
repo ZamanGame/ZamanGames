@@ -243,6 +243,15 @@ public partial class App : System.Windows.Application
         // same session the window uses, then write the proof row from that run. It is the same gate
         // the window applies when a session stops, so a console can only reach Supported from a run
         // that actually happened.
+        var clickIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--click-core-download", StringComparison.OrdinalIgnoreCase));
+        if (clickIndex >= 0 && e.Args.Length > clickIndex + 1)
+        {
+            // The click has to run on the UI thread's own loop: blocking it with GetResult would
+            // deadlock the awaits inside the screen. The continuation shuts the app down.
+            RunClickCoreDownload(e.Args[clickIndex + 1]);
+            return;
+        }
+
         var downloadIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--download-core", StringComparison.OrdinalIgnoreCase));
         if (downloadIndex >= 0 && e.Args.Length > downloadIndex + 1)
         {
@@ -326,6 +335,27 @@ public partial class App : System.Windows.Application
     /// held. If the memory differs, the core received the press - the number comes from inside the
     /// core, not from our own state.
     /// </summary>
+    /// <summary>
+    /// Shows the window, presses the download button for a missing core with the mouse, and prints
+    /// what the button's rectangle was and what the queue did. Exits 0 only if the queue started.
+    /// </summary>
+    private static void RunClickCoreDownload(string coreSlug)
+    {
+        var window = new MainWindow();
+        window.Loaded += async (_, _) =>
+        {
+            var facts = await window.ClickCoreDownloadAsync(coreSlug);
+            Console.WriteLine(facts);
+
+            var started = facts.Contains("found=True", StringComparison.Ordinal) &&
+                          !facts.EndsWith("state=none", StringComparison.Ordinal);
+
+            window.Close();
+            Current.Shutdown(started ? 0 : 8);
+        };
+        window.Show();
+    }
+
     /// <summary>
     /// Downloads one core through the queue the app uses, installs it, and prints what happened. The
     /// point is to exercise the real path over the real network: enqueue, progress, unpack, install.

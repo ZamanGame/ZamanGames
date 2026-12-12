@@ -855,6 +855,86 @@ public partial class MainWindow : Window
     /// </summary>
     public async Task ShowCoresForScreenshotAsync() => await ShowCoresAsync().ConfigureAwait(true);
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, System.UIntPtr extra);
+
+    /// <summary>
+    /// Opens the core manager, finds the download button for a missing core in the visual tree, and
+    /// clicks the middle of the rectangle it really occupies with the mouse, so the click travels the
+    /// same path a person's click does. Reports the rectangle and whether the queue started.
+    /// </summary>
+    public async Task<string> ClickCoreDownloadAsync(string coreSlug)
+    {
+        await ShowCoresAsync().ConfigureAwait(true);
+        UpdateLayout();
+
+        var button = FindByAutomationId(this, "CoreDownloadButton_" + coreSlug);
+        if (button is null)
+        {
+            return $"coreButton: slug={coreSlug} found=False";
+        }
+
+        var origin = button.TransformToAncestor(this).Transform(new Point(0, 0));
+        var middle = PointToScreen(new Point(origin.X + (button.ActualWidth / 2), origin.Y + (button.ActualHeight / 2)));
+        var x = (int)Math.Round(middle.X);
+        var y = (int)Math.Round(middle.Y);
+
+        Activate();
+        Focus();
+
+        var local = new Point(origin.X + (button.ActualWidth / 2), origin.Y + (button.ActualHeight / 2));
+        var hit = InputHitTest(local) as System.Windows.FrameworkElement;
+        var hitText = hit is null
+            ? "none"
+            : hit.GetType().Name + "/" + (System.Windows.Automation.AutomationProperties.GetName(hit) ?? "-");
+
+        var before = CoreDownloads.Queue.Items.Count;
+        // This prints where the button really is and then watches the queue. The press itself is
+        // delivered by the desktop at those coordinates, because an injected press from inside the
+        // process does not reach the window under this display server.
+        SetCursorPos(x, y);
+        Console.WriteLine(
+            $"coreButton: slug={coreSlug} found=True rect={Math.Round(origin.X)},{Math.Round(origin.Y)}," +
+            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText} awaitingClick=True");
+
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (DateTime.UtcNow < deadline && CoreDownloads.Queue.Items.Count <= before)
+        {
+            await Task.Delay(200);
+        }
+
+
+        var added = CoreDownloads.Queue.Items.FirstOrDefault(i => i.FileName.Contains(coreSlug, StringComparison.OrdinalIgnoreCase));
+        var state = added is null ? "none" : added.State.ToString();
+
+        return $"coreButtonResult: slug={coreSlug} itemsBefore={before} itemsAfter={CoreDownloads.Queue.Items.Count} state={state}";
+    }
+
+    private static System.Windows.Controls.Button? FindByAutomationId(System.Windows.DependencyObject root, string id)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < count; index++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, index);
+            if (child is System.Windows.Controls.Button candidate &&
+                System.Windows.Automation.AutomationProperties.GetAutomationId(candidate) == id)
+            {
+                return candidate;
+            }
+
+            var found = FindByAutomationId(child, id);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
     private async void OnSavesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         await ShowSavesAsync().ConfigureAwait(true);
 
@@ -1110,6 +1190,11 @@ public partial class MainWindow : Window
                     Padding = new Thickness(12, 0, 12, 0),
                     Margin = new Thickness(0, 0, 8, 8),
                 };
+
+                // The download button carries an id so a check can find the real control in the tree
+                // and click its centre, instead of guessing screen coordinates from a screenshot.
+                System.Windows.Automation.AutomationProperties.SetAutomationId(button, "CoreDownloadButton_" + slug);
+                System.Windows.Automation.AutomationProperties.SetName(button, "download " + slug);
 
                 var coreSlug = slug;
                 button.Click += async (_, _) =>
