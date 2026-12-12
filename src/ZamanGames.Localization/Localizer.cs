@@ -137,6 +137,7 @@ public sealed class Localizer
         ["nav.saves"] = ("مدير الحفظ", "Save Manager"),
         ["nav.settings"] = ("الإعدادات", "Settings"),
         ["home.subtitle"] = ("المرحلة 2 — الثيمات والترجمة", "Phase 2 - themes and localization"),
+        ["home.recent"] = ("آخر الألعاب", "Recent games"),
         ["card.games"] = ("الألعاب", "Games"),
         ["card.cores"] = ("الكورات المسجّلة", "Registered cores"),
         ["card.database"] = ("حالة قاعدة البيانات", "Database state"),
