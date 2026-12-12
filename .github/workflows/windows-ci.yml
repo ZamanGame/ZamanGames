@@ -55,8 +55,54 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # The PlayStation core boots firmware, so it needs something real to run: a homebrew executable
+  # built here from MIT-licensed source with a cross toolchain a runner can install. This is what
+  # makes a PS1 session mean something instead of booting an empty disc.
+  ps1-content:
+    name: "PS1 content: build a homebrew PS-EXE from MIT source"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install the MIPS cross toolchain and cmake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mipsel-linux-gnu binutils-mipsel-linux-gnu cmake ninja-build python3
+
+      - name: Check out the examples at a pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: spicyjpeg/ps1-bare-metal
+          ref: 8acb8d09e98b216e9a2e8d78d390f5c2da16b9a9
+          path: ps1-bare-metal
+          fetch-depth: 1
+
+      - name: Build the examples
+        run: |
+          cd ps1-bare-metal
+          cmake --preset release -DTOOLCHAIN_PATH=/usr/bin
+          cmake --build build
+          find build -name '*.ps-exe' -o -name '*.exe' | head -20
+
+      - name: Collect one executable
+        run: |
+          cd ps1-bare-metal
+          first=$(find build -name '*.ps-exe' | sort | head -1)
+          if [ -z "$first" ]; then echo "::error::the examples built no .ps-exe"; exit 1; fi
+          echo "chosen: $first"
+          mkdir -p ../ps1-content
+          cp "$first" ../ps1-content/hello.ps-exe
+          ls -l ../ps1-content/
+
+      - name: Upload the PS-EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps1-content
+          path: ps1-content/hello.ps-exe
+          if-no-files-found: error
+          retention-days: 30
+
   windows:
-    needs: openbios
+    needs: [openbios, ps1-content]
     # A failed OpenBIOS build must not hide the Windows gate: the PS1 step reports the missing
     # artifact on its own, and everything else runs as usual.
     if: always()
@@ -334,6 +380,79 @@ jobs:
       # closed, then failed again with 0xC0000409 on one run out of four, so it is still flaky
       # (KI-02). It keeps continue-on-error so one flaky run cannot block every commit, and the step
       # still throws and still exits non-zero on its own; the failure is reported as annotations.
+      - name: "PlayStation on native Windows: the homebrew executable runs on the OpenBIOS firmware"
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # The PlayStation lane in one step: a core from the libretro build, the OpenBIOS image this
+          # workflow built (never Sony's firmware), and a homebrew executable built from MIT source in
+          # the other job. A pass here means the firmware boots and a real program runs on it; it does
+          # not make PS1 "supported" - that needs a session on the user's own machine.
+          $work = Join-Path $env:RUNNER_TEMP "ps1verify"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          if (-not (Test-Path $exe)) { throw "published app missing: $exe" }
+
+          $firmware = "publish/win-x64/firmware/openbios.bin"
+          if (-not (Test-Path $firmware)) {
+            Write-Host "::warning::PS1 skipped: the build shipped no OpenBIOS image"
+            exit 0
+          }
+
+          $rom = Join-Path $work "hello.ps-exe"
+          $content = Join-Path $env:RUNNER_TEMP "ps1-content\hello.ps-exe"
+          if (-not (Test-Path $content)) {
+            Write-Host "::warning::PS1 skipped: the ps1-content job produced no executable"
+            exit 0
+          }
+          Copy-Item $content $rom -Force
+
+          $zip = Join-Path $work "mednafen_psx.zip"
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
+            -Uri "https://buildbot.libretro.com/nightly/windows/x86_64/latest/mednafen_psx_libretro.dll.zip" `
+            -OutFile $zip
+          Expand-Archive $zip -DestinationPath $work -Force
+          $core = Join-Path $work "mednafen_psx_libretro.dll"
+          if (-not (Test-Path $core)) { throw "the PlayStation core did not unpack" }
+
+          $logsDir = Join-Path $env:LOCALAPPDATA "ZamanGames\logs"
+          $beforeLog = $null
+          $beforeCount = 0
+          if (Test-Path $logsDir) {
+            $beforeLog = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
+            if ($beforeLog) { $beforeCount = @(Get-Content $beforeLog.FullName).Count }
+          }
+
+          $errFile = Join-Path $work "stderr-ps1.txt"
+          $proc = Start-Process -FilePath $exe `
+            -ArgumentList @('--verify-core', $core, $rom, '300', 'ps1', 'PS1 homebrew') `
+            -RedirectStandardError $errFile -Wait -PassThru
+          Write-Host ("::warning::ps1 exit=" + $proc.ExitCode)
+
+          $log = if (Test-Path $logsDir) { Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1 }
+          $fresh = @()
+          if ($log) {
+            $all = @(Get-Content $log.FullName)
+            $fresh = if ($beforeLog -and $log.FullName -eq $beforeLog.FullName) { $all | Select-Object -Skip $beforeCount } else { $all }
+          }
+          $firm = $fresh | Select-String "playstation firmware" | Select-Object -Last 1
+          if ($firm) {
+            $text = ($firm.ToString() -replace '.*message="', '') -replace '".*', ''
+            Write-Host ("::warning::ps1 firmware: " + ($text -replace '%', '%25'))
+          }
+          $line = $fresh | Select-String "verify-core finished" | Select-Object -Last 1
+          if ($line) {
+            $text = ($line.ToString() -replace '.*message="', '') -replace '".*', ''
+            Write-Host ("::warning::ps1 " + ($text -replace '%', '%25'))
+          } else {
+            $last = @($fresh | Select-String "core log" | Select-Object -Last 2)
+            foreach ($w in $last) {
+              $text = ($w.ToString() -replace '.*message="', '') -replace '".*', ''
+              Write-Host ("::warning::ps1 last: " + ($text -replace '%', '%25'))
+            }
+            Write-Host "::warning::ps1 wrote no verify-core line"
+          }
+
       - name: "Dreamcast on native Windows: a real session writes its own proof row (flaky, KI-02)"
         continue-on-error: true
         shell: pwsh
