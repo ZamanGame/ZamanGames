@@ -2423,47 +2423,11 @@ public partial class MainWindow : Window
         };
 
         var db = services.GetRequiredService<ZamanDbContext>();
-
-        // The row of games under the counts. Without it the first screen was three numbers over a
-        // large empty area, which reads as a program with nothing in it.
-        var recent = await db.Games
-            .Include(g => g.ConsoleSystem)
-            .Include(g => g.Artwork)
-            .OrderByDescending(g => g.LastPlayedAt ?? DateTimeOffset.MinValue)
-            .ThenBy(g => g.Title)
-            .Take(8)
-            .ToListAsync()
-            .ConfigureAwait(true);
-        RecentTitle.Text = _localizer["home.recent"];
-        RecentGames.ItemsSource = recent
-            .Select(g => new ZamanGames.App.Views.GameCard(
-                g.Id,
-                g.Title,
-                g.ConsoleSystem?.NameAr ?? g.ConsoleSystem?.NameEn ?? string.Empty,
-                FilePath: g.FilePath,
-                CoverPath: g.Artwork
-                    .Where(a => a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)
-                    .Select(a => a.Path)
-                    .FirstOrDefault()))
-            .ToList();
-        RecentTitle.Visibility = recent.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var games = await db.Games.CountAsync().ConfigureAwait(true);
         GamesCountText.Text = games.ToString(CultureInfo.InvariantCulture);
 
         var registry = services.GetRequiredService<ICoreRegistry>();
-        // The card counts what is actually on the machine: cores found in the cores folder plus any
-        // registered adapter. Counting the registry alone told a person with a working core that
-        // they had none, because the only thing registered was a development adapter.
-        var coresFolder = Path.Combine(AppPaths.DataRoot, "cores");
-        var discovered = await new CoreDiscoveryService()
-            .DiscoverAsync(coresFolder)
-            .ConfigureAwait(true);
-        var discoveredIds = discovered.Cores
-            .Select(c => c.CoreId)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var installedCoreCount = discoveredIds.Count
-            + registry.Cores.Count(c => !discoveredIds.Contains(c.CoreId));
-        CoresCountText.Text = installedCoreCount.ToString(CultureInfo.InvariantCulture);
+        CoresCountText.Text = registry.Cores.Count.ToString(CultureInfo.InvariantCulture);
 
         // The line under the counts used to say "no real engine is integrated yet" whatever the
         // machine held, which stopped being true the moment a core ran a game. It now speaks only

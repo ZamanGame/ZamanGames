@@ -84,8 +84,8 @@ function Press-Button([IntPtr]$handle, [string]$automationId) {
 $process = Start-Process -FilePath $Setup -PassThru
 $handle = Get-Window $process
 
-# The welcome page was photographed the instant the window appeared, and one run produced a
-# 6 KB picture of a half-painted page. It gets the same moment the directory page got.
+# A picture taken the instant the window appears can catch a half-painted page; 900 ms costs
+# nothing and the page is complete in the frame.
 Start-Sleep -Milliseconds 900
 Save-WindowShot $handle '01-welcome.png' | Out-Null
 Press-Button $handle '1'

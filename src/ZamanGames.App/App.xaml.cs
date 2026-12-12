@@ -235,7 +235,7 @@ public partial class App : System.Windows.Application
         if (homeShot >= 0 && e.Args.Length > homeShot + 1)
         {
             var themeId = e.Args.Length > homeShot + 2 ? e.Args[homeShot + 2] : string.Empty;
-            RunScreenshotHome(e.Args[homeShot + 1], themeId);
+            Shutdown(ScreenshotHome(e.Args[homeShot + 1], themeId));
             return;
         }
 
@@ -1131,61 +1131,43 @@ public partial class App : System.Windows.Application
         }
     }
 
-    /// <summary>
-    /// Writes the home screen to a PNG in the theme it is given, then exits. It runs on the window's
-    /// own loop: blocking the UI thread on an await deadlocks, which is what hung a whole CI job for
-    /// fifteen minutes on the first attempt at this.
-    /// </summary>
-    private static void RunScreenshotHome(string path, string themeId)
+    /// <summary>Writes the home screen to a PNG in the theme it is given, then exits.</summary>
+    private static int ScreenshotHome(string path, string themeId)
     {
-        var window = new MainWindow
+        try
         {
-            Width = 1280,
-            Height = 760,
-            WindowStartupLocation = WindowStartupLocation.Manual,
-            Left = 0,
-            Top = 0,
-        };
-
-        window.Loaded += async (_, _) =>
-        {
-            try
+            var window = new MainWindow
             {
-                await window.RefreshForScreenshotAsync();
-                if (!string.IsNullOrWhiteSpace(themeId))
-                {
-                    window.ApplyThemeForScreenshot(themeId);
-                }
-
-                await window.Dispatcher.InvokeAsync(
-                    () => { },
-                    System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-                window.UpdateLayout();
-
-                var root = window.Content as System.Windows.FrameworkElement ?? window;
-                RenderElementToPng(root, path);
-
-                var coresFolder = System.IO.Path.Combine(AppPaths.DataRoot, "cores");
-                var coreFiles = Directory.Exists(coresFolder) ? Directory.GetFiles(coresFolder).Length : 0;
-                var discovered = new ZamanGames.Application.Diagnostics.CoreDiscoveryService()
-                    .DiscoverAsync(coresFolder).GetAwaiter().GetResult();
-                File.WriteAllText(
-                    path + ".txt",
-                    $"home: theme={themeId} {MirrorStatus(path)}{Environment.NewLine}" +
-                    $"coresFolder={coresFolder} files={coreFiles} discovered={discovered.Cores.Count}{Environment.NewLine}" +
-                    $"discoveredIds={string.Join(",", discovered.Cores.Select(c => c.CoreId))}{Environment.NewLine}");
-                Console.WriteLine($"screenshot-home: {path} cores={discovered.Cores.Count} files={coreFiles}");
-            }
-            catch (Exception ex)
+                Width = 1280,
+                Height = 760,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+            };
+            window.Show();
+            window.RefreshForScreenshotAsync().GetAwaiter().GetResult();
+            if (!string.IsNullOrWhiteSpace(themeId))
             {
-                Console.Error.WriteLine($"screenshot-home failed: {ex.GetType().Name}: {ex.Message}");
+                window.ApplyThemeForScreenshot(themeId);
             }
 
+            // Swapping the resource dictionary does not repaint what is already laid out: the first
+            // attempt produced a picture in the default theme. The layout is redone and the
+            // dispatcher is allowed to finish the resource change before the window is drawn.
+            window.UpdateLayout();
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
+            var root = window.Content as System.Windows.FrameworkElement ?? window;
+            RenderElementToPng(root, path);
+            File.WriteAllText(path + ".txt", $"home: theme={themeId} {MirrorStatus(path)}{Environment.NewLine}");
             window.Close();
-            Current.Shutdown(0);
-        };
-
-        window.Show();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"screenshot-home failed: {ex.GetType().Name}: {ex.Message}");
+            return 7;
+        }
     }
 
     /// <summary>Scans one folder into the library the way the Add games button does, then exits.</summary>
