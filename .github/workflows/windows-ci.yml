@@ -794,14 +794,6 @@ jobs:
           path: publish/ZamanGames-Setup-*.exe
           if-no-files-found: warn
 
-      - name: "Keep the installer pages as an artifact"
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: installer-pages
-          path: ${{ runner.temp }}/installer-pages
-          if-no-files-found: warn
-
       - name: "Record the program running: a real screen capture, not a mock"
         id: demorecording
         continue-on-error: true
@@ -834,12 +826,12 @@ jobs:
           Write-Host ("::warning::demo recording: $bytes bytes at $mp4")
           if ($bytes -lt 20000) { Write-Host "::error::the recording is too small to be real"; exit 1 }
 
-      - name: "Keep the recording as an artifact"
+      - name: "Keep the installer pages as an artifact"
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: demo-recording
-          path: ${{ runner.temp }}/demo-recording
+          name: installer-pages
+          path: ${{ runner.temp }}/installer-pages
           if-no-files-found: warn
 
       - name: "Build the C log shim so a core's own words are readable"
