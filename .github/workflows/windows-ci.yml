@@ -22,6 +22,31 @@ permissions:
   contents: read
 
 jobs:
+  # A build error used to cost a full thirteen-minute run before anyone saw it, three times over.
+  # This job does nothing but compile: two minutes, the first thing in the workflow, and the big job
+  # will not start unless it passes.
+  compile-only:
+    name: "Compile only: a build error is named in two minutes, not thirteen"
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Set up job
+        run: echo "compiling the solution in Release; no tests, no installer, no screenshots"
+      - uses: actions/checkout@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build (Release)
+        shell: pwsh
+        run: |
+          dotnet build ZamanGames.slnx -c Release --nologo
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the solution does not compile - this is the whole point of this job"
+            exit $LASTEXITCODE
+          }
+          Write-Host "::warning::the solution compiles in Release"
+
   # The PlayStation needs a firmware image to boot. What this project ships is OpenBIOS: an
   # open-source reimplementation under the MIT licence (Copyright (c) 2019 PCSX-Redux authors, from
   # https://github.com/pcsx-redux/nugget), built here from a pinned commit on a runner that has
@@ -414,7 +439,7 @@ jobs:
           }
 
   windows:
-    needs: [openbios, ps1-content]
+    needs: [compile-only, openbios, ps1-content]
     # A failed OpenBIOS build must not hide the Windows gate: the PS1 step reports the missing
     # artifact on its own, and everything else runs as usual.
     if: always()
