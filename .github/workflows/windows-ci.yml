@@ -459,9 +459,15 @@ jobs:
             $beforeLog = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
             $beforeCount = if ($beforeLog) { @(Get-Content $beforeLog.FullName).Count } else { 0 }
 
+            # stderr is kept: the child writes the fail-fast subcode there at the moment it dies,
+            # and that number names the guard that killed it (10 is a control-flow-guard rejection
+            # of an indirect call, 5 is a bad argument). Without the redirect it lands in the job log,
+            # which cannot be read without a token.
+            $errFile = Join-Path $work ("stderr-" + $attempt + ".txt")
+            $outFile = Join-Path $work ("stdout-" + $attempt + ".txt")
             $proc = Start-Process -FilePath $exe `
               -ArgumentList @('--verify-core', $core, $rom, '120', 'dreamcast', 'Chroma Circuit') `
-              -Wait -PassThru
+              -Wait -PassThru -RedirectStandardError $errFile -RedirectStandardOutput $outFile
 
             $log = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
             $fresh = @()
@@ -471,6 +477,12 @@ jobs:
             }
 
             Write-Host ("::warning::attempt " + $attempt + " exit=" + $proc.ExitCode)
+            if (Test-Path $errFile) {
+              $ff = @(Select-String -Path $errFile -Pattern 'fail-fast|guards:' -SimpleMatch:$false | Select-Object -Last 2)
+              foreach ($l in $ff) {
+                Write-Host ("::warning::attempt " + $attempt + " stderr: " + (($l.Line.Trim()) -replace '%', '%25'))
+              }
+            }
             $mitigation = $fresh | Select-String "mitigation=" | Select-Object -Last 1
             if ($mitigation) {
               $text = ($mitigation.ToString() -replace '.*message="', '') -replace '".*', ''

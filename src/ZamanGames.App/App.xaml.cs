@@ -50,7 +50,9 @@ public partial class App : System.Windows.Application
         // loads a core runs in its own process so a native fault cannot take the window with it.
         if (e.Args.Length > 0 && e.Args[0].Equals("--core-host", StringComparison.OrdinalIgnoreCase))
         {
+            ProcessMitigations.WatchForFailFast();
             Console.Error.WriteLine("core-host mitigation: " + ProcessMitigations.RelaxForJit());
+            Console.Error.WriteLine("core-host guards: " + ProcessMitigations.DescribeGuards());
             // Exit rather than Shutdown: the WPF application is not running yet in this mode, and
             // the exit code is what the app side reads to know the core faulted.
             // A Dreamcast core boots a whole BIOS in its emulated CPU and needs more stack than a
@@ -111,15 +113,19 @@ public partial class App : System.Windows.Application
         var verifyIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--verify-core", StringComparison.OrdinalIgnoreCase));
         if (verifyIndex >= 0)
         {
+            ProcessMitigations.WatchForFailFast();
             var mitigation = ProcessMitigations.RelaxForJit();
+            var guards = ProcessMitigations.DescribeGuards();
             Console.Error.WriteLine("verify-core mitigation: " + mitigation);
+            Console.Error.WriteLine("verify-core guards: " + guards);
             try
             {
                 Services.Logger.LogInformation(
                     new EventId(1106, "MITIGATION"),
-                    "verify-core mitigation={Mitigation} applied={Applied}",
+                    "verify-core mitigation={Mitigation} applied={Applied} guards={Guards}",
                     mitigation,
-                    ProcessMitigations.Applied);
+                    ProcessMitigations.Applied,
+                    guards);
             }
             catch (InvalidOperationException)
             {
