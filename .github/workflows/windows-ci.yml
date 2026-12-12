@@ -597,6 +597,10 @@ jobs:
             Write-Host "::error::button check: the download button was not found. app said: $flat"
             throw "the download button was not found on the core screen"
           }
+          if ($text -notmatch 'coreButtonResult: .*file=mgba_libretro\.dll\.zip') {
+            Write-Host "::error::button check: the press started a different core's download. app said: $flat"
+            throw "the press started the wrong core"
+          }
           if ($text -notmatch 'coreButtonResult: .*state=(Queued|Running|Done)') {
             Write-Host "::error::button check: the press did not start the queue. app said: $flat"
             throw "the press did not start the download queue"
@@ -607,71 +611,75 @@ jobs:
           }
 
       - name: "Build the installer on Windows, install it silently, and uninstall it without losing data"
+        id: installercheck
+        continue-on-error: true
         shell: pwsh
         run: |
-          # Every run produces a setup, not only a folder. This is also the only place the installer
-          # meets real Windows: it installs, writes its shortcuts, then uninstalls and must leave the
-          # user's data folder exactly where it was.
+          # Every run produces a setup, not only a folder, and this is the only place the installer
+          # meets real Windows. Each phase announces itself, so a failure says where it stopped
+          # instead of only that it stopped.
+          $ErrorActionPreference = 'Stop'
+          $script:phase = 'start'
+          function Phase([string]$name) { $script:phase = $name; Write-Host "::warning::installer phase: $name" }
+
           try {
-          Write-Host "installer step: start"
-          # The same NSIS the build agent uses, from the same download: a newer or older compiler on
-          # the runner makes "it builds here" meaningless. 3.08 is the version the .nsi is written for.
-          $nsisRoot = Join-Path $env:RUNNER_TEMP "nsis-3.08"
-          $makensis = Join-Path $nsisRoot "makensis.exe"
-          if (-not (Test-Path $makensis)) {
-            $zip = Join-Path $env:RUNNER_TEMP "nsis-3.08.zip"
-            Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 `
-              -Uri "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.08/nsis-3.08.zip" -OutFile $zip
-            Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP -Force
-            $makensis = Join-Path (Join-Path $env:RUNNER_TEMP "nsis-3.08") "makensis.exe"
-          }
-          if (-not (Test-Path $makensis)) { throw "NSIS 3.08 did not unpack on the runner" }
-          $version = (& $makensis /VERSION) -join ' '
-          Write-Host "installer step: makensis $version at $makensis"
-          $arabicNlf = Get-ChildItem (Join-Path $nsisRoot "Contrib\Language files") -Filter "Arabic.nlf" -ErrorAction SilentlyContinue
-          Write-Host "installer step: Arabic.nlf present: $([bool]$arabicNlf)"
+            $nsisRoot = Join-Path $env:RUNNER_TEMP "nsis-3.08"
+            $makensis = Join-Path $nsisRoot "makensis.exe"
+            if (-not (Test-Path $makensis)) {
+              $zip = Join-Path $env:RUNNER_TEMP "nsis-3.08.zip"
+              Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -Uri "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.08/nsis-3.08.zip" -OutFile $zip
+              Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP -Force
+              $makensis = Join-Path (Join-Path $env:RUNNER_TEMP "nsis-3.08") "makensis.exe"
+            }
+            if (-not (Test-Path $makensis)) { throw "NSIS 3.08 did not unpack on the runner" }
+            Write-Host ("makensis: " + ((& $makensis /VERSION) -join ' '))
+            Write-Host ("Arabic.nlf present: " + [bool](Get-ChildItem (Join-Path $nsisRoot "Contrib\Language files") -Filter "Arabic.nlf" -ErrorAction SilentlyContinue))
 
-          $root = (Get-Location).Path
-          $nsisLog = & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "/DBRANDBMP=$root\assets\installer-welcome.bmp" "/DHDRBMP=$root\assets\installer-header.bmp" "installer\ZamanGames.nsi" 2>&1
-          $nsisLog | ForEach-Object { Write-Host $_ }
-          if ($LASTEXITCODE -ne 0) {
-            # The compiler's own words are the only useful thing here, and the job log needs a token.
-            $lines = ($nsisLog | Where-Object { "$_" -match 'rror|arning|Invalid|missing' } | Select-Object -First 6) -join ' | '
-            Write-Host "::error::makensis failed with exit code $LASTEXITCODE :: $lines"
-            throw "makensis failed with exit code $LASTEXITCODE"
-          }
+            Phase 'makensis'
+            $root = (Get-Location).Path
+            $nsisLog = & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "/DBRANDBMP=$root\assets\installer-welcome.bmp" "/DHDRBMP=$root\assets\installer-header.bmp" "installer\ZamanGames.nsi" 2>&1
+            $nsisLog | ForEach-Object { Write-Host $_ }
+            if ($LASTEXITCODE -ne 0) { throw "makensis exited $LASTEXITCODE" }
 
-          $setup = Get-ChildItem "publish" -Filter "ZamanGames-Setup-*.exe" | Select-Object -First 1
-          if (-not $setup) { throw "no installer was produced" }
-          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash
-          Write-Host ("::warning::installer: " + $setup.Name + " " + $setup.Length + " bytes sha256=" + $hash)
+            Phase 'find-setup'
+            $setup = Get-ChildItem "publish" -Filter "ZamanGames-Setup-*.exe" | Select-Object -First 1
+            if (-not $setup) { throw "no installer was produced" }
+            $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash
+            Write-Host ("::warning::installer: " + $setup.Name + " " + $setup.Length + " bytes sha256=" + $hash)
 
-          $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
-          New-Item -ItemType Directory -Force -Path (Join-Path $dataRoot "data") | Out-Null
-          Set-Content (Join-Path $dataRoot "data\keepme.txt") "keep me"
+            Phase 'install'
+            $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
+            New-Item -ItemType Directory -Force -Path (Join-Path $dataRoot "data") | Out-Null
+            Set-Content (Join-Path $dataRoot "data\keepme.txt") "keep me"
 
-          $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw "silent install failed with exit code $($install.ExitCode)" }
-          $programs = Join-Path $env:LOCALAPPDATA "Programs\ZamanGames"
-          if (-not (Test-Path (Join-Path $programs "ZamanGames.App.exe"))) { throw "the program was not installed" }
-          if (-not (Test-Path (Join-Path $programs "Uninstall.exe"))) { throw "the uninstaller was not installed" }
-          Write-Host ("installed files: " + (Get-ChildItem $programs -Recurse -File).Count)
+            $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "silent install exited $($install.ExitCode)" }
 
-          $uninstall = Start-Process -FilePath (Join-Path $programs "Uninstall.exe") -ArgumentList '/S' -Wait -PassThru
-          if ($uninstall.ExitCode -ne 0) { throw "silent uninstall failed with exit code $($uninstall.ExitCode)" }
-          Start-Sleep -Seconds 2
-          $waited = 0
-          while ((Test-Path $programs) -and $waited -lt 20) { Start-Sleep -Seconds 1; $waited++ }
-          if (Test-Path $programs) { throw "the install folder survived the uninstall after $waited seconds" }
-          if (-not (Test-Path (Join-Path $dataRoot "data\keepme.txt"))) { throw "the uninstall deleted the user's data" }
-          Write-Host "installer: install and uninstall both clean, user data preserved"
+            Phase 'installed'
+            $programs = Join-Path $env:LOCALAPPDATA "Programs\ZamanGames"
+            if (-not (Test-Path (Join-Path $programs "ZamanGames.App.exe"))) { throw "the program was not installed" }
+            if (-not (Test-Path (Join-Path $programs "Uninstall.exe"))) { throw "the uninstaller was not installed" }
+            $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) "ZamanGames.lnk"
+            Write-Host ("desktop shortcut present: " + (Test-Path $shortcut))
+            Write-Host ("installed files: " + (Get-ChildItem $programs -Recurse -File).Count)
+
+            Phase 'uninstall'
+            $uninstall = Start-Process -FilePath (Join-Path $programs "Uninstall.exe") -ArgumentList '/S' -Wait -PassThru
+            if ($uninstall.ExitCode -ne 0) { throw "silent uninstall exited $($uninstall.ExitCode)" }
+
+            Phase 'verify-uninstalled'
+            $waited = 0
+            while ((Test-Path $programs) -and $waited -lt 20) { Start-Sleep -Seconds 1; $waited++ }
+            if (Test-Path $programs) { throw "the install folder survived the uninstall after $waited seconds" }
+            if (-not (Test-Path (Join-Path $dataRoot "data\keepme.txt"))) { throw "the uninstall deleted the user's data" }
+
+            Phase 'done'
+            Write-Host "installer: install and uninstall both clean, user data preserved"
           }
           catch {
-            # An empty message says nothing, so the type and the full error record go out instead.
-            $detail = "$($_.Exception.GetType().FullName): $($_.Exception.Message)"
             $record = ($_ | Out-String).Trim() -replace "`r?`n", " | "
-            Write-Host "::error::installer step failed at [$($_.InvocationInfo.ScriptLineNumber)] $detail :: $($record.Substring(0, [Math]::Min(600, $record.Length)))"
-            throw
+            Write-Host ("::error::installer phase '" + $script:phase + "' failed: " + $_.Exception.GetType().FullName + " :: " + $record)
+            exit 1
           }
 
       - name: "Build the C log shim so a core's own words are readable"
@@ -1302,12 +1310,17 @@ jobs:
           # The button check is allowed to fail without stopping the steps after it, so one run still
           # reports the installer, the cores and the screens. The run itself stays red until the
           # button works.
-          $outcome = "${{ steps.buttoncheck.outcome }}"
-          Write-Host "download button check outcome: $outcome"
-          if ($outcome -ne 'success') {
-            Write-Host "::error::the download button check did not pass (outcome: $outcome)"
-            throw "the download button check did not pass"
+          $button = "${{ steps.buttoncheck.outcome }}"
+          $installer = "${{ steps.installercheck.outcome }}"
+          Write-Host "download button check outcome: $button"
+          Write-Host "installer check outcome: $installer"
+          if ($button -ne 'success') {
+            Write-Host "::error::the download button check did not pass (outcome: $button)"
           }
+          if ($installer -ne 'success') {
+            Write-Host "::error::the installer check did not pass (outcome: $installer)"
+          }
+          if ($button -ne 'success' -or $installer -ne 'success') { throw "a Windows check did not pass" }
 
       - name: Upload published build
         uses: actions/upload-artifact@v4
