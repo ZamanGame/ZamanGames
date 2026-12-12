@@ -334,6 +334,7 @@ jobs:
         run: dotnet publish src/ZamanGames.App -c Release -r win-x64 --self-contained true -o publish/win-x64
 
       - name: "Dreamcast session on Server 2019, with the numbers"
+      # continue-on-error: Diagnostic on an older runner: the required Dreamcast gate is the step on the main runner, not this one.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -462,6 +463,7 @@ jobs:
         run: bash scripts/security-scan.sh
 
       - name: "Fetch the OpenBIOS build from the other job (PS1 firmware, never Sony's)"
+      # continue-on-error: Optional fetch: when it is missing the next line announces it and PS1 is skipped instead of pretending to pass.
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -469,6 +471,7 @@ jobs:
           path: ${{ runner.temp }}/openbios
 
       - name: "Fetch the PS1 homebrew executable from the other job"
+      # continue-on-error: Optional fetch: a missing executable skips the PS1 check and says so.
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -476,6 +479,7 @@ jobs:
           path: ${{ runner.temp }}/ps1-content
 
       - name: "Report the OpenBIOS binary"
+      # continue-on-error: Informational: it prints sizes and a hash; nothing downstream depends on it.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -623,6 +627,7 @@ jobs:
 
       - name: "The download button: a real Windows press on the core screen has to start the queue"
         id: buttoncheck
+      # continue-on-error: Allowed to fail here and counted by the Verdict step below, so the run still goes red.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -717,6 +722,7 @@ jobs:
 
       - name: "Build the installer on Windows, install it silently, and uninstall it without losing data"
         id: installercheck
+      # continue-on-error: Allowed to fail here and counted by the Verdict step below.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -800,6 +806,7 @@ jobs:
 
       - name: "The installer's own pages: a real press through each one, and a picture of each"
         id: installershots
+      # continue-on-error: Allowed to fail here and counted by the Verdict step below.
         continue-on-error: true
         shell: powershell
         run: |
@@ -870,11 +877,17 @@ jobs:
           Write-Host "::warning::tour frames: $count"
           if ($count -lt 40) { Write-Host "::error::too few frames to make a clip: $count"; exit 1 }
 
-          & $ffmpeg -y -framerate 6.67 -i (Join-Path $frames "frame-%04d.png") -c:v libx264 -pix_fmt yuv420p -movflags +faststart $mp4
+          # ffmpeg's own words are kept: the first attempt wrote a 0-byte file and said nothing,
+          # because this step could fail without failing the job. Both of those are fixed here.
+          $log = Join-Path $env:RUNNER_TEMP "ffmpeg.log"
+          & $ffmpeg -y -framerate 6.67 -i (Join-Path $frames "frame-%04d.png") -c:v libx264 -pix_fmt yuv420p -movflags +faststart $mp4 *> $log
+          $code = $LASTEXITCODE
+          Get-Content $log -Tail 25 | ForEach-Object { Write-Host "ffmpeg: $_" }
+          if ($code -ne 0) { Write-Host "::error::ffmpeg exited $code - the clip was not written"; exit 1 }
           if (-not (Test-Path $mp4)) { Write-Host "::error::no recording was written"; exit 1 }
           $bytes = (Get-Item $mp4).Length
           Write-Host ("::warning::demo recording: $bytes bytes at $mp4 from $count frames")
-          if ($bytes -lt 20000) { Write-Host "::error::the recording is too small to be real"; exit 1 }
+          if ($bytes -lt 20000) { Write-Host "::error::the recording is too small to be real: $bytes bytes"; exit 1 }
 
       - name: "Keep the installer pages as an artifact"
         if: always()
@@ -1016,6 +1029,7 @@ jobs:
       # (KI-02). It keeps continue-on-error so one flaky run cannot block every commit, and the step
       # still throws and still exits non-zero on its own; the failure is reported as annotations.
       - name: "PlayStation on native Windows: the homebrew executable runs on the OpenBIOS firmware"
+      # continue-on-error: Diagnostic alongside the required proof row: the row is written by the four-cores step, and this one only adds the numbers.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -1252,6 +1266,7 @@ jobs:
           Get-Content $summary | Write-Host
 
       - name: "Dreamcast diagnosis: three short sessions, the last words of each (diagnostic)"
+      # continue-on-error: Diagnostic: it explains a failure the required Dreamcast gate has already reported.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -1333,6 +1348,7 @@ jobs:
 
 
       - name: "Fail-fast subcode: what the kernel says the process did wrong"
+      # continue-on-error: Diagnostic: it must not hide the failure it is explaining.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -1414,6 +1430,7 @@ jobs:
           Write-Host ("::warning::fail-fast code=0x{0:x} subcode={1} parameters={2} address=0x{3:x} dump={4} bytes" -f $code, $subcode, $parameterCount, $address, $bytes.Length)
 
       - name: "Windows fault log: the module and the code the core died with"
+      # continue-on-error: Diagnostic: it must not hide the failure it is explaining.
         continue-on-error: true
         shell: pwsh
         run: |
@@ -1514,12 +1531,14 @@ jobs:
           $button = "${{ steps.buttoncheck.outcome }}"
           $installer = "${{ steps.installercheck.outcome }}"
           $shots = "${{ steps.installershots.outcome }}"
-          Write-Host "outcomes: button=$button installer=$installer pages=$shots"
-          Write-Host "::warning::windows check outcomes: button=$button installer=$installer pages=$shots"
+          $recording = "${{ steps.demorecording.outcome }}"
+          Write-Host "outcomes: button=$button installer=$installer pages=$shots recording=$recording"
+          Write-Host "::warning::windows check outcomes: button=$button installer=$installer pages=$shots recording=$recording"
           $bad = @()
           if ($button -eq 'failure') { $bad += "download-button=$button" }
           if ($installer -eq 'failure') { $bad += "installer=$installer" }
           if ($shots -eq 'failure') { $bad += "installer-pages=$shots" }
+          if ($recording -eq 'failure') { $bad += "demo-recording=$recording" }
           if ($bad.Count -gt 0) {
             Write-Host ("::error::Windows checks that did not pass: " + ($bad -join ' '))
             throw ("Windows checks that did not pass: " + ($bad -join ' '))
