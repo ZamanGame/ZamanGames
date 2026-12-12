@@ -98,6 +98,26 @@ UninstallIcon "${ICONFILE}"
 ; right-to-left layout on the pages that follow the first one.
 !insertmacro MUI_LANGUAGE "Arabic"
 
+; NSIS's shipped Arabic translation writes "إختر" and "إضغط" with a hamza on an imperative verb, and
+; calls the install button "تنصيب". Loading a corrected copy of the file collides with MUI's own load,
+; so every string the person actually sees is defined here instead. If a string is not listed below,
+; it is one this installer never shows.
+LangString ^DirText ${LANG_ARABIC} "هيتثبت $(^NameDA) في المجلد ده. عايز مجلد تاني؟ اضغط «عرض» واختار مجلد تاني."
+LangString ^DirBrowseText ${LANG_ARABIC} "مجلد التثبيت"
+LangString ^Extract ${LANG_ARABIC} "استخراج: "
+LangString ^SpaceAvailable ${LANG_ARABIC} "المساحة المتوفرة: "
+LangString ^SpaceRequired ${LANG_ARABIC} "المساحة المطلوبة: "
+LangString ^NextBtn ${LANG_ARABIC} "التالي >"
+LangString ^BackBtn ${LANG_ARABIC} "< السابق"
+LangString ^CancelBtn ${LANG_ARABIC} "إلغاء"
+LangString ^InstallBtn ${LANG_ARABIC} "تثبيت"
+LangString ^CloseBtn ${LANG_ARABIC} "إنهاء"
+LangString ^BrowseBtn ${LANG_ARABIC} "عرض..."
+LangString ^UninstallBtn ${LANG_ARABIC} "إزالة"
+LangString ${MUI_TEXT_DIRECTORY_TITLE} ${LANG_ARABIC} "اختر موقع التثبيت"
+LangString ${MUI_TEXT_DIRECTORY_SUBTITLE} ${LANG_ARABIC} "اختار المجلد اللي هيتثبت فيه البرنامج."
+LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الانتظار أثناء تثبيت $(^NameDA)."
+
 Function .onInit
   ; An older copy is replaced in place, so the person keeps one program, not two.
   ReadRegStr $0 HKCU "${APP_KEY}" "InstallLocation"
