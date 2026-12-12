@@ -32,11 +32,13 @@
 
             <Border Style="{StaticResource CardBorder}" Padding="18" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock x:Name="DataLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                    <TextBlock x:Name="DataLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,4"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <TextBlock x:Name="DataPathText" FontSize="12" TextWrapping="Wrap"
-                               HorizontalAlignment="Stretch" TextAlignment="Right"
+                    <TextBlock x:Name="DataHintText" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <StackPanel x:Name="PathPanel" />
+                    <TextBlock x:Name="PathStatusText" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Visibility="Collapsed" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <Button x:Name="StorageButton" Width="200" Height="32" Margin="0,12,0,0"
                             HorizontalAlignment="Left" />
                 </StackPanel>

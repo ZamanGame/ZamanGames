@@ -564,23 +564,63 @@ public partial class MainWindow : Window
     /// <summary>The settings screen, opened the same way a click would open it.</summary>
     public async Task ShowSettingsForScreenshotAsync() => await ShowSettingsAsync().ConfigureAwait(true);
 
-    private Task ShowSettingsAsync()
+    private async Task ShowSettingsAsync(string? pathStatus = null)
     {
+        var db = App.Services.GetRequiredService<ZamanDbContext>();
+        var paths = new ZamanGames.Application.Storage.DataPathService(db);
+        var rows = await paths.ListAsync().ConfigureAwait(true);
+
         var view = new ZamanGames.App.Views.SettingsView();
         view.Load(
             _localizer,
             _themes,
             _themes.CurrentThemeId,
-            AppPaths.DataRoot,
+            rows,
+            pathStatus,
             switchLanguage: () => OnLanguageClicked(this, new RoutedEventArgs()),
             switchTheme: id => ApplyTheme(id, persist: true),
             openStorage: () => _ = ShowStorageLocationsAsync());
+
+        view.PathChangeRequested += async (_, kind) =>
+        {
+            var dialog = new OpenFolderDialog { Title = _localizer["settings.pathChange"] };
+            if (dialog.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            var before = rows.First(row => row.Kind == kind).CurrentPath;
+            var result = await paths.SetAsync(kind, dialog.FolderName).ConfigureAwait(true);
+            var reloaded = await paths.ListAsync().ConfigureAwait(true);
+            var after = reloaded.First(row => row.Kind == kind);
+
+            // The new folder only takes effect for code that reads it after this point, so the paths
+            // the running app uses are refreshed here rather than at the next start.
+            AppPaths.ApplyOverrides(reloaded
+                .Where(row => row.IsOverridden)
+                .Select(row => new KeyValuePair<ZamanGames.Application.Storage.DataPathKind, string>(row.Kind, row.CurrentPath)));
+            Environment.SetEnvironmentVariable("ZAMAN_SYSTEM_DIR", AppPaths.SystemRoot);
+
+            var status = result switch
+            {
+                ZamanGames.Application.Storage.DataPathChangeResult.Moved =>
+                    string.Format(CultureInfo.CurrentCulture, _localizer["settings.pathMoved"], before, after.CurrentPath, after.EntryCount),
+                ZamanGames.Application.Storage.DataPathChangeResult.Reset =>
+                    string.Format(CultureInfo.CurrentCulture, _localizer["settings.pathReset"], after.CurrentPath, after.EntryCount),
+                ZamanGames.Application.Storage.DataPathChangeResult.SameAsCurrent => _localizer["settings.pathSame"],
+                ZamanGames.Application.Storage.DataPathChangeResult.TargetNotEmpty => _localizer["settings.pathNotEmpty"],
+                ZamanGames.Application.Storage.DataPathChangeResult.NotAbsolute => _localizer["settings.pathNotAbsolute"],
+                ZamanGames.Application.Storage.DataPathChangeResult.EmptyPath => _localizer["settings.pathEmpty"],
+                _ => _localizer["settings.pathFailed"],
+            };
+
+            await ShowSettingsAsync(status).ConfigureAwait(true);
+        };
 
         PageHost.Content = view;
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = _localizer["nav.settings"];
-        return Task.CompletedTask;
     }
 
     private async void OnDownloadsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>

@@ -18,11 +18,15 @@ public partial class SettingsView : UserControl
         InitializeComponent();
     }
 
+    /// <summary>Raised when the user asks to move one of the data folders; the window owns the dialog.</summary>
+    public event EventHandler<ZamanGames.Application.Storage.DataPathKind>? PathChangeRequested;
+
     public void Load(
         Localizer localizer,
         ThemeService themes,
         string currentThemeId,
-        string dataRoot,
+        IReadOnlyList<ZamanGames.Application.Storage.DataPathInfo> dataPaths,
+        string? pathStatus,
         Action switchLanguage,
         Action<string> switchTheme,
         Action openStorage)
@@ -67,14 +71,96 @@ public partial class SettingsView : UserControl
         }
 
         DataLabel.Text = localizer["settings.data"];
-        // The path itself stays Latin and left-to-right so it can be read and copied as a path, while
-        // the line sits where the rest of the column sits.
-        DataPathText.FlowDirection = FlowDirection.LeftToRight;
-        DataPathText.Text = dataRoot;
-        StorageButton.Content = localizer["nav.storage"];
+        DataHintText.Text = localizer["settings.dataHint"];
+
+        // One row per folder, each with the path it is actually using right now and a button that
+        // moves it. The count next to it is what the app sees in that folder, so an empty folder is
+        // visible as empty instead of being assumed fine.
+        PathPanel.Children.Clear();
+        foreach (var row in dataPaths)
+        {
+            var line = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            // In a right-to-left grid the first column is the right-hand one, so the button sits at the
+            // edge the eye starts from and the path reads away from it.
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // Alignment is read through FlowDirection: in a right-to-left layout "Right" is the end
+            // edge, which is the physical left. These two values put the block on the side the eye
+            // reads from without depending on that mirroring.
+            var far = localizer.RightToLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            var farText = localizer.RightToLeft ? TextAlignment.Left : TextAlignment.Right;
+            var text = new StackPanel { HorizontalAlignment = far };
+            text.Children.Add(new TextBlock
+            {
+                Text = localizer[KindKey(row.Kind)],
+                FontSize = 13,
+                HorizontalAlignment = far,
+                TextAlignment = farText,
+                Foreground = (Brush)FindResource("TextPrimaryBrush"),
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = row.CurrentPath,
+                FontSize = 11,
+                HorizontalAlignment = far,
+                FlowDirection = FlowDirection.LeftToRight,
+                TextAlignment = TextAlignment.Right,
+                Foreground = (Brush)FindResource("TextSecondaryBrush"),
+                TextWrapping = TextWrapping.Wrap,
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = string.Format(
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    localizer["settings.pathEntries"],
+                    row.EntryCount,
+                    row.IsOverridden ? localizer["settings.pathCustom"] : localizer["settings.pathDefault"]),
+                FontSize = 11,
+                HorizontalAlignment = far,
+                TextAlignment = farText,
+                Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            });
+
+            var button = new Button
+            {
+                // A TextBlock rather than a string: the themed button template trims a plain string and
+                // "تغيير" came out as an ellipsis.
+                Content = new TextBlock { Text = localizer["settings.pathChange"], TextAlignment = TextAlignment.Center },
+                Width = 128,
+                Height = 30,
+                Padding = new Thickness(8, 0, 8, 0),
+                Margin = new Thickness(10, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 12,
+            };
+            var kind = row.Kind;
+            button.Click += (_, _) => PathChangeRequested?.Invoke(this, kind);
+
+            Grid.SetColumn(button, 0);
+            Grid.SetColumn(text, 1);
+            line.Children.Add(text);
+            line.Children.Add(button);
+            PathPanel.Children.Add(line);
+        }
+
+        if (!string.IsNullOrWhiteSpace(pathStatus))
+        {
+            PathStatusText.Text = pathStatus!;
+            PathStatusText.Visibility = Visibility.Visible;
+        }
+
+        StorageButton.Content = new TextBlock { Text = localizer["nav.storage"], TextAlignment = TextAlignment.Center };
         StorageButton.Click += (_, _) => openStorage();
 
         LaunchLabel.Text = localizer["settings.launch"];
         LaunchText.Text = localizer["settings.launchText"];
     }
+
+    private static string KindKey(ZamanGames.Application.Storage.DataPathKind kind) => kind switch
+    {
+        ZamanGames.Application.Storage.DataPathKind.Cores => "settings.pathCores",
+        ZamanGames.Application.Storage.DataPathKind.System => "settings.pathSystem",
+        _ => "settings.pathBackups",
+    };
 }

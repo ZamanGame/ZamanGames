@@ -86,6 +86,21 @@ public sealed class AppServices : IDisposable
                 Logger.LogInformation(new EventId(1005, "CONSOLE_CATALOG_SEEDED"), "seeded {Count} console systems", seeded);
             }
 
+            // The stored folder choices are applied before anything else reads a path, so the core
+            // manager, the firmware installer and the backups all agree on where the data lives.
+            var pathService = new ZamanGames.Application.Storage.DataPathService(
+                scope.ServiceProvider.GetRequiredService<ZamanDbContext>());
+            var pathRows = pathService.ListAsync().GetAwaiter().GetResult();
+            AppPaths.ApplyOverrides(pathRows
+                .Where(row => row.IsOverridden)
+                .Select(row => new KeyValuePair<ZamanGames.Application.Storage.DataPathKind, string>(row.Kind, row.CurrentPath)));
+            // The core host reads this variable, so it is set again now that the stored choice is known.
+            Environment.SetEnvironmentVariable("ZAMAN_SYSTEM_DIR", AppPaths.SystemRoot);
+            Logger.LogInformation(
+                new EventId(1108, "DATA_PATHS"),
+                "data paths: {Detail}",
+                string.Join(", ", pathRows.Select(row => $"{row.Kind}={row.CurrentPath} entries={row.EntryCount}")));
+
             // A session that was never closed is what a killed app leaves behind: close it now, so
             // the history shows a bounded play instead of one that looks like it is still running.
             var closed = new PlayHistoryService(scope.ServiceProvider.GetRequiredService<ZamanDbContext>())
@@ -116,21 +131,44 @@ public sealed class AppServices : IDisposable
 /// </summary>
 public static class AppPaths
 {
-    public static string DataRoot => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZamanGames");
+    private static readonly Dictionary<ZamanGames.Application.Storage.DataPathKind, string> Overrides = new();
+
+    public static string DataRoot => ZamanGames.Application.Storage.ZamanDataPaths.DataRoot;
 
     public static string DatabasePath => Path.Combine(DataRoot, "data", "zamangames.db");
 
-    public static string BackupRoot => Path.Combine(DataRoot, "backups");
+    /// <summary>
+    /// Where the folders actually are. Called once at startup from the stored settings, so every
+    /// consumer of CoresRoot/SystemRoot/BackupRoot sees the folder the user chose - a path setting
+    /// that nothing read would be a control that lies.
+    /// </summary>
+    public static void ApplyOverrides(IEnumerable<KeyValuePair<ZamanGames.Application.Storage.DataPathKind, string>> overrides)
+    {
+        Overrides.Clear();
+        foreach (var pair in overrides)
+        {
+            if (!string.IsNullOrWhiteSpace(pair.Value) && Path.IsPathFullyQualified(pair.Value))
+            {
+                Overrides[pair.Key] = Path.TrimEndingDirectorySeparator(pair.Value);
+            }
+        }
+    }
+
+    private static string Resolve(ZamanGames.Application.Storage.DataPathKind kind)
+        => Overrides.TryGetValue(kind, out var path) && !string.IsNullOrWhiteSpace(path)
+            ? path
+            : ZamanGames.Application.Storage.ZamanDataPaths.DefaultFor(kind);
+
+    public static string BackupRoot => Resolve(ZamanGames.Application.Storage.DataPathKind.Backups);
 
     /// <summary>Where the cores themselves live: one file per core, named as libretro names them.</summary>
-    public static string CoresRoot => Path.Combine(DataRoot, "cores");
+    public static string CoresRoot => Resolve(ZamanGames.Application.Storage.DataPathKind.Cores);
 
     /// <summary>
     /// The directory a core reads its system files from: firmware, and anything else a core expects
     /// to find beside it. The PlayStation firmware is placed here by the app, never by the user.
     /// </summary>
-    public static string SystemRoot => Path.Combine(DataRoot, "system");
+    public static string SystemRoot => Resolve(ZamanGames.Application.Storage.DataPathKind.System);
 
     /// <summary>Where the workflow puts the OpenBIOS image it built, next to the executable.</summary>
     public static string BundledFirmwarePath => Path.Combine(AppContext.BaseDirectory, "firmware", "openbios.bin");
