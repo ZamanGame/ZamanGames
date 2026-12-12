@@ -879,20 +879,6 @@ public partial class App : System.Windows.Application
     /// the render targets this app is checked on, which turned every screenshot into a geometry-only
     /// artefact. The bitmap is then inspected the way a reader would see it.
     /// </summary>
-    /// <summary>
-    /// Runs the queued dispatcher work without leaving this method. Awaiting a dispatcher round-trip
-    /// from a caller that blocks the UI thread deadlocks, and that hung a CI job twice: once for
-    /// fifteen minutes and once for the job's own timeout.
-    /// </summary>
-    private static void PumpDispatcher()
-    {
-        var frame = new System.Windows.Threading.DispatcherFrame();
-        System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
-            System.Windows.Threading.DispatcherPriority.ApplicationIdle,
-            new Action(() => frame.Continue = false));
-        System.Windows.Threading.Dispatcher.PushFrame(frame);
-    }
-
     private static void RenderElementToPng(System.Windows.FrameworkElement root, string path)
     {
         var width = (int)Math.Max(1, root.ActualWidth);
@@ -1345,7 +1331,6 @@ public partial class App : System.Windows.Application
                 Top = 0,
             };
             window.Show();
-            PumpDispatcher();
             switch (page)
             {
                 case "consoles":
@@ -1353,9 +1338,6 @@ public partial class App : System.Windows.Application
                     break;
                 case "library":
                     window.ShowLibraryForScreenshotAsync().GetAwaiter().GetResult();
-                    PumpDispatcher();
-                    window.UpdateLayout();
-                    PumpDispatcher();
                     break;
                 case "favorites":
                     window.ShowFavoritesForScreenshotAsync().GetAwaiter().GetResult();
