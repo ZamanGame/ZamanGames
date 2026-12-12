@@ -934,6 +934,13 @@ jobs:
 
           # The download page says the program ships six themes. A list in a JSON file is not a
           # picture: this is the home screen drawn in a theme that is not the default one.
+          # The pictures are of a machine, and this machine had no core: the cores folder was empty,
+          # so the card read zero and the home screen said no core was installed - both true, and
+          # both wrong for a picture that is meant to show the program in use. One real core is
+          # downloaded through the app's own path first.
+          $core = Start-Process -FilePath $exe -ArgumentList @('--download-core', 'mgba') -Wait -PassThru
+          Write-Host "core download exit: $($core.ExitCode)"
+
           $themeShot = Join-Path $out "06-home-theme.png"
           $theme = Start-Process -FilePath $exe -ArgumentList @('--screenshot-home', $themeShot, 'playstation-classic') -Wait -PassThru
           Write-Host "theme screenshot exit: $($theme.ExitCode)"
