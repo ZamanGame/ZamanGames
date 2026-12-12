@@ -15,6 +15,19 @@
 
 Unicode true
 
+; Paths default to the repository layout, so the script builds the same way on any machine and in CI
+; without a pile of -D options. An error in MUI_WELCOMEPAGE_GUIINIT is what a missing ${BRANDBMP}
+; looks like, which is how the CI build first failed.
+!ifndef ICONFILE
+  !define ICONFILE "${__FILEDIR__}\..\assets\zamangames.ico"
+!endif
+!ifndef BRANDBMP
+  !define BRANDBMP "${__FILEDIR__}\..\assets\installer-welcome.bmp"
+!endif
+!ifndef HDRBMP
+  !define HDRBMP "${__FILEDIR__}\..\assets\installer-header.bmp"
+!endif
+
 !define APP_NAME "ZamanGames"
 !define APP_NAME_AR "ألعاب زمان"
 !define APP_VERSION "0.1.0"
