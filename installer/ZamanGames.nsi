@@ -79,7 +79,17 @@ UninstallIcon "${ICONFILE}"
 !define MUI_WELCOMEPAGE_TEXT "منصة ألعاب زمان على الكمبيوتر.$\r$\n$\r$\nهيتثبت البرنامج في المجلد اللي تختاره.$\r$\nتقدر تغيّره من الشاشة الجاية.$\r$\n$\r$\nبياناتك - الألعاب والحفظ والسجلات -$\r$\nبتتخزن في مكان تاني.$\r$\nمش بتتمسح مع الترقية ولا مع الإزالة."
 
 !insertmacro MUI_PAGE_WELCOME
+
+; The page header text is set here rather than left to the language file: the shipped Arabic
+; translation writes "إختر" with a hamza on an imperative verb, and no override of the MUI string id
+; reached the header.
+!define MUI_PAGE_HEADER_TEXT "اختر موقع التثبيت"
+!define MUI_PAGE_HEADER_SUBTEXT "اختار المجلد اللي هيتثبت فيه البرنامج."
 !insertmacro MUI_PAGE_DIRECTORY
+
+!define MUI_PAGE_HEADER_TEXT "تثبيت ألعاب زمان"
+!define MUI_PAGE_HEADER_SUBTEXT "الرجاء الانتظار أثناء تثبيت البرنامج."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW InstFilesShown
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_FINISHPAGE_TITLE "${APP_NAME_AR} جاهز"
@@ -88,6 +98,9 @@ UninstallIcon "${ICONFILE}"
 !define MUI_FINISHPAGE_TEXT "تم التثبيت.$\r$\n$\r$\nبياناتك بتتخزن في:$\r$\n${DATA_DIR}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "افتح ${APP_NAME_AR} دلوقتي"
+!define MUI_PAGE_HEADER_TEXT "ألعاب زمان جاهز"
+!define MUI_PAGE_HEADER_SUBTEXT ""
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShown
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -117,6 +130,24 @@ LangString ^UninstallBtn ${LANG_ARABIC} "إزالة"
 LangString ${MUI_TEXT_DIRECTORY_TITLE} ${LANG_ARABIC} "اختر موقع التثبيت"
 LangString ${MUI_TEXT_DIRECTORY_SUBTITLE} ${LANG_ARABIC} "اختار المجلد اللي هيتثبت فيه البرنامج."
 LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الانتظار أثناء تثبيت $(^NameDA)."
+
+; The progress bar's colours, taken from the logo's own accent (#F2B543) rather than left at the
+; system green. PBM_SETBARCOLOR is 0x409 and PBM_SETBKCOLOR is 0x2001; the colour is a COLORREF,
+; which is 0x00BBGGRR, so the orange reads backwards.
+Function InstFilesShown
+  GetDlgItem $0 $HWNDPARENT 1004
+  SendMessage $0 0x409 0 0x0043B5F2
+  SendMessage $0 0x2001 0 0x00F0F0F0
+FunctionEnd
+
+; The finish page shows one button: «إنهاء». Next and Cancel are hidden, because there is nothing
+; left to move forward to and nothing to cancel.
+Function FinishShown
+  GetDlgItem $0 $HWNDPARENT 2
+  ShowWindow $0 ${SW_HIDE}
+  GetDlgItem $0 $HWNDPARENT 3
+  ShowWindow $0 ${SW_HIDE}
+FunctionEnd
 
 Function .onInit
   ; An older copy is replaced in place, so the person keeps one program, not two.
