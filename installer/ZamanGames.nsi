@@ -136,8 +136,8 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 ; which is 0x00BBGGRR, so the orange reads backwards.
 Function InstFilesShown
   GetDlgItem $0 $HWNDPARENT 1004
-  SendMessage $0 0x409 0 0x0043B5F2
-  SendMessage $0 0x2001 0 0x00F0F0F0
+  SendMessage $0 0x409 0 0x003692C2   ; #C29236, the logo dot darkened 20% so it reads on white
+  SendMessage $0 0x2001 0 0x00F0F0F0   ; a light track, so the bar is the only strong colour
 FunctionEnd
 
 ; The finish page shows one button: «إنهاء». Next and Cancel are hidden, because there is nothing
