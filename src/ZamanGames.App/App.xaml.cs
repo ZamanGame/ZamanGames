@@ -357,12 +357,33 @@ public partial class App : System.Windows.Application
                 return Array.Empty<byte>();
             }
 
+            // A sequence rather than one held button: a game that ignores Start may still react to a
+            // direction, and a menu that needs a press then a release gets both.
             if (press)
             {
-                pad.Press(ZamanGames.Application.Emulation.Input.RetroJoypadId.Start);
-            }
+                var third = Math.Max(1, frames / 3);
+                foreach (var button in new[]
+                         {
+                             ZamanGames.Application.Emulation.Input.RetroJoypadId.Start,
+                             ZamanGames.Application.Emulation.Input.RetroJoypadId.A,
+                             ZamanGames.Application.Emulation.Input.RetroJoypadId.Down,
+                         })
+                {
+                    pad.Press(button);
+                    session.Run(third);
+                    pad.Release(button);
+                }
 
-            session.Run(frames);
+                var rest = frames - (third * 3);
+                if (rest > 0)
+                {
+                    session.Run(rest);
+                }
+            }
+            else
+            {
+                session.Run(frames);
+            }
             polls = session.InputPolls;
             ramSize = session.SystemRamSize;
             return session.ReadSystemRam();
