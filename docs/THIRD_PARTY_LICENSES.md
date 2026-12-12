@@ -1,4 +1,4 @@
-# Third-Party Licenses and Notices
+﻿# Third-Party Licenses and Notices
 
 > ملخص بالعربي: كل مكتبة أو محاكي بنستخدمه لازم ترخيصه يتقرأ من مصدره ويتكتب هنا. اللي مكتوب "لسه" معناه مش متحقق.
 
@@ -18,6 +18,16 @@
 | Microsoft.EntityFrameworkCore.Design | 10.0.16 | MIT | Build-time only |
 | SQLite (via SQLitePCLRaw bundle) | as resolved by EF Core 10 | SQLite is public domain; bundled native provider licenses ship with the app | In use |
 | xUnit test stack (xunit, Microsoft.NET.Test.Sdk) | as pinned by the template | Apache-2.0 / MIT | Test only |
+| OpenBIOS (PS1 firmware image) | built from `pcsx-redux/nugget` at commit `55442e5` | MIT, Copyright (c) 2019 PCSX-Redux authors | Shipped with the build |
+
+OpenBIOS is the only firmware the product ships. It is a clean reimplementation of the PlayStation
+boot ROM, not Sony's: nothing Sony-owned is downloaded, bundled or requested. The MIT notice travels
+with the binary as `firmware/OpenBIOS-LICENSE.txt` next to `firmware/openbios.bin`, and the About
+screen names the licence, the copyright holder and the source.
+
+The `nugget` repository is a submodule of `pcsx-redux`, whose own LICENSE is GPL-2.0; the OpenBIOS
+source it holds carries the MIT licence in `nugget/LICENSE`, and `pcsx-redux`'s `LICENSES.md` names
+that file as the licence for OpenBIOS. The firmware binary is therefore distributed under MIT.
 | NSIS (installer tooling) | 3.08 | zlib/libpng-style license | Build-time only |
 | Noto Sans Arabic (UI font) | SIL Open Font License 1.1 | Must be shipped with the app if bundled | Planned |
 

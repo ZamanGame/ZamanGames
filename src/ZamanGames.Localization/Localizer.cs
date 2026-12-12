@@ -1,4 +1,4 @@
-namespace ZamanGames.Localization;
+﻿namespace ZamanGames.Localization;
 
 public enum AppLanguage
 {
@@ -107,7 +107,7 @@ public sealed class Localizer
         ["about.license"] = ("الرخصة", "License"),
         ["about.licenseValue"] = ("برنامج مجاني للاستخدام الشخصي؛ رخص المكونات الخارجية في ملف THIRD_PARTY_LICENSES.", "Free to use; third-party licences are listed in THIRD_PARTY_LICENSES."),
         ["about.credits"] = ("مكونات من مشاريع مفتوحة", "Built on open projects"),
-        ["about.creditsText"] = ("الكورات بتشتغل بمحرك libretro ({0}). بلايستيشن بتقلع على {1} المبني من المصدر في نفس البناء. الرسم بيمر بـ{2} عند الحاجة. أمثلة بلايستيشن الاختبارية من {3} (MIT).", "Cores run through libretro ({0}). PlayStation boots on {1}, built from source in the same pipeline. Drawing falls back to {2} where needed. The PlayStation test program comes from {3} (MIT)."),
+        ["about.creditsText"] = ("الكورات بتشتغل بمحرك libretro ({0}). بلايستيشن بتقلع على {1}: بديل مفتوح المصدر برخصة MIT، حقوق (c) 2019 لمؤلفي PCSX-Redux، مصدره ⁨github.com/pcsx-redux/nugget⁩، ونص الرخصة مشحون مع البرنامج في ⁨firmware/OpenBIOS-LICENSE.txt⁩. الرسم بيمر بـ{2} عند الحاجة. أمثلة بلايستيشن الاختبارية من {3} (MIT).", "Cores run through libretro ({0}). PlayStation boots on {1}: an open-source replacement under the MIT licence, Copyright (c) 2019 PCSX-Redux authors, from github.com/pcsx-redux/nugget; the licence text ships with the program as firmware/OpenBIOS-LICENSE.txt. Drawing falls back to {2} where needed. The PlayStation test program comes from {3} (MIT)."),
         ["nav.favorites"] = ("المفضلة", "Favorites"),
         ["nav.recent"] = ("اللي اتلعب قريب", "Recently played"),
         ["favorites.summary"] = ("ألعاب علّمتها بنجمة: {0}", "Games you marked with a star: {0}"),

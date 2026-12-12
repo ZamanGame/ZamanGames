@@ -22,10 +22,11 @@ permissions:
   contents: read
 
 jobs:
-  # The PlayStation needs a firmware image to boot, and the project never ships or downloads one
-  # that belongs to Sony. OpenBIOS is a free reimplementation built from source; it is built here,
-  # on a runner that has docker, from a pinned commit so the result is reproducible, and the binary
-  # travels as an artifact instead of living in the repository.
+  # The PlayStation needs a firmware image to boot. What this project ships is OpenBIOS: an
+  # open-source reimplementation under the MIT licence (Copyright (c) 2019 PCSX-Redux authors, from
+  # https://github.com/pcsx-redux/nugget), built here from a pinned commit on a runner that has
+  # docker so the result is reproducible. No Sony firmware is downloaded, bundled or asked for, ever.
+  # The MIT notice ships with the binary, and the About screen names it.
   openbios:
     name: "OpenBIOS: build the PS1 firmware from source"
     runs-on: ubuntu-latest
@@ -487,8 +488,12 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
           Copy-Item $source $target -Force
+          # MIT asks for the copyright and permission notice to travel with every copy, so the
+          # licence ships in the same folder as the binary it covers.
+          $licence = "publish/win-x64/firmware/OpenBIOS-LICENSE.txt"
+          Copy-Item "assets/openbios-license.txt" $licence -Force
           $bytes = (Get-Item $target).Length
-          Write-Host ("::warning::shipped firmware: " + $bytes + " bytes at " + $target)
+          Write-Host ("::warning::shipped firmware: " + $bytes + " bytes at " + $target + " with " + (Get-Item $licence).Length + " bytes of MIT notice")
 
       - name: "Self-test: compose services, create and migrate the database, write a log"
         shell: pwsh
@@ -1514,6 +1519,9 @@ jobs:
             if (-not (Test-Path $root)) { continue }
             foreach ($ext in $exts) {
               Get-ChildItem -Path $root -Filter $ext -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+                # OpenBIOS is part of the product: it ships with the build and the installer puts it in
+                # place, so it is not a file this run fetched and it is not deleted.
+                if ($_.Name -like 'openbios*') { return }
                 Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
                 $removed++
               }
@@ -1525,7 +1533,8 @@ jobs:
           foreach ($root in $roots) {
             if (-not (Test-Path $root)) { continue }
             foreach ($ext in $exts) {
-              $left += Get-ChildItem -Path $root -Filter $ext -Recurse -File -ErrorAction SilentlyContinue
+              $left += Get-ChildItem -Path $root -Filter $ext -Recurse -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -notlike 'openbios*' }
             }
           }
           if ($left.Count -gt 0) {

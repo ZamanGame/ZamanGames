@@ -2041,12 +2041,13 @@ public partial class MainWindow : Window
     public async Task<string> TourStartGameAsync()
     {
         var db = App.Services.GetRequiredService<ZamanDbContext>();
-        var game = await db.Games
+        var games = await db.Games
             .Include(g => g.ConsoleSystem)
-            .Where(g => g.ConsoleSystemId != null)
             .OrderBy(g => g.Title)
-            .FirstOrDefaultAsync()
+            .Take(50)
+            .ToListAsync()
             .ConfigureAwait(true);
+        var game = games.FirstOrDefault(g => g.ConsoleSystemId > 0);
         if (game is null)
         {
             return "no-game";
