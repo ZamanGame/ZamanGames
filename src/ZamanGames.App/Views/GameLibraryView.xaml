@@ -226,11 +226,41 @@
                                     </Path>
                                 </Button>
                             </Grid>
-                            <TextBlock Grid.Row="1" Text="{Binding Title}" Style="{StaticResource BodyText}"
+                            <!-- The name and console under the card are for a card that has artwork.
+                                 Without artwork they are already drawn on the cover, and printing
+                                 them twice reads as a mistake. -->
+                            <TextBlock Grid.Row="1" Text="{Binding Title}"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
-                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,10,0,0" />
-                            <TextBlock Grid.Row="2" Text="{Binding ConsoleName}" Style="{StaticResource BodyText}"
-                                       FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,4,0,0" />
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,10,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CoverPath}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CoverPath}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Grid.Row="2" Text="{Binding ConsoleName}"
+                                       FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,4,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                                        <Setter Property="FontSize" Value="12" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding CoverPath}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding CoverPath}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <TextBlock Grid.Row="3" Text="{Binding MissingLabel}" FontSize="11"
                                        Foreground="{DynamicResource DangerBrush}" Margin="0,2,0,0" />
                         </Grid>
