@@ -567,6 +567,8 @@ jobs:
           if-no-files-found: warn
 
       - name: "The download button: a real Windows press on the core screen has to start the queue"
+        id: buttoncheck
+        continue-on-error: true
         shell: pwsh
         run: |
           # Under a display server with no window manager an injected press never reached the
@@ -1271,6 +1273,20 @@ jobs:
           name: test-results
           path: '**/test-results.trx'
           if-no-files-found: warn
+
+      - name: "Verdict: a failed button check still fails the run, after everything else has run"
+        if: always()
+        shell: pwsh
+        run: |
+          # The button check is allowed to fail without stopping the steps after it, so one run still
+          # reports the installer, the cores and the screens. The run itself stays red until the
+          # button works.
+          $outcome = "${{ steps.buttoncheck.outcome }}"
+          Write-Host "download button check outcome: $outcome"
+          if ($outcome -ne 'success') {
+            Write-Host "::error::the download button check did not pass (outcome: $outcome)"
+            throw "the download button check did not pass"
+          }
 
       - name: Upload published build
         uses: actions/upload-artifact@v4
