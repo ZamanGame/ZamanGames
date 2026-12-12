@@ -1,0 +1,6 @@
+home: theme=playstation-classic mirror=unknown
+dataRoot=C:\Users\runneradmin\AppData\Local\ZamanGames
+coresRoot=C:\Users\runneradmin\AppData\Local\ZamanGames\cores
+coresFolder=C:\Users\runneradmin\AppData\Local\ZamanGames\cores files=1 [mgba_libretro.dll]
+discovered=1 [mgba]
+recentGames=8 recentError=none

@@ -1,0 +1,168 @@
+# CI report
+
+- run: 48994994569
+- commit: 0790c28a4471dd58369a4523622e8c7387e8cc89
+- event: push
+
+## Jobs and steps
+job Compile only: a build error is named in two minutes, not thirteen: success
+  - Set up job: success
+  - Set up job: success
+  - Run actions/checkout@v4: success
+  - Set up .NET: success
+  - Build (Release): success
+  - Post Set up .NET: success
+  - Post Run actions/checkout@v4: success
+  - Complete job: success
+job OpenBIOS: build the PS1 firmware from source: success
+  - Set up job: success
+  - Check out the OpenBIOS source at a pinned commit: success
+  - Build openbios.bin with the project's own docker image: success
+  - Upload openbios.bin: success
+  - Post Check out the OpenBIOS source at a pinned commit: success
+  - Complete job: success
+job Dreamcast on Windows Server 2022: does the same session run where CET does not exist?: success
+  - Set up job: success
+  - Run actions/checkout@v4: success
+  - Set up .NET: success
+  - Name the failing tests when the suite is red: skipped
+  - Publish win-x64: success
+  - Dreamcast session on Server 2019, with the numbers: success
+  - Post Set up .NET: success
+  - Post Run actions/checkout@v4: success
+  - Complete job: success
+job PS1 content: build a homebrew PS-EXE from MIT source: success
+  - Set up job: success
+  - Install the MIPS cross toolchain and cmake: success
+  - Check out the examples at a pinned commit: success
+  - Build the examples: success
+  - Collect one executable: success
+  - Upload the PS-EXE: success
+  - Post Check out the examples at a pinned commit: success
+  - Complete job: success
+job windows: success
+  - Set up job: success
+  - Run actions/checkout@v4: success
+  - Security scan (secrets, personal emails, machine paths): success
+  - Fetch the OpenBIOS build from the other job (PS1 firmware, never Sony's): success
+  - Fetch the PS1 homebrew executable from the other job: success
+  - Report the OpenBIOS binary: success
+  - Set up .NET: success
+  - Restore: success
+  - Build (Release): success
+  - Test: success
+  - Publish win-x64: success
+  - Ship the OpenBIOS image with the build (PS1 firmware, built from source): success
+  - Self-test: compose services, create and migrate the database, write a log: success
+  - Real core on Windows: run a real game through the pipeline: success
+  - App play-test on Windows: the window's own pieces play a real game: success
+  - Arabic text on Windows: draw the installer's own sentences with GDI+ and keep the picture: success
+  - Keep the Arabic render as an artifact: success
+  - The download button: a real Windows press on the core screen has to start the queue: success
+  - Every image the build ships: can Windows itself load it?: success
+  - Build the installer on Windows, install it silently, and uninstall it without losing data: success
+  - The installer's own pages: a real press through each one, and a picture of each: success
+  - Keep the installer itself as an artifact: success
+  - Record the program running: a real screen capture, not a mock: success
+  - Keep the installer pages as an artifact: success
+  - Build the C log shim so a core's own words are readable: success
+  - Four cores on native Windows: real sessions write their own proof rows (required): success
+  - PlayStation on native Windows: the homebrew executable runs on the OpenBIOS firmware: success
+  - Dreamcast on native Windows: a real session writes its own proof row (flaky, KI-02): success
+  - Dreamcast diagnosis: three short sessions, the last words of each (diagnostic): success
+  - Fail-fast subcode: what the kernel says the process did wrong: success
+  - Windows fault log: the module and the code the core died with: success
+  - Upload the Dreamcast verification summary: success
+  - Upload the real core's last frame: success
+  - Every theme on native Windows: the contrast its own colours produce: success
+  - Core manager on native Windows: render the screen to a PNG: success
+  - Upload the core manager screenshot from Windows: success
+  - Upload test results: success
+  - Verdict: a failed Windows check still fails the run, after everything else has run: success
+  - Upload published build: success
+  - Leave nothing behind: every game and firmware file this run downloaded is deleted: success
+  - Post Set up .NET: success
+  - Post Run actions/checkout@v4: success
+  - Complete job: success
+job CI report: what this run proved, in a file that can be read with one request: in_progress
+  - Set up job: success
+  - Run actions/checkout@v4: success
+  - Collect the run's own words: in_progress
+  - Fetch the installer from the run: pending
+  - Fetch the installer pages from the run: pending
+  - Publish it on the ci-reports branch: pending
+  - Post Run actions/checkout@v4: pending
+job Release: the installer at a stable address: skipped
+
+## Annotations
+[warning] Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-dotnet@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+[warning] the solution compiles in Release
+[warning] Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+[warning] Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-dotnet@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+[warning] older-runner last: core log 1: %s
+[warning] older-runner last: core log 1: %s
+[warning] older-runner why: verify-core declined=1,12,13,18,23,28,54,65581,65582,65587 frames=0
+[warning] older-runner why: verify-core graphics=current=True err=0 madeOn=2 now=2 gl=4.5 (Compatibility Profile) Mesa 24.3.4 (git-1950a8b78c) renderer=llvmpipe (LLVM 19.1.7, 256 bits) gen=7ff8b2a7a820 wgl=7ff8b2a7a820 opengl32=D:\a\ZamanGames\ZamanGames\publish\win-x64\opengl32.dll
+[warning] older-runner why: verify-core mitigation=user shadow stack off; context validation refused (error 87) applied=True guards=cfg=0x0 dynamicCode=0x0 shadowStack=0x0
+[warning] older-runner fail-fast code=0xc0000409 subcode=48
+[warning] older-runner dreamcast exit=-1073740791
+[warning] older-runner mesa installed: 137216 bytes opengl32.dll
+[warning] older-runner user shadow stack: OverrideUserShadowStack : False UserShadowStack : NOTSET UserShadowStackStrictMode : NOTSET AuditUserShadowStack : NOTSET SetContextIpValidation : NOTSET AuditSetContextIpValidation : NOTSET BlockNonCetBinaries : NOTSET BlockNonCetBinariesNonEhcont : NOTSET AuditBlockNonCetBinaries : NOTSET
+[warning] older-runner os=Microsoft Windows Server 2022 Datacenter build=20348
+[warning] Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+[warning] ps1 content: example01_basicGraphics.psexe 4096 bytes
+[warning] attempt 1 exit=-1073740791
+[warning] system user shadow stack: OverrideUserShadowStack : False UserShadowStack : NOTSET UserShadowStackStrictMode : NOTSET AuditUserShadowStack : NOTSET SetContextIpValidation : NOTSET AuditSetContextIpValidation : NOTSET BlockNonCetBinaries : NOTSET BlockNonCetBinariesNonEhcont : NOTSET AuditBlockNonCetBinaries : NOTSET
+[warning] runner os=Microsoft Windows Server 2025 Datacenter build=26100 version=10.0.26100
+[failure] Process completed with exit code 1.
+[warning] 2026-12-12T16:10:31.9481386+00:00 level=information category=ZamanGames.App message="core log 1: [VMEM] BASE 00007ff594da0000 RAM(16 MB) 00007ff5a0da0000 VRAM64(8 MB) 00007ff598da0000 ARAM(2 MB) 00007ff5b4da0000
+[warning] 2026-12-12T16:10:31.9360174+00:00 level=information category=ZamanGames.App message="core log 1: [VMEM] Info: nvmem is enabled
+[warning] 2026-12-12T16:10:31.9217974+00:00 level=information category=ZamanGames.App message="core log 1: [RENDERER] glBlitFramebuffer test successful
+[warning] 2026-12-12T16:10:31.8842997+00:00 level=information category=ZamanGames.App message="core log 1: [RENDERER] Vendor 'Mesa' Renderer 'llvmpipe (LLVM 19.1.7, 256 bits)' Version '4.5 (Compatibility Profile) Mesa 24.3.4 (git-1950a8b78c)'
+[warning] core-host exit=-1073740791
+[warning] no-hle-bios exit=-1073740791
+[warning] other-rom exit=-1073740791
+[warning] one-frame exit=-1073740791
+[warning] 2026-12-12T16:10:27.0628580+00:00 level=information category=ZamanGames.App message="verify-core declined=1,12,13,18,23,28,54,65581,65582,65587 frames=0" event=VERIFY_CORE_DECLINED
+[warning] KNOWN FAILING CHECK (Dreamcast on native Windows) - verify exit=-1073740791
+[warning] ps1 verify-core finished frames=304 rate=59.9 target=59.94 audioOpen=False litBytes=702632 pictureBytes=1344000 console=ps1 recorded=True refused=- becameSupported=False declined=8,13,23,28,44,54,59,65572,65581,65582,65583,65587,65641,65642 envError=- error=-
+[warning] ps1 firmware: playstation firmware: already installed path=<path>\AppData\Local\ZamanGames\system\OPENBIOS.BIN bytes=524288
+[warning] ps1 exit=0
+[warning] genesis native Windows: exit=0 verify-core finished frames=302 rate=59.9 target=59.92 audioOpen=False litBytes=406 pictureBytes=322560 console=genesis recorded=True refused=- becameSupported=False declined=8,13,37,44,54,62,63,66,65581,65582,65583,65587 envError=- error=-
+[warning] gb native Windows: exit=0 verify-core finished frames=304 rate=59.7 target=59.73 audioOpen=False litBytes=72792 pictureBytes=73728 console=gb recorded=True refused=- becameSupported=False declined=23,32,54,62,63,65562,65572,65578,65581,65587 envError=- error=-
+[warning] snes native Windows: exit=0 verify-core finished frames=302 rate=60 target=60.1 audioOpen=False litBytes=346 pictureBytes=458752 console=snes recorded=True refused=- becameSupported=False declined=8,34,37,54,65578,65581,65583,65587 envError=- error=-
+[warning] nes native Windows: exit=0 verify-core finished frames=301 rate=60.1 target=60.1 audioOpen=False litBytes=184320 pictureBytes=245760 console=nes recorded=True refused=- becameSupported=False declined=8,54,59,66,70,65572,65576,65578,65581,65587 envError=- error=-
+[warning] demo recording: 73762 bytes at D:\a\_temp\installer-pages\05-demo.mp4 from 86 frames
+[warning] tour frames: 86
+[warning] installer pages written to D:\a\_temp\installer-pages
+[warning] the installer closed before the finish button was pressed
+[warning] installer page 04-finish.png : 503x390, 26820 bytes
+[warning] installer page 03-installing.png : 503x390, 14086 bytes
+[warning] pressing 'تثبيت' at 398,530 (rect 361,518 75x23)
+[warning] installer page 02-directory.png : 503x390, 18940 bytes
+[warning] pressing 'التالي' at 398,530 (rect 361,518 75x23)
+[warning] installer page 01-welcome.png : 503x390, 29306 bytes
+[warning] installer phase: done
+[warning] installer phase: verify-uninstalled
+[warning] installer phase: uninstall
+[warning] installer phase: installed
+[warning] installer phase: install
+[warning] installer: ZamanGames-Setup-0.1.0.exe 47924798 bytes sha256=D669D01BD86345F8972D78E4096981B8DBC12252B11D85FE61A5A88C05A5C148
+[warning] installer phase: find-setup
+[warning] installer phase: makensis
+[warning] the NSIS download is not a zip (first bytes: 6033); trying chocolatey
+[warning] System.Drawing refused: assets\installer-header.bmp :: Exception calling ".ctor" with "1" argument(s): "Argument 'picture' must be a picture that can be used as a Icon."
+[warning] image ok: assets\installer-header.bmp 25818 bytes, frames=1, first=150x57
+[warning] System.Drawing refused: assets\installer-welcome.bmp :: Exception calling ".ctor" with "1" argument(s): "Argument 'picture' must be a picture that can be used as a Icon."
+[warning] image ok: assets\installer-welcome.bmp 154542 bytes, frames=1, first=164x314
+[warning] System.Drawing loaded: assets\zamangames.ico -> 32x32
+[warning] image ok: assets\zamangames.ico 80093 bytes, frames=8, first=64x64
+[warning] arabic-png 2/2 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
+[warning] arabic-png 1/2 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
+[warning] shipped firmware: 524288 bytes at publish/win-x64/firmware/openbios.bin with 1096 bytes of MIT notice
+[warning] openbios.bin: 524288 bytes sha256=98F786D41BB867334E882868379BADD607DF997B5D08E82C84A6329C4C4143D2
+
+## Lines that matter, from the job logs
+run 48994994569 is still in progress; logs will be available when it is complete
+(logs unavailable)
+(none)
