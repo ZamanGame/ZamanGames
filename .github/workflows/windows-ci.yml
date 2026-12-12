@@ -179,7 +179,18 @@ jobs:
             "$raw" > ci-report.txt
           wc -c ci-report.txt
 
+          # The same report as one annotation: annotations are capped per step and per job, but a
+          # single annotation carries far more than the messages that were being cut, and it needs no
+          # token to read. Newlines travel as %0A, which is what GitHub's workflow commands expect.
+          python3 - <<'PY'
+          import io
+          text = io.open('ci-report.txt', encoding='utf-8', errors='replace').read()[:60000]
+          escaped = text.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+          print('::warning::' + escaped)
+          PY
+
       - name: Publish it on the ci-reports branch
+        continue-on-error: true
         run: |
           set -euo pipefail
           git config user.name "zaman-ci"
