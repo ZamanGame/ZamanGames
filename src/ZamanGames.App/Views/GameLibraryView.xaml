@@ -158,6 +158,7 @@
                             Width="200"
                             Padding="12"
                             Margin="8">
+                        <!-- Sized by its content: a fixed height cut the console line. -->
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="188" />

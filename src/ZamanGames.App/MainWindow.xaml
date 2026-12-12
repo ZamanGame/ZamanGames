@@ -133,15 +133,10 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource CardBorder}" Width="150" Margin="0,0,10,12" Padding="8">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="104" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <!-- A game with no cover gets a block in its console's colour with the
-                                         game's first letter on it, so a tile never looks like a lost picture. -->
-                                    <Border Grid.Row="0" Background="{Binding CoverBackground}"
+                                <!-- A stack, not a grid of fixed rows: the card is exactly as tall as the
+                                     cover, the name and the console, so the last line is never cut. -->
+                                <StackPanel>
+                                    <Border Height="104" Background="{Binding CoverBackground}"
                                             CornerRadius="8" ClipToBounds="True">
                                         <Grid>
                                             <TextBlock Text="{Binding Initial}" FontSize="44" FontWeight="Bold"
@@ -163,13 +158,13 @@
                                             </Image>
                                         </Grid>
                                     </Border>
-                                    <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
                                                Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Grid.Row="2" Text="{Binding ConsoleName}" FontSize="10" Margin="0,2,0,0"
+                                    <TextBlock Text="{Binding ConsoleName}" FontSize="10" Margin="0,3,0,0"
                                                TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource AccentBrush}" />
-                                </Grid>
+                                </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
