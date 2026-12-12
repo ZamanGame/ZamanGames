@@ -674,10 +674,21 @@ jobs:
             if (-not (Test-Path $makensis)) {
               $zip = Join-Path $env:RUNNER_TEMP "nsis-3.08.zip"
               Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -Uri "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.08/nsis-3.08.zip" -OutFile $zip
-              Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP -Force
-              $makensis = Join-Path (Join-Path $env:RUNNER_TEMP "nsis-3.08") "makensis.exe"
+              # SourceForge sometimes answers with an HTML page instead of the archive, and expanding
+              # that fails with a file-format error that says nothing. Check the first two bytes.
+              $magic = [System.IO.File]::ReadAllBytes($zip)[0..1] -join ''
+              if ($magic -ne '8075') {
+                Write-Host "::warning::the NSIS download is not a zip (first bytes: $magic); trying chocolatey"
+                choco install nsis --version=3.08 -y --no-progress | Out-Host
+                $installed = "C:\Program Files (x86)\NSIS\makensis.exe"
+                if (Test-Path $installed) { $makensis = $installed; $nsisRoot = Split-Path $installed }
+              }
+              else {
+                Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP -Force
+                $makensis = Join-Path $nsisRoot "makensis.exe"
+              }
             }
-            if (-not (Test-Path $makensis)) { throw "NSIS 3.08 did not unpack on the runner" }
+            if (-not (Test-Path $makensis)) { throw "NSIS did not arrive on the runner: neither the download nor chocolatey produced makensis.exe" }
             Write-Host ("makensis: " + ((& $makensis /VERSION) -join ' '))
             Write-Host ("Arabic.nlf present: " + [bool](Get-ChildItem (Join-Path $nsisRoot "Contrib\Language files") -Filter "Arabic.nlf" -ErrorAction SilentlyContinue))
 
