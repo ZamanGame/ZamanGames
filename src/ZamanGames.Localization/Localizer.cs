@@ -50,6 +50,7 @@ public sealed class Localizer
         ["settings.launchText"] = ("اللعبة بتفتح في نافذة اللعب الكاملة جوه البرنامج، وبتتقفل لما ترجع. مفيش نافذة تانية ولا تصغير.", "A game opens in the full play surface inside the program and closes when you come back. No second window and no minimising."),
         ["nav.storage"] = ("أماكن التخزين", "Storage locations"),
         ["nav.controllerCenter"] = ("مركز التحكم", "Controller centre"),
+        ["library.allConsoles"] = ("كل الأجهزة", "All consoles"),
         ["controller.summary"] = ("الدراعات اللي البرنامج شافها، والخرايط الموجودة، والمنطقة الميتة لكل خريطة.", "The pads the app has seen, the mappings that exist, and the dead zone each one uses."),
         ["controller.devices"] = ("الدراعات", "Pads"),
         ["controller.noDevices"] = ("مافيش دراع متسجل لحد الآن. وصّل دراع وافتح الشاشة تاني، وهيتسجل باسمه.", "No pad recorded yet. Plug one in and open this screen again and it will be recorded under its own name."),

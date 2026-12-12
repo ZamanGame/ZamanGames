@@ -1352,7 +1352,8 @@ public partial class MainWindow : Window
             _localizer["library.checkFiles"],
             _localizer["library.searchPlaceholder"],
             _localizer["library.favoritesOnly"],
-            _localizer["storage.open"]);
+            _localizer["storage.open"],
+            _localizer["library.allConsoles"]);
         view.CheckFilesRequested += async (_, _) => await RunFileCheckAsync(view).ConfigureAwait(true);
         view.GameEditRequested += async (_, card) => await ShowGameDetailsAsync(card).ConfigureAwait(true);
         view.FavoriteToggleRequested += async (_, card) => await ToggleFavoriteAsync(card).ConfigureAwait(true);

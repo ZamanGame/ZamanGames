@@ -79,7 +79,7 @@ public partial class SettingsView : UserControl
         PathPanel.Children.Clear();
         foreach (var row in dataPaths)
         {
-            var line = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            var line = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             // In a right-to-left grid the first column is the right-hand one, so the button sits at the
             // edge the eye starts from and the path reads away from it.
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -91,9 +91,17 @@ public partial class SettingsView : UserControl
             var far = localizer.RightToLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
             var farText = localizer.RightToLeft ? TextAlignment.Left : TextAlignment.Right;
             var text = new StackPanel { HorizontalAlignment = far };
+            // Only the exception is marked. "Default" on every row is a line of text that says nothing
+            // and costs a line of height on a screen that has to fit a 768-high window.
+            var label = localizer[KindKey(row.Kind)] + "  ·  " + localizer.Entries(row.EntryCount);
+            if (row.IsOverridden)
+            {
+                label += "  ·  " + localizer["settings.pathCustom"];
+            }
+
             text.Children.Add(new TextBlock
             {
-                Text = localizer[KindKey(row.Kind)] + "  ·  " + localizer.Entries(row.EntryCount),
+                Text = label,
                 FontSize = 13,
                 HorizontalAlignment = far,
                 TextAlignment = farText,
@@ -109,14 +117,7 @@ public partial class SettingsView : UserControl
                 Foreground = (Brush)FindResource("TextSecondaryBrush"),
                 TextWrapping = TextWrapping.Wrap,
             });
-            text.Children.Add(new TextBlock
-            {
-                Text = row.IsOverridden ? localizer["settings.pathCustom"] : localizer["settings.pathDefault"],
-                FontSize = 11,
-                HorizontalAlignment = far,
-                TextAlignment = farText,
-                Foreground = (Brush)FindResource("TextSecondaryBrush"),
-            });
+
 
             var button = new Button
             {

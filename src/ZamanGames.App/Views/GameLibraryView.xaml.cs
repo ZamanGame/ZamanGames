@@ -102,7 +102,8 @@ public partial class GameLibraryView : UserControl
         string? checkFilesLabel = null,
         string? searchPlaceholder = null,
         string? favoritesLabel = null,
-        string? storageLabel = null)
+        string? storageLabel = null,
+        string? allConsolesLabel = null)
     {
         _all.Clear();
         foreach (var game in games)
@@ -118,8 +119,9 @@ public partial class GameLibraryView : UserControl
         SearchWatermark.Text = searchPlaceholder ?? string.Empty;
         EmptyStateText.Text = emptyText;
 
+        // The first entry says what the filter is, instead of being an empty box with only a chevron.
         ConsoleFilterBox.Items.Clear();
-        ConsoleFilterBox.Items.Add(string.Empty);
+        ConsoleFilterBox.Items.Add(allConsolesLabel ?? "All consoles");
         foreach (var console in consoles)
         {
             ConsoleFilterBox.Items.Add(console);
@@ -162,7 +164,7 @@ public partial class GameLibraryView : UserControl
     private void ApplyFilter()
     {
         var query = SearchBox.Text?.Trim() ?? string.Empty;
-        var console = ConsoleFilterBox.SelectedItem as string;
+        var console = ConsoleFilterBox.SelectedIndex <= 0 ? null : ConsoleFilterBox.SelectedItem as string;
 
         var favoritesOnly = _favoritesOnly;
 
