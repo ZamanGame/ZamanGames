@@ -158,12 +158,15 @@
                                             </Image>
                                         </Grid>
                                     </Border>
-                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
-                                               Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="{Binding ConsoleName}" FontSize="10" Margin="0,3,0,0"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource AccentBrush}" />
+                                    <!-- Name and console on one line: two lines in a card this short were
+                                         cut at the bottom, and one line cannot be cut twice. -->
+                                    <TextBlock Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextPrimaryBrush}">
+                                        <Run Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" />
+                                        <Run Text=" · " FontSize="10" Foreground="{DynamicResource AccentBrush}" />
+                                        <Run Text="{Binding ConsoleName}" FontSize="10"
+                                             Foreground="{DynamicResource AccentBrush}" />
+                                    </TextBlock>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

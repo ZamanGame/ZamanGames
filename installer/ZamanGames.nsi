@@ -60,6 +60,11 @@ VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "CompanyName" "Sana Software"
 VIAddVersionKey "LegalCopyright" "GPL-3.0"
 
+; The pages carry the program's own colours: the dark blue-black the app uses with white text.
+; A stock grey wizard next to a dark program reads as two different products.
+!define MUI_BGCOLOR "101820"
+!define MUI_TEXTCOLOR "FFFFFF"
+
 !define MUI_ICON "${ICONFILE}"
 !define MUI_UNICON "${ICONFILE}"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${BRANDBMP}"
@@ -160,13 +165,15 @@ Function InstFilesShown
   GetDlgItem $0 $HWNDPARENT 3
   ShowWindow $0 ${SW_HIDE}
 
-  ; The progress bar ignores PBM_SETBARCOLOR while Windows draws it with visual styles, so the theme is
-  ; removed from that one control first. The handle is control 1004 on the installer's own window.
-  GetDlgItem $0 $HWNDPARENT 1004
+  ; The page dialog gets the program's colours, and the bar its accent. Both are controls of the
+  ; #32770 page dialog, not of the outer window: looking for the details button on the outer window
+  ; was why hiding it did nothing for two runs, and the bar's colour never took for the same reason.
+  SetCtlColors $R0 0x00FFFFFF 0x00201810
+  GetDlgItem $0 $R0 1004
   ${If} $0 != 0
-    System::Call 'uxtheme::SetWindowTheme(ir0, w "", w "")'
+    System::Call 'uxtheme::SetWindowTheme(i r0, w "", w "")'
     SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
-    SendMessage $0 0x2001 0 0x00F0F0F0  ; PBM_SETBKCOLOR, a light track
+    SendMessage $0 0x2001 0 0x00201810  ; PBM_SETBKCOLOR, the same dark the page uses
   ${EndIf}
 FunctionEnd
 
