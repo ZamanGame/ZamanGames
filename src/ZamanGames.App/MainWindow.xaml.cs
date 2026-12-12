@@ -2427,12 +2427,14 @@ public partial class MainWindow : Window
         GamesCountText.Text = games.ToString(CultureInfo.InvariantCulture);
 
         var registry = services.GetRequiredService<ICoreRegistry>();
-        CoresCountText.Text = registry.Cores.Count.ToString(CultureInfo.InvariantCulture);
+        // Read, not scanned: the number was counted at startup off the UI thread.
+        var installedCoreCount = services.InstalledCoreCount + registry.Cores.Count;
+        CoresCountText.Text = installedCoreCount.ToString(CultureInfo.InvariantCulture);
 
         // The line under the counts used to say "no real engine is integrated yet" whatever the
         // machine held, which stopped being true the moment a core ran a game. It now speaks only
         // when the machine really has no core, and says what to do about it.
-        NoEngineText.Visibility = registry.Cores.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoEngineText.Visibility = installedCoreCount == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // The interface version and the data folder are for the About screen, not the first screen a
         // person sees: they were the only two lines left in a card that read like a developer console.

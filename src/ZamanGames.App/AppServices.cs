@@ -62,8 +62,36 @@ public sealed class AppServices : IDisposable
     /// <summary>Result of the one bootstrap run performed at startup.</summary>
     public DatabaseBootstrapResult? BootstrapResult { get; private set; }
 
+    /// <summary>
+    /// How many cores are actually on this machine. It is counted once at startup, off the UI
+    /// thread, because the window reads it while drawing: awaiting a scan there deadlocked the
+    /// window twice, and a number this small does not need a scan per repaint.
+    /// </summary>
+    public int InstalledCoreCount { get; private set; }
+
     public DatabaseBootstrapResult Bootstrap()
     {
+        // Counted here, before any window exists, on a thread of its own: the UI thread never waits
+        // on this, so it cannot deadlock the way the screenshot path did.
+        try
+        {
+            InstalledCoreCount = System.Threading.Tasks.Task
+                .Run(() => new ZamanGames.Application.Diagnostics.CoreDiscoveryService()
+                    .DiscoverAsync(AppPaths.CoresRoot).GetAwaiter().GetResult())
+                .GetAwaiter().GetResult()
+                .Cores.Count;
+            Logger.LogInformation(
+                new EventId(1108, "CORES"),
+                "cores on this machine: {Count} in {Folder}",
+                InstalledCoreCount,
+                AppPaths.CoresRoot);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            InstalledCoreCount = 0;
+            Logger.LogWarning(new EventId(1109, "CORES_FAILED"), "counting the cores failed: {Message}", ex.Message);
+        }
+
         // Firmware first: a core that needs it must find it before any game is started, and the
         // answer is logged either way so a machine without it is never a mystery.
         var firmware = ZamanGames.Application.Emulation.FirmwareService.Install(
