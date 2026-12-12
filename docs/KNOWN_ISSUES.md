@@ -106,6 +106,15 @@
   first and most often; the four software cores died the same way on the runs where the timing
   landed. The list is guarded and read as a copy now, and a real Flycast session writes its proof
   row on `windows-latest`.
+- **KI-03: a build agent's proof row counted as the user's machine (lesson, closed).** The
+  environment check asked "is this Windows?" and a GitHub runner answered yes, so a run on the
+  build agent wrote the same `WindowsNative` row the owner's own machine writes, and could set a
+  console to `Supported`. It never actually promoted Dreamcast (that step never completed a session
+  there), but the gate was open. Closed by `VerificationEnvironment.Ci`, detected from
+  `GITHUB_ACTIONS`/`CI`, which can never set `Supported`. The lesson is the general one: **a green
+  CI step is evidence about the path, never about the machine the app ships to.** The owner's rule
+  stands permanently - `مدعوم` means a real session on the user's own machine, which is what the
+  self-check does.
 - **KI-02: the Dreamcast check on the runner is flaky.** With KI-01's declined-command race fixed
   the step went green three runs in a row (49f0cdd, 02d2188, 71e4b0a) and then failed once more with
   exit -1073740791 (0xC0000409) on e352b24, on the first frame, with Mesa 24.3.4 and llvmpipe
@@ -113,6 +122,15 @@
   dependency inside the core's Windows build, not a missing capability. The step stays
   `continue-on-error: true` with its annotations until the cause is found; it is not evidence that a
   machine cannot run Dreamcast.
+  Ruled out since, with numbers from the run for a3b5867 (runner: Windows Server 2025 Datacenter,
+  build 26100, Mesa 24.3.4 llvmpipe): the hardware-enforced stack protection is not the cause
+  (`UserShadowStack: NOTSET`, and the app's own `mitigation=user shadow stack off applied=True`
+  while the session still died); control-flow guard is not the cause, and neither is the dynamic
+  code policy, nor the shadow stack policy for the process (`cfg=0x0 dynamicCode=0x0
+  shadowStack=0x0`). The failure is a kernel-terminated fail-fast: an in-process vectored handler
+  for `0xC0000409` never ran, so the process cannot report the subcode itself. The next fact to read
+  is the Windows Application log event 1000 entry, which names the faulting module, the exception
+  code and the offset; the workflow now publishes it as a `windows fault:` annotation.
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which
   would restrict distributing modified builds. Must be confirmed before PS1 work starts, and
   the PS1 candidate may have to change.

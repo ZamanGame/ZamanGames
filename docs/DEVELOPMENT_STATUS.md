@@ -65,6 +65,14 @@ depend on it, and it says nothing about any real emulator.
 **On real Windows** (GitHub `windows-latest`, run #8): restore, build, publish, all 39 tests,
 the database creation and the self-test.
 
+**Never from CI, for the machine.** A build agent is Windows, but it is not the machine the app
+ships to. Since `e0b412a` such a run records `VerificationEnvironment.Ci`, which can never set a
+console to `Supported`; the rule is permanent (owner decision, 2026-12-12): «مدعوم» means a real
+session on the user's own machine, which is what the core self-check does when the app runs there.
+**A green CI step is evidence about the path, never about the machine.** This was KI-03: before the
+fix, a runner answered "Windows" to the environment check and could write the same proof row the
+owner's machine writes.
+
 **Only on Linux under Wine** (screenshots): everything visual - the shell, themes, RTL/LTR,
 the first-run wizard, the library grid, the header layout, the details panel. Wine proves the
 process starts, reads its data and renders Arabic and English; it does **not** prove Windows
@@ -106,3 +114,45 @@ card per core file with its real size from disk: `fceumm_libretro.dll` 4.0 MB «
 
 What this does not prove: it was Wine, not a Windows machine, so it proves the data, the wording and
 the layout, not native WPF rendering. The list scrolls; only the first four cards were on screen.
+
+## The native proof gate (2026-12-12)
+
+`CoreVerifications` rows carry an environment, and only a `WindowsNative` row can make a console
+`Supported`. A row from Wine, from Linux, or from a build agent (`Ci`) cannot, and
+`ApplyAsync` demotes a console whose only rows are from those environments - it runs on
+`MainWindow.OnLoaded`, so an older database corrects itself instead of keeping a claim it never
+earned. The migration `20261211234130_VerificationEnvironment` marked every pre-existing row `Wine`
+and demoted with it.
+
+The self-check is how a machine earns that row: `CoreSelfCheckService` runs one core at a time in a
+child process (`--verify-core`), five seconds after the window goes idle, once per core, with a ten
+minute timeout that counts as "retry later", not as failure. It is gated to native Windows;
+`ZAMAN_SELF_CHECK=force` exists for diagnostics only. Under Wine with the force switch it logged
+`core proved itself on this machine: core=fceumm console=nes` and the row showed
+«بيفحص نفسه على جهازك…» while it ran.
+
+## The core manager screen, measured rather than eyeballed (2026-12-12)
+
+The screen reports its own layout next to the picture it draws, and the CI job prints those numbers
+as an annotation, so a layout claim can be checked from text:
+
+    core list: elements=8 cards=5 cardHeight=134.7 slot=746 viewport=680.4 total=815 fittedElements=7 clipped=False
+
+`--screenshot-cores <png> [WxH]` draws the screen with Windows' own WPF and writes that line to
+`<png>.txt`. The optional `WxH` exists so the case where the cards do not all fit can be reproduced
+on demand. The list is sized to the cards that actually fit, counted one by one because a card whose
+text wraps is taller than its neighbours, and the available height is read from the page host so
+writing the height cannot feed back into the measurement that produced it. Verified under Wine at
+three window heights with content (815) taller than the space - 1400x560 (viewport 411), 1400x700
+(545.7), 1400x820 (680.4) - `clipped=False` at all three; before the change it was `True` and the
+last card was sliced.
+
+What this does not prove: `RenderTargetBitmap` under Wine mirrors Arabic text, so those PNGs are not
+visual evidence of anything. The pixels that count are the ones CI draws on Windows
+(`core manager screenshot on Windows`, 24324 bytes on the run for a3b5867).
+
+## Test count
+
+225 tests, all passing on Linux (2026-12-12). The suite covers the session pipeline, the declined
+command list under concurrent access (KI-01), the verification environment gate, the self-check
+plan and run, the counted Arabic phrases, and the storage and library rules.
