@@ -124,7 +124,9 @@ public sealed class AppServices : IDisposable
         var result = bootstrapper.Bootstrap(AppPaths.DatabasePath, AppPaths.BackupRoot);
         BootstrapResult = result;
 
-        // Read once, here, before any window exists.
+        // Read once, here, before any window exists. A home-screen nicety must never be able to stop
+        // the program from starting, so anything at all that goes wrong here leaves an empty row.
+        if (result.Usable)
         try
         {
             using var scope = _provider.CreateScope();
@@ -147,7 +149,7 @@ public sealed class AppServices : IDisposable
                         .FirstOrDefault()))
                 .ToList();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        catch (Exception ex)
         {
             RecentGames = Array.Empty<ZamanGames.App.Views.GameCard>();
             Logger.LogWarning(new EventId(1110, "RECENT_FAILED"), "reading the recent games failed: {Message}", ex.Message);
