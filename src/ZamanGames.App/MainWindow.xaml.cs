@@ -1279,8 +1279,16 @@ public partial class MainWindow : Window
     /// <summary>The home screen's own data, loaded the way the window loads it, for a screenshot.</summary>
     public Task RefreshForScreenshotAsync() => RefreshAsync();
 
-    /// <summary>Applies a theme without saving it: a picture is not a choice the person made.</summary>
-    public void ApplyThemeForScreenshot(string themeId) => ApplyTheme(themeId, persist: false);
+    /// <summary>
+    /// Applies a theme without saving it - a picture is not a choice the person made - and moves the
+    /// picker to it, because the picture has to show the screen a person would see in that theme,
+    /// including the picker's own label.
+    /// </summary>
+    public void ApplyThemeForScreenshot(string themeId)
+    {
+        ApplyTheme(themeId, persist: false);
+        PopulateThemeBox();
+    }
 
     public async Task ShowLibraryForScreenshotAsync() => await ShowLibraryAsync().ConfigureAwait(true);
 
@@ -2428,9 +2436,13 @@ public partial class MainWindow : Window
         NoEngineText.Visibility = registry.Cores.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var coreNames = string.Join("، ", registry.Cores.Select(c => c.DisplayName));
-        CoreApiText.Text = _localizer.RightToLeft
-            ? $"{_localizer["system.coreApi"]} {Bidi.Isolate("v" + CoreContract.Version)} — {_localizer["system.cores"]}: {Bidi.Isolate(coreNames)}"
-            : $"{_localizer["system.coreApi"]} v{CoreContract.Version} - {_localizer["system.cores"]}: {coreNames}";
+        // With no core registered the line names the interface and stops; "Cores: " with nothing
+        // after it reads like something failed to load.
+        CoreApiText.Text = coreNames.Length == 0
+            ? $"{_localizer["system.coreApi"]} {Bidi.Isolate("v" + CoreContract.Version)}"
+            : _localizer.RightToLeft
+                ? $"{_localizer["system.coreApi"]} {Bidi.Isolate("v" + CoreContract.Version)} — {_localizer["system.cores"]}: {Bidi.Isolate(coreNames)}"
+                : $"{_localizer["system.coreApi"]} v{CoreContract.Version} - {_localizer["system.cores"]}: {coreNames}";
         DataPathText.Text = $"{_localizer["system.dataRoot"]}: {Bidi.Isolate(AppPaths.DataRoot)}";
         FooterText.Text = $"{_localizer["footer.version"]} {Bidi.Isolate("0.1.0")} — {_localizer["footer.log"]}: "
             + Bidi.Isolate(Path.Combine(AppPaths.DataRoot, "logs"));

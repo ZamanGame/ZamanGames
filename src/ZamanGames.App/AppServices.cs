@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -38,7 +38,18 @@ public sealed class AppServices : IDisposable
         services.AddSingleton<ICoreRegistry>(_ =>
         {
             var registry = new CoreRegistry();
-            registry.Register(new TestCoreAdapter("test-system"));
+            // The development adapter is a test component: it loads no game and draws nothing. It
+            // used to be registered unconditionally, so every build - including one a person
+            // installs - told them the machine had "Test Adapter (development only)" as its core.
+            // It is registered only when a test or a diagnostic asks for it by name.
+            if (string.Equals(
+                    Environment.GetEnvironmentVariable("ZAMAN_TEST_ADAPTER"),
+                    "1",
+                    StringComparison.Ordinal))
+            {
+                registry.Register(new TestCoreAdapter("test-system"));
+            }
+
             return registry;
         });
 

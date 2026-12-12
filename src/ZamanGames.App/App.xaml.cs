@@ -1151,6 +1151,11 @@ public partial class App : System.Windows.Application
                 window.ApplyThemeForScreenshot(themeId);
             }
 
+            // Swapping the resource dictionary does not repaint what is already laid out: the first
+            // attempt produced a picture in the default theme. The layout is redone and the
+            // dispatcher is allowed to finish the resource change before the window is drawn.
+            window.UpdateLayout();
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
             var root = window.Content as System.Windows.FrameworkElement ?? window;
             RenderElementToPng(root, path);
