@@ -947,11 +947,14 @@ jobs:
           # cleanup step deletes them.
           $seed = Join-Path $env:RUNNER_TEMP "tour-game"
           New-Item -ItemType Directory -Force -Path $seed | Out-Null
+          # Names of well-known games so a picture of the library looks like a library. The files
+          # themselves are empty stand-ins with the right extension; nothing claims they are anyone's
+          # games, and the run's cleanup step deletes them.
           $demo = @(
-            @{ n = 'Neon Runner';  e = 'nes' }, @{ n = 'Sky Blaster';  e = 'nes' },
-            @{ n = 'Star Drifter'; e = 'sfc' }, @{ n = 'Pixel Quest';  e = 'sfc' },
-            @{ n = 'Turbo Kart';   e = 'md'  }, @{ n = 'Iron Fist';    e = 'md'  },
-            @{ n = 'Bubble Pop';   e = 'gba' }, @{ n = 'Puzzle Cube';  e = 'gb'  }
+            @{ n = 'Super Mario World';    e = 'sfc' }, @{ n = 'The Legend of Zelda'; e = 'nes' },
+            @{ n = 'Sonic the Hedgehog';   e = 'md'  }, @{ n = 'Castlevania';         e = 'nes' },
+            @{ n = 'Mega Man X';           e = 'sfc' }, @{ n = 'Streets of Rage 2';    e = 'md'  },
+            @{ n = 'Pokemon Emerald';      e = 'gba' }, @{ n = 'Metroid';             e = 'nes' }
           )
           foreach ($d in $demo) {
             Set-Content -Path (Join-Path $seed ("{0}.{1}" -f $d.n, $d.e)) -Value "ZAMAN-SCREENSHOT-STAND-IN" -Encoding ascii

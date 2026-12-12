@@ -132,25 +132,22 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBorder}" Width="158" Height="150" Margin="0,0,14,14" Padding="8">
+                            <Border Style="{StaticResource CardBorder}" Width="158" Height="196" Margin="0,0,14,14" Padding="8">
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="96" />
+                                        <RowDefinition Height="112" />
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <Border Grid.Row="0" Background="{DynamicResource NavBackgroundBrush}"
+                                    <!-- A game with no cover gets a block in its console's colour with the
+                                         game's first letter on it, so a tile never looks like a lost picture. -->
+                                    <Border Grid.Row="0" Background="{Binding CoverBackground}"
                                             CornerRadius="8" ClipToBounds="True">
                                         <Grid>
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8">
-                                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold"
-                                                           TextWrapping="Wrap" TextAlignment="Center"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBlock Text="{Binding ConsoleName}" FontSize="10" Margin="0,4,0,0"
-                                                           TextAlignment="Center"
-                                                           Foreground="{DynamicResource AccentBrush}" />
-                                            </StackPanel>
-                                            <Image Source="{Binding CoverPath}" Stretch="Uniform" Margin="4">
+                                            <TextBlock Text="{Binding Initial}" FontSize="44" FontWeight="Bold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="#F2FFFFFF" />
+                                            <Image Source="{Binding CoverPath}" Stretch="UniformToFill">
                                                 <Image.Style>
                                                     <Style TargetType="Image">
                                                         <Style.Triggers>
@@ -166,37 +163,11 @@
                                             </Image>
                                         </Grid>
                                     </Border>
-                                    <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
-                                               Margin="0,10,0,0" TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource TextPrimaryBrush}">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding CoverPath}" Value="{x:Null}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding CoverPath}" Value="">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <TextBlock Grid.Row="2" Text="{Binding ConsoleName}" FontSize="11" Margin="0,4,0,0"
-                                               Foreground="{DynamicResource TextSecondaryBrush}">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding CoverPath}" Value="{x:Null}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding CoverPath}" Value="">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                    <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                               Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Grid.Row="2" Text="{Binding ConsoleName}" FontSize="10" Margin="0,2,0,0"
+                                               Foreground="{DynamicResource AccentBrush}" />
                                 </Grid>
                             </Border>
                         </DataTemplate>

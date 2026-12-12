@@ -188,5 +188,29 @@ public sealed record GameCard(
 {
     public string FavoriteMark => IsFavorite ? "\u2605" : "\u2606";
 
+    /// <summary>The letter a card shows when the game has no cover of its own.</summary>
+    public string Initial =>
+        string.IsNullOrWhiteSpace(Title) ? "?" : Title.Trim().Substring(0, 1).ToUpperInvariant();
+
+    /// <summary>
+    /// A cover colour for a game without artwork, chosen by its console so every game on the same
+    /// console looks like it belongs together. A grey rectangle with a name in it reads as a lost
+    /// picture; a coloured block with a letter reads as a cover that was designed.
+    /// </summary>
+    public string CoverBackground
+    {
+        get
+        {
+            string[] palette = { "#1F6FEB", "#7A3FBF", "#C1462E", "#2E8B57", "#B8860B", "#3D5A80" };
+            var hash = 0;
+            foreach (var c in ConsoleName ?? string.Empty)
+            {
+                hash = (hash * 31 + c) & 0x7FFFFFFF;
+            }
+
+            return palette[hash % palette.Length];
+        }
+    }
+
     public string FavoriteHint => IsFavorite ? "إزالة من المفضلة" : "إضافة للمفضلة";
 }
