@@ -47,7 +47,15 @@ public static class CoreHostRunner
         LibretroSession session;
         try
         {
-            session = LibretroSession.Open(corePath, Path.GetTempPath(), "ar", new KeyboardInputSource(), new AudioOutput());
+            // The system directory carries the firmware a core needs; the window sets it for this
+            // process, and the temp directory stays the fallback when the host is run on its own.
+            var systemDirectory = Environment.GetEnvironmentVariable("ZAMAN_SYSTEM_DIR");
+            session = LibretroSession.Open(
+                corePath,
+                string.IsNullOrWhiteSpace(systemDirectory) ? Path.GetTempPath() : systemDirectory,
+                "ar",
+                new KeyboardInputSource(),
+                new AudioOutput());
         }
         catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or MissingMethodException or IOException)
         {

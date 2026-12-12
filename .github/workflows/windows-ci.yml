@@ -110,6 +110,22 @@ jobs:
       - name: Publish win-x64
         run: dotnet publish src/ZamanGames.App -c Release -r win-x64 --self-contained true -o publish/win-x64
 
+      - name: "Ship the OpenBIOS image with the build (PS1 firmware, built from source)"
+        shell: pwsh
+        run: |
+          # The image travels beside the executable, and the app copies it into its own system
+          # directory on first run, so the user never places a firmware file anywhere.
+          $source = Join-Path $env:RUNNER_TEMP "openbios\openbios.bin"
+          $target = "publish/win-x64/firmware/openbios.bin"
+          if (-not (Test-Path $source)) {
+            Write-Host "::warning::no openbios.bin from the openbios job - the build ships without PS1 firmware"
+            exit 0
+          }
+          New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+          Copy-Item $source $target -Force
+          $bytes = (Get-Item $target).Length
+          Write-Host ("::warning::shipped firmware: " + $bytes + " bytes at " + $target)
+
       - name: "Self-test: compose services, create and migrate the database, write a log"
         shell: pwsh
         run: |

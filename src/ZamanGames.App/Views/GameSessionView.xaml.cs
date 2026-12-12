@@ -202,7 +202,7 @@ public partial class GameSessionView : UserControl, IDisposable
                 {
                     var audio = new AudioOutput();
                     _audio = audio;
-                    var session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, audio);
+                    var session = LibretroSession.Open(corePath, AppPaths.SystemRoot, "ar", input, audio);
 
                     // Set before the core initialises: some options only take effect on init, and the
                     // product's own defaults are what make a core run without the user opening

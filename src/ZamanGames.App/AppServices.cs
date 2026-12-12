@@ -53,6 +53,22 @@ public sealed class AppServices : IDisposable
 
     public DatabaseBootstrapResult Bootstrap()
     {
+        // Firmware first: a core that needs it must find it before any game is started, and the
+        // answer is logged either way so a machine without it is never a mystery.
+        var firmware = ZamanGames.Application.Emulation.FirmwareService.Install(
+            AppPaths.SystemRoot,
+            AppPaths.BundledFirmwarePath);
+        Logger.LogInformation(
+            new EventId(1107, "FIRMWARE"),
+            "playstation firmware: {Detail} path={Path} bytes={Bytes}",
+            firmware.Detail,
+            firmware.Path,
+            firmware.Bytes);
+
+        // The core host runs as a second process of this same binary; it inherits this, so a core
+        // started out of process reads the same system directory the window does.
+        Environment.SetEnvironmentVariable("ZAMAN_SYSTEM_DIR", AppPaths.SystemRoot);
+
         var bootstrapper = new DatabaseBootstrapper(path =>
             new ZamanDbContext(new DbContextOptionsBuilder<ZamanDbContext>()
                 .UseSqlite($"Data Source={path}")
@@ -109,4 +125,13 @@ public static class AppPaths
 
     /// <summary>Where the cores themselves live: one file per core, named as libretro names them.</summary>
     public static string CoresRoot => Path.Combine(DataRoot, "cores");
+
+    /// <summary>
+    /// The directory a core reads its system files from: firmware, and anything else a core expects
+    /// to find beside it. The PlayStation firmware is placed here by the app, never by the user.
+    /// </summary>
+    public static string SystemRoot => Path.Combine(DataRoot, "system");
+
+    /// <summary>Where the workflow puts the OpenBIOS image it built, next to the executable.</summary>
+    public static string BundledFirmwarePath => Path.Combine(AppContext.BaseDirectory, "firmware", "openbios.bin");
 }

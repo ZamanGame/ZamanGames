@@ -182,7 +182,7 @@ public partial class App : System.Windows.Application
         var input = new KeyboardInputSource();
         input.Press("START");
         using var audio = new AudioOutput();
-        using var session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, audio);
+        using var session = LibretroSession.Open(corePath, AppPaths.SystemRoot, "ar", input, audio);
 
         CoreOptionDefaults.Apply(session, CoreOptionDefaults.CoreIdFromPath(corePath));
 
@@ -302,7 +302,7 @@ public partial class App : System.Windows.Application
         var input = new KeyboardInputSource();
         input.Press("X");
         using var audio = new AudioOutput();
-        using var session = LibretroSession.Open(corePath, AppPaths.DataRoot, "ar", input, audio);
+        using var session = LibretroSession.Open(corePath, AppPaths.SystemRoot, "ar", input, audio);
 
         var started = session.Start(gamePath);
         if (!started.Loaded)
