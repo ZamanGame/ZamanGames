@@ -890,6 +890,9 @@ jobs:
       - name: "Record the program running: a real screen capture, not a mock"
         id: demorecording
         continue-on-error: true
+        # A hang here once ate the job's own twenty-five minute timeout. Six minutes is more than
+        # this step ever needs: seeding, three screenshots, a sixteen-second tour, one encode.
+        timeout-minutes: 6
         shell: pwsh
         run: |
           # The runner has no desktop for gdigrab to grab, and the first attempt came back empty for

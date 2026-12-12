@@ -1290,16 +1290,7 @@ public partial class MainWindow : Window
         PopulateThemeBox();
     }
 
-    public async Task ShowLibraryForScreenshotAsync()
-    {
-        await ShowLibraryAsync().ConfigureAwait(true);
-        // A picture taken straight after the list is filled catches it half laid out: the first run
-        // photographed three of nine cards. The dispatcher is allowed to finish the layout first.
-        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        UpdateLayout();
-        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        UpdateLayout();
-    }
+    public async Task ShowLibraryForScreenshotAsync() => await ShowLibraryAsync().ConfigureAwait(true);
 
     /// <summary>The library grid's own numbers, for the same reason as the other screens'.</summary>
     public string DescribeLibraryLayout() =>
