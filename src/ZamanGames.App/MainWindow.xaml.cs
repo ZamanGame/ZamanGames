@@ -547,6 +547,36 @@ public partial class MainWindow : Window
     /// </summary>
     public async Task ShowCoresForScreenshotAsync() => await ShowCoresAsync().ConfigureAwait(true);
 
+    /// <summary>
+    /// The numbers behind the core manager's layout, so a claim about it can be checked without a
+    /// picture: how tall the visible area is, how tall each card is, and whether the bottom edge cuts
+    /// a card in half.
+    /// </summary>
+    public string DescribeCoreListLayout()
+    {
+        if (PageHost.Content is not System.Windows.Controls.ScrollViewer host ||
+            host.Content is not System.Windows.Controls.StackPanel cards)
+        {
+            return "core list: not on screen";
+        }
+
+        var cardHeights = cards.Children.OfType<System.Windows.Controls.Border>()
+            .Select(c => Math.Round(c.ActualHeight, 1))
+            .ToList();
+        var viewport = Math.Round(host.ActualHeight, 1);
+        var total = Math.Round(cardHeights.Sum(), 1);
+        var whole = cardHeights.Count == 0 || cardHeights[0] <= 0
+            ? 0
+            : (int)Math.Floor(viewport / cardHeights[0]);
+        var visible = Math.Round(Math.Min(total, viewport), 1);
+        var clipped = total > viewport && cardHeights.Count > 0
+            ? Math.Round((viewport - (whole * cardHeights[0])), 1) > 0.5
+            : false;
+
+        return $"core list: cards={cardHeights.Count} cardHeight={cardHeights.FirstOrDefault()} " +
+               $"viewport={viewport} total={total} wholeCards={whole} clipped={clipped}";
+    }
+
     private async Task ShowCoresAsync()
     {
         _showingCores = true;

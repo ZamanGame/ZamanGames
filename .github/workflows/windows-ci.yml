@@ -521,6 +521,12 @@ jobs:
           if (-not (Test-Path $shot)) { throw "no screenshot was written: $shot" }
           $bytes = (Get-Item $shot).Length
           Write-Host ("::warning::core manager screenshot on Windows: " + $bytes + " bytes")
+          $facts = $shot + ".txt"
+          if (Test-Path $facts) {
+            foreach ($line in Get-Content $facts) {
+              Write-Host ("::warning::layout " + ($line -replace '%', '%25'))
+            }
+          }
 
       - name: Upload the core manager screenshot from Windows
         if: always()

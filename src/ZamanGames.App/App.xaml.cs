@@ -405,16 +405,26 @@ public partial class App : System.Windows.Application
             window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
 
-            var width = (int)Math.Max(1, window.ActualWidth);
-            var height = (int)Math.Max(1, window.ActualHeight);
+            // The window's own size includes its frame; rendering the window would cut the bottom of
+            // the client area, which is the part that matters. Render the content instead.
+            var root = window.Content as System.Windows.FrameworkElement ?? window;
+            var width = (int)Math.Max(1, root.ActualWidth);
+            var height = (int)Math.Max(1, root.ActualHeight);
             var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
                 width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            bitmap.Render(window);
+            bitmap.Render(root);
 
             var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
             encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
             using var stream = File.Create(path);
             encoder.Save(stream);
+
+            // The layout's own numbers next to the picture: a CI job can print them, so the layout
+            // can be judged from text when the image itself cannot be fetched.
+            var facts = window.DescribeCoreListLayout();
+            File.WriteAllText(path + ".txt", facts + Environment.NewLine);
+            Console.WriteLine(facts);
+
             window.Close();
             return 0;
         }
