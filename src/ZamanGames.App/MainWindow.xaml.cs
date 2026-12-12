@@ -877,6 +877,24 @@ public partial class MainWindow : Window
             return $"coreButton: slug={coreSlug} found=False";
         }
 
+        // The first layout pass can still move a row once the fonts resolve, which is why a press
+        // measured immediately after building the screen can land on a neighbour. Wait until the
+        // rectangle holds still across two reads before measuring it.
+        var stable = false;
+        var previous = new Rect(double.NaN, double.NaN, double.NaN, double.NaN);
+        for (var pass = 0; pass < 12 && !stable; pass++)
+        {
+            UpdateLayout();
+            var at = button.TransformToAncestor(this).Transform(new Point(0, 0));
+            var now = new Rect(at.X, at.Y, button.ActualWidth, button.ActualHeight);
+            stable = now == previous;
+            previous = now;
+            if (!stable)
+            {
+                await Task.Delay(120);
+            }
+        }
+
         var origin = button.TransformToAncestor(this).Transform(new Point(0, 0));
         var middle = PointToScreen(new Point(origin.X + (button.ActualWidth / 2), origin.Y + (button.ActualHeight / 2)));
         var x = (int)Math.Round(middle.X);
@@ -919,7 +937,7 @@ public partial class MainWindow : Window
         var beforeIds = CoreDownloads.Queue.Items.Select(i => i.Id).ToHashSet();
         Console.WriteLine(
             $"coreButton: slug={coreSlug} found=True rect={Math.Round(origin.X)},{Math.Round(origin.Y)}," +
-            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText} hitId={hitId}");
+            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText} hitId={hitId} stable={stable}");
 
         // A real press at the middle of the rectangle the button really occupies. The first press on
         // an inactive window only activates it, so the press is repeated once the window is active.
