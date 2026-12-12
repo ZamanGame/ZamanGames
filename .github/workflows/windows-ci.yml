@@ -618,6 +618,8 @@ jobs:
           # loaded is named, and the step fails, because a broken icon would reach the executable and
           # every shortcut built from it.
           Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName PresentationCore
+          Add-Type -AssemblyName WindowsBase
           $failed = @()
           $files = @(
             'assets\zamangames.ico',
