@@ -57,7 +57,11 @@
         </Border>
 
         <!-- Content -->
-        <Grid x:Name="DashboardPanel" Grid.Column="1" Margin="32,24,32,16">
+        <!-- The theme's own background, so the screen and a picture of it are the same colour: the
+             window behind this panel was carrying it, and a rendered picture of the content alone
+             came out white in a dark theme. -->
+        <Grid x:Name="DashboardPanel" Grid.Column="1" Margin="32,24,32,16"
+              Background="{DynamicResource BackgroundBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -128,10 +132,10 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBorder}" Width="168" Height="230" Margin="0,0,14,14" Padding="10">
+                            <Border Style="{StaticResource CardBorder}" Width="158" Height="150" Margin="0,0,14,14" Padding="8">
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="130" />
+                                        <RowDefinition Height="96" />
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
@@ -139,10 +143,10 @@
                                             CornerRadius="8" ClipToBounds="True">
                                         <Grid>
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8">
-                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Bold"
+                                                <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold"
                                                            TextWrapping="Wrap" TextAlignment="Center"
                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBlock Text="{Binding ConsoleName}" FontSize="11" Margin="0,6,0,0"
+                                                <TextBlock Text="{Binding ConsoleName}" FontSize="10" Margin="0,4,0,0"
                                                            TextAlignment="Center"
                                                            Foreground="{DynamicResource AccentBrush}" />
                                             </StackPanel>
