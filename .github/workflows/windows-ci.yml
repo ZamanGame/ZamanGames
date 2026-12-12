@@ -10,6 +10,9 @@ on:
   # available for a targeted run, and every run is recorded in TEST_RESULTS.md.
   push:
     branches: [main]
+    # A tag is how a build becomes a download: the release job attaches the installer to it. Without
+    # this line the tag pushed nothing and no release was ever created.
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
     inputs:
