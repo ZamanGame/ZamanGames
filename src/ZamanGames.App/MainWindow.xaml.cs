@@ -892,25 +892,59 @@ public partial class MainWindow : Window
             : hit.GetType().Name + "/" + (System.Windows.Automation.AutomationProperties.GetName(hit) ?? "-");
 
         var before = CoreDownloads.Queue.Items.Count;
-        // This prints where the button really is and then watches the queue. The press itself is
-        // delivered by the desktop at those coordinates, because an injected press from inside the
-        // process does not reach the window under this display server.
-        SetCursorPos(x, y);
         Console.WriteLine(
             $"coreButton: slug={coreSlug} found=True rect={Math.Round(origin.X)},{Math.Round(origin.Y)}," +
-            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText} awaitingClick=True");
+            $"{Math.Round(button.ActualWidth)}x{Math.Round(button.ActualHeight)} click={x},{y} hit={hitText}");
 
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (DateTime.UtcNow < deadline && CoreDownloads.Queue.Items.Count <= before)
+        // A real press at the middle of the rectangle the button really occupies. The first press on
+        // an inactive window only activates it, so the press is repeated once the window is active.
+        var via = "none";
+        for (var attempt = 0; attempt < 2 && via == "none"; attempt++)
         {
-            await Task.Delay(200);
+            SetCursorPos(x, y);
+            await Task.Delay(250);
+            mouse_event(0x0002, 0, 0, 0, System.UIntPtr.Zero);
+            mouse_event(0x0004, 0, 0, 0, System.UIntPtr.Zero);
+
+            var pressedAt = DateTime.UtcNow.AddSeconds(4);
+            while (DateTime.UtcNow < pressedAt && CoreDownloads.Queue.Items.Count <= before)
+            {
+                await Task.Delay(100);
+            }
+
+            if (CoreDownloads.Queue.Items.Count > before)
+            {
+                via = attempt == 0 ? "mouse" : "mouse-after-activate";
+            }
+        }
+
+        // If the press did not land, the same button is invoked through the accessibility pattern a
+        // screen reader uses. That separates "the press never reached the window" from "the button
+        // itself does nothing", which are two very different defects.
+        if (via == "none")
+        {
+            var peer = new System.Windows.Automation.Peers.ButtonAutomationPeer(button);
+            var provider = (System.Windows.Automation.Provider.IInvokeProvider)peer.GetPattern(
+                System.Windows.Automation.Peers.PatternInterface.Invoke);
+            provider.Invoke();
+
+            var invokedAt = DateTime.UtcNow.AddSeconds(6);
+            while (DateTime.UtcNow < invokedAt && CoreDownloads.Queue.Items.Count <= before)
+            {
+                await Task.Delay(100);
+            }
+
+            if (CoreDownloads.Queue.Items.Count > before)
+            {
+                via = "invoke-pattern";
+            }
         }
 
 
         var added = CoreDownloads.Queue.Items.FirstOrDefault(i => i.FileName.Contains(coreSlug, StringComparison.OrdinalIgnoreCase));
         var state = added is null ? "none" : added.State.ToString();
 
-        return $"coreButtonResult: slug={coreSlug} itemsBefore={before} itemsAfter={CoreDownloads.Queue.Items.Count} state={state}";
+        return $"coreButtonResult: slug={coreSlug} via={via} itemsBefore={before} itemsAfter={CoreDownloads.Queue.Items.Count} state={state}";
     }
 
     private static System.Windows.Controls.Button? FindByAutomationId(System.Windows.DependencyObject root, string id)
