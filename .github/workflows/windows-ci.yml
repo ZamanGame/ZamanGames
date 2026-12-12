@@ -102,9 +102,17 @@ jobs:
 
       - name: Build the examples
         run: |
+          # A failing build says why: its own last words go out as an annotation, because the job log
+          # needs a token and the report only carries what is published.
           cd ps1-bare-metal
-          cmake --preset release -DTOOLCHAIN_PATH=/usr/bin
-          cmake --build build
+          if ! cmake --preset release -DTOOLCHAIN_PATH=/usr/bin > configure.log 2>&1; then
+            tail -c 900 configure.log | tr '\n' ' ' | sed 's/%/%25/g' | cut -c1-900 | sed 's/^/::warning::configure said: /'
+            exit 1
+          fi
+          if ! cmake --build build > build.log 2>&1; then
+            tail -c 900 build.log | tr '\n' ' ' | sed 's/%/%25/g' | cut -c1-900 | sed 's/^/::warning::build said: /'
+            exit 1
+          fi
           find build -name '*.ps-exe' -o -name '*.exe' | head -20
 
       - name: Collect one executable
