@@ -106,6 +106,13 @@
   first and most often; the four software cores died the same way on the runs where the timing
   landed. The list is guarded and read as a copy now, and a real Flycast session writes its proof
   row on `windows-latest`.
+- **KI-02: the Dreamcast check on the runner is flaky.** With KI-01's declined-command race fixed
+  the step went green three runs in a row (49f0cdd, 02d2188, 71e4b0a) and then failed once more with
+  exit -1073740791 (0xC0000409) on e352b24, on the first frame, with Mesa 24.3.4 and llvmpipe
+  confirmed in the core's own log. The same binaries pass most runs, so this is a race or a timing
+  dependency inside the core's Windows build, not a missing capability. The step stays
+  `continue-on-error: true` with its annotations until the cause is found; it is not evidence that a
+  machine cannot run Dreamcast.
 - **DuckStation's license.** Reported to be a non-commercial Creative Commons variant, which
   would restrict distributing modified builds. Must be confirmed before PS1 work starts, and
   the PS1 candidate may have to change.
