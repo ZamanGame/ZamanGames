@@ -62,7 +62,9 @@ jobs:
   # makes a PS1 session mean something instead of booting an empty disc.
   ps1-content:
     name: "PS1 content: build a homebrew PS-EXE from MIT source"
-    runs-on: ubuntu-latest
+    # 22.04, not latest: Ubuntu 24.04 dropped the mipsel cross compiler, and apt answers
+    # "Package 'gcc-mipsel-linux-gnu' has no installation candidate" there.
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
       - name: Install the MIPS cross toolchain and cmake
