@@ -632,7 +632,7 @@ jobs:
           Write-Host "installer step: Arabic.nlf present: $([bool]$arabicNlf)"
 
           $root = (Get-Location).Path
-          $nsisLog = & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "installer\ZamanGames.nsi" 2>&1
+          $nsisLog = & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "/DBRANDBMP=$root\assets\installer-welcome.bmp" "/DHDRBMP=$root\assets\installer-header.bmp" "installer\ZamanGames.nsi" 2>&1
           $nsisLog | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) {
             # The compiler's own words are the only useful thing here, and the job log needs a token.

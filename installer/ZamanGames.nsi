@@ -15,17 +15,18 @@
 
 Unicode true
 
-; Paths default to the repository layout, so the script builds the same way on any machine and in CI
-; without a pile of -D options. An error in MUI_WELCOMEPAGE_GUIINIT is what a missing ${BRANDBMP}
-; looks like, which is how the CI build first failed.
-!ifndef ICONFILE
-  !define ICONFILE "${__FILEDIR__}\..\assets\zamangames.ico"
-!endif
+; ICONFILE, BRANDBMP, HDRBMP, PUBDIR and OUTDIR are passed with -D by whoever runs makensis (see
+; docs/BUILD_AND_RELEASE.md and the Windows CI step). A missing BRANDBMP shows up as an error inside
+; MUI_WELCOMEPAGE_GUIINIT, which is exactly how the CI build first failed: it passed the icon but not
+; the branding bitmaps.
 !ifndef BRANDBMP
-  !define BRANDBMP "${__FILEDIR__}\..\assets\installer-welcome.bmp"
+  !error "BRANDBMP is not defined: pass -DBRANDBMP=<path to assets\installer-welcome.bmp>"
 !endif
 !ifndef HDRBMP
-  !define HDRBMP "${__FILEDIR__}\..\assets\installer-header.bmp"
+  !error "HDRBMP is not defined: pass -DHDRBMP=<path to assets\installer-header.bmp>"
+!endif
+!ifndef ICONFILE
+  !error "ICONFILE is not defined: pass -DICONFILE=<path to assets\zamangames.ico>"
 !endif
 
 !define APP_NAME "ZamanGames"
