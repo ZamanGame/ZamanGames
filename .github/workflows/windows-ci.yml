@@ -134,7 +134,10 @@ jobs:
           # produced only ELFs, because that is a conversion step the job does not have yet.
           # The project converts each ELF to the format a PlayStation loads with its own script
           # (tools/convertExecutable.py), and the result is named .psexe.
-          first=$(find build -name '*.psexe' | sort | head -1)
+          # A graphics example rather than hello world: it exercises the GPU path and the frame the
+          # session produces is a real picture, which is what a claim about PlayStation needs.
+          first=$(find build -name 'example01_basicGraphics.psexe' | head -1)
+          if [ -z "$first" ]; then first=$(find build -name '*.psexe' | sort | head -1); fi
           if [ -z "$first" ]; then
             first=$(find build -name '*.ps-exe' | sort | head -1)
           fi
