@@ -363,7 +363,7 @@ public partial class MainWindow : Window
 
     private async void OnControlCenterClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        await ShowDiagnosticsAsync().ConfigureAwait(true);
+        await ShowControllerCenterAsync().ConfigureAwait(true);
     }
 
     /// <summary>
@@ -560,6 +560,17 @@ public partial class MainWindow : Window
 
     private async void OnSettingsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         await ShowSettingsAsync().ConfigureAwait(true);
+
+    /// <summary>The controller screen's own numbers, for a CI job that cannot see the picture.</summary>
+    public string DescribeControllerCenter()
+    {
+        if (PageHost.Content is not ZamanGames.App.Views.ControllerCenterView view)
+        {
+            return "controller: page not shown";
+        }
+
+        return "controller: " + view.DescribeState();
+    }
 
     public async Task ShowControllerCenterForScreenshotAsync() => await ShowControllerCenterAsync().ConfigureAwait(true);
 

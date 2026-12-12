@@ -24,6 +24,14 @@ public partial class ControllerCenterView : UserControl
     /// <summary>Raised when the user asks for the standard pad layout to be written.</summary>
     public event EventHandler? DefaultMapRequested;
 
+    private int _deviceCount;
+    private int _mapCount;
+    private int _buttonCount;
+
+    /// <summary>What the screen is showing, in numbers a CI job can check without the picture.</summary>
+    public string DescribeState() =>
+        $"devices={_deviceCount} maps={_mapCount} buttons={_buttonCount}";
+
     public void Load(
         Localizer localizer,
         IReadOnlyList<ControllerDeviceRow> devices,
@@ -32,6 +40,10 @@ public partial class ControllerCenterView : UserControl
     {
         var far = localizer.RightToLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         var farText = localizer.RightToLeft ? TextAlignment.Left : TextAlignment.Right;
+
+        _deviceCount = devices.Count;
+        _mapCount = maps.Count;
+        _buttonCount = ControllerCenterService.StandardButtons.Count;
 
         TitleText.Text = localizer["nav.controllerCenter"];
         SummaryText.Text = string.IsNullOrWhiteSpace(status) ? localizer["controller.summary"] : status!;
