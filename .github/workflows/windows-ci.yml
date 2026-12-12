@@ -588,9 +588,21 @@ jobs:
           Write-Host $text
           Write-Host "exit code: $($proc.ExitCode)"
 
-          if ($text -notmatch 'coreButton: .*found=True') { throw "the download button was not found on the core screen" }
-          if ($text -notmatch 'coreButtonResult: .*state=(Queued|Running|Done)') { throw "the press did not start the download queue" }
-          if ($proc.ExitCode -ne 0) { throw "the download button check failed with exit code $($proc.ExitCode)" }
+          # The job log needs a token to read, so the facts go into annotations: what the app printed,
+          # and which of the three checks failed.
+          $flat = ($text -replace "`r?`n", " | ")
+          if ($text -notmatch 'coreButton: .*found=True') {
+            Write-Host "::error::button check: the download button was not found. app said: $flat"
+            throw "the download button was not found on the core screen"
+          }
+          if ($text -notmatch 'coreButtonResult: .*state=(Queued|Running|Done)') {
+            Write-Host "::error::button check: the press did not start the queue. app said: $flat"
+            throw "the press did not start the download queue"
+          }
+          if ($proc.ExitCode -ne 0) {
+            Write-Host "::error::button check: exit code $($proc.ExitCode). app said: $flat"
+            throw "the download button check failed with exit code $($proc.ExitCode)"
+          }
 
       - name: "Build the installer on Windows, install it silently, and uninstall it without losing data"
         shell: pwsh
