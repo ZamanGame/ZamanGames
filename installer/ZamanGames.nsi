@@ -150,29 +150,9 @@ Function InstFilesShown
     ShowWindow $0 ${SW_HIDE}
   ${EndIf}
 
-  ; Where the page actually is, measured at run time rather than guessed: the width differs between
-  ; screens and a hard-coded layout would sit wrong on one of them.
-  System::Call 'user32::GetClientRect(p r0, @r1)'
-  System::Call '*$1(i .r2, i .r3, i .r4, i .r5)'
-  IntOp $6 $4 - 48
-  IntOp $7 $5 / 2
-  IntOp $7 $7 - 34
-
-  ; The bar: across the page instead of tucked in a corner, and taller than the hairline Windows draws.
-  GetDlgItem $3 $R0 1004
-  ${If} $3 != 0
-    System::Call 'user32::SetWindowPos(p r3, p 0, i 24, i r7, i r6, i 18, i 0x14)'
-  ${EndIf}
-
-  ; One clear line under the bar. The page's own status control is reused, so the sentence sits where
-  ; the eye already goes, and SetDetailsPrint none keeps it from being overwritten by file names.
-  IntOp $8 $7 + 30
-  GetDlgItem $4 $R0 1006
-  ${If} $4 != 0
-    SendMessage $4 ${WM_SETTEXT} 0 "STR:جاري تثبيت الملفات... ما تقفلش البرنامج دلوقتي."
-    System::Call 'user32::SetWindowPos(p r4, p 0, i 24, i r8, i r6, i 22, i 0x14)'
-  ${EndIf}
-
+  ; The page is left as NSIS lays it out. An attempt to widen the bar and put a sentence under it
+  ; measured the wrong rectangle and drew the sentence clipped in a corner with the bar out of sight,
+  ; which is worse than the plain page. The layout is redone from the bar's own rectangle next.
   ; During the install there is nothing to move forward to and nothing to go back to, so only Cancel
   ; is shown. The greyed-out Next and Back made it look like another step was waiting.
   GetDlgItem $0 $HWNDPARENT 1
