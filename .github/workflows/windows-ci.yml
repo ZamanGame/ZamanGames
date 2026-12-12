@@ -111,6 +111,76 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # One small text file with everything this run said, published on a branch, so the answers can be
+  # read with a single request instead of digging through annotations (which are capped) or logs
+  # (which need a token). The repository is public, so the file is scrubbed of machine paths and
+  # anything shaped like a token before it is committed.
+  report:
+    name: "CI report: what this run proved, in a file that can be read with one request"
+    if: always()
+    needs: [openbios, ps1-content, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect the run's own words
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          raw=raw-report.txt
+          {
+            echo "# CI report"
+            echo
+            echo "- run: $RUN_ID"
+            echo "- commit: $GITHUB_SHA"
+            echo "- event: $GITHUB_EVENT_NAME"
+            echo
+            echo "## Jobs and steps"
+            gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --paginate \
+              --jq '.jobs[] | "job \(.name): \(.conclusion // .status)", (.steps[] | "  - \(.name): \(.conclusion // .status)")'
+            echo
+            echo "## Annotations"
+            for id in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --paginate --jq '.jobs[].id'); do
+              gh api "repos/$REPO/check-runs/$id/annotations" --paginate \
+                --jq '.[] | "[\(.annotation_level)] \(.message)"' || true
+            done
+            echo
+            echo "## Lines that matter, from the job logs"
+            gh run view "$RUN_ID" --repo "$REPO" --log > full.log || echo "(logs unavailable)"
+            grep -E "mitigation=|guards=|fail-fast|windows fault|verify-core finished|openbios|playstation firmware|becameSupported|PS1 skipped|exit=" full.log || echo "(none)"
+          } > "$raw" 2>&1
+
+          # Public repository: no personal machine paths, no tokens, nothing that names a user folder.
+          sed -E \
+            -e 's#(C:\\Users\\|C:/Users/|/home/)[^ \"<>|]+#<path>#g' \
+            -e 's#(gh[pousr]_|github_pat_)[A-Za-z0-9_]+#<redacted>#g' \
+            -e 's#(AUTHORIZATION|authorization): [^ ]+#<redacted>#g' \
+            "$raw" > ci-report.txt
+          wc -c ci-report.txt
+
+      - name: Publish it on the ci-reports branch
+        run: |
+          set -euo pipefail
+          git config user.name "zaman-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B ci-reports
+          git add -f ci-report.txt
+          if git diff --cached --quiet; then
+            echo "nothing new to publish"
+            exit 0
+          fi
+          git commit -m "CI report for run ${{ github.run_id }}"
+          git push --force origin ci-reports
+
   windows:
     needs: [openbios, ps1-content]
     # A failed OpenBIOS build must not hide the Windows gate: the PS1 step reports the missing
