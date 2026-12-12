@@ -620,8 +620,14 @@ jobs:
           Write-Host "installer step: makensis found"
 
           $root = (Get-Location).Path
-          & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "installer\ZamanGames.nsi"
-          if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
+          $nsisLog = & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "installer\ZamanGames.nsi" 2>&1
+          $nsisLog | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) {
+            # The compiler's own words are the only useful thing here, and the job log needs a token.
+            $lines = ($nsisLog | Where-Object { "$_" -match 'rror|arning|Invalid|missing' } | Select-Object -First 6) -join ' | '
+            Write-Host "::error::makensis failed with exit code $LASTEXITCODE :: $lines"
+            throw "makensis failed with exit code $LASTEXITCODE"
+          }
 
           $setup = Get-ChildItem "publish" -Filter "ZamanGames-Setup-*.exe" | Select-Object -First 1
           if (-not $setup) { throw "no installer was produced" }
