@@ -8,7 +8,7 @@ public enum SupportStatus { Planned = 0, Experimental = 1, InDevelopment = 2, Su
 /// of the machine the user will install the app on. Lab is our own CI: a host process on Linux,
 /// useful as a check and never as proof for Windows.
 /// </summary>
-public enum VerificationEnvironment { WindowsNative = 0, Wine = 1, Lab = 2 }
+public enum VerificationEnvironment { WindowsNative = 0, Wine = 1, Lab = 2, Ci = 3 }
 
 public enum GameStatus { Ok = 0, MissingFile = 1, UnsupportedFormat = 2, NeedsBiosOrFirmware = 3 }
 

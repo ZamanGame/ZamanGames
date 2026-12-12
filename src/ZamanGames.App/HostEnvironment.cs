@@ -30,6 +30,18 @@ public static class HostEnvironment
             // The registry is not readable here; the machine is still a Windows one.
         }
 
+        // A build agent is Windows, but it is not the machine the app ships to. Its proof rows are
+        // kept apart so a console can never be called supported on the strength of a build run: the
+        // owner's rule is that a console is proved on the user's own machine, and only there.
+        if (IsBuildAgent())
+        {
+            return VerificationEnvironment.Ci;
+        }
+
         return VerificationEnvironment.WindowsNative;
     }
+
+    private static bool IsBuildAgent() =>
+        string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
 }

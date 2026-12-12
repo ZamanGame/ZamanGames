@@ -155,6 +155,7 @@ public sealed class SystemVerificationService
     {
         VerificationEnvironment.Wine => ", run under Wine, not native Windows",
         VerificationEnvironment.Lab => ", run on Linux, not native Windows",
+        VerificationEnvironment.Ci => ", run on a build agent, not the user's machine",
         _ => "",
     };
 }
