@@ -134,22 +134,26 @@ public sealed class AppServices : IDisposable
         {
             using var scope = _provider.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ZamanDbContext>();
+            // SQLite refuses ORDER BY on a DateTimeOffset, so the ordering happens on this side of the
+            // query. Only the fields the row draws are read, so a big library is still cheap here.
             RecentGames = db.Games
-                .Include(g => g.ConsoleSystem)
-                .Include(g => g.Artwork)
+                .Select(g => new
+                {
+                    g.Id,
+                    g.Title,
+                    g.FilePath,
+                    g.LastPlayedAt,
+                    ConsoleName = g.ConsoleSystem!.NameAr ?? g.ConsoleSystem!.NameEn,
+                    CoverPath = g.Artwork
+                        .Where(a => a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)
+                        .Select(a => a.Path)
+                        .FirstOrDefault(),
+                })
+                .AsEnumerable()
                 .OrderByDescending(g => g.LastPlayedAt ?? DateTimeOffset.MinValue)
                 .ThenBy(g => g.Title)
                 .Take(8)
-                .AsEnumerable()
-                .Select(g => new ZamanGames.App.Views.GameCard(
-                    g.Id,
-                    g.Title,
-                    g.ConsoleSystem?.NameAr ?? g.ConsoleSystem?.NameEn ?? string.Empty,
-                    FilePath: g.FilePath,
-                    CoverPath: g.Artwork
-                        .Where(a => a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)
-                        .Select(a => a.Path)
-                        .FirstOrDefault()))
+                .Select(g => new ZamanGames.App.Views.GameCard(g.Id, g.Title, g.ConsoleName ?? string.Empty, FilePath: g.FilePath, CoverPath: g.CoverPath))
                 .ToList();
         }
         catch (Exception ex)
