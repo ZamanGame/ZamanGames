@@ -296,10 +296,44 @@ jobs:
             -Uri "https://github.com/richstokes/dreamcast-homebrew/releases/download/continuous/chroma-circuit.elf" `
             -OutFile $rom
 
+          # The same dump read as on the newer runner: if this machine dies with a different subcode,
+          # there are two causes and not one.
+          $dumpDir = Join-Path $env:RUNNER_TEMP "crashes"
+          New-Item -ItemType Directory -Force -Path $dumpDir | Out-Null
+          $key = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\ZamanGames.App.exe"
+          try {
+            New-Item -Path $key -Force | Out-Null
+            New-ItemProperty -Path $key -Name "DumpFolder" -Value $dumpDir -PropertyType ExpandString -Force | Out-Null
+            New-ItemProperty -Path $key -Name "DumpType" -Value 2 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $key -Name "DumpCount" -Value 2 -PropertyType DWord -Force | Out-Null
+          }
+          catch {
+            Write-Host "::warning::older-runner: could not enable local dumps"
+          }
+
           $proc = Start-Process -FilePath $exe `
             -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
             -Wait -PassThru
           Write-Host ("::warning::older-runner dreamcast exit=" + $proc.ExitCode)
+
+          $dump = Get-ChildItem $dumpDir -Filter *.dmp -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+          if ($dump) {
+            $bytes = [System.IO.File]::ReadAllBytes($dump.FullName)
+            $streamCount = [System.BitConverter]::ToUInt32($bytes, 8)
+            $directoryRva = [System.BitConverter]::ToUInt32($bytes, 12)
+            for ($i = 0; $i -lt $streamCount; $i++) {
+              $entry = $directoryRva + ($i * 12)
+              if ([System.BitConverter]::ToUInt32($bytes, $entry) -eq 6) {
+                $record = [System.BitConverter]::ToUInt32($bytes, $entry + 8) + 8
+                $code = [System.BitConverter]::ToUInt32($bytes, $record)
+                $subcode = [System.BitConverter]::ToUInt64($bytes, $record + 32)
+                Write-Host ("::warning::older-runner fail-fast code=0x{0:x} subcode={1}" -f $code, $subcode)
+                break
+              }
+            }
+          } else {
+            Write-Host "::warning::older-runner: no dump was written"
+          }
 
           $logsDir = Join-Path $env:LOCALAPPDATA "ZamanGames\logs"
           $log = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
