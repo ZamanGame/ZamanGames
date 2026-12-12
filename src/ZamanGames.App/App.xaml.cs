@@ -229,6 +229,16 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // A picture of the window itself in a named theme, so a claim about themes on a public page
+        // has a picture behind it rather than a list in a JSON file.
+        var homeShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-home", StringComparison.OrdinalIgnoreCase));
+        if (homeShot >= 0 && e.Args.Length > homeShot + 1)
+        {
+            var themeId = e.Args.Length > homeShot + 2 ? e.Args[homeShot + 2] : string.Empty;
+            Shutdown(ScreenshotHome(e.Args[homeShot + 1], themeId));
+            return;
+        }
+
         // The library takes a folder through a dialog; CI has no dialog. This runs the same scan and
         // the same import the button runs, so a recorded session can play a real game instead of an
         // empty library, and the file it adds is deleted again by the run's own cleanup step.
@@ -1118,6 +1128,40 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             return "mirror=unknown (" + ex.GetType().Name + ")";
+        }
+    }
+
+    /// <summary>Writes the home screen to a PNG in the theme it is given, then exits.</summary>
+    private static int ScreenshotHome(string path, string themeId)
+    {
+        try
+        {
+            var window = new MainWindow
+            {
+                Width = 1280,
+                Height = 760,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+            };
+            window.Show();
+            window.RefreshForScreenshotAsync().GetAwaiter().GetResult();
+            if (!string.IsNullOrWhiteSpace(themeId))
+            {
+                window.ApplyThemeForScreenshot(themeId);
+            }
+
+            window.UpdateLayout();
+            var root = window.Content as System.Windows.FrameworkElement ?? window;
+            RenderElementToPng(root, path);
+            File.WriteAllText(path + ".txt", $"home: theme={themeId} {MirrorStatus(path)}{Environment.NewLine}");
+            window.Close();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"screenshot-home failed: {ex.GetType().Name}: {ex.Message}");
+            return 7;
         }
     }
 

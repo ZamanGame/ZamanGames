@@ -1276,6 +1276,12 @@ public partial class MainWindow : Window
             db => new LibrarySectionService(db).RecentlyPlayedAsync()).ConfigureAwait(true);
 
     /// <summary>Shows the library for the same kind of check, without a user clicking.</summary>
+    /// <summary>The home screen's own data, loaded the way the window loads it, for a screenshot.</summary>
+    public Task RefreshForScreenshotAsync() => RefreshAsync();
+
+    /// <summary>Applies a theme without saving it: a picture is not a choice the person made.</summary>
+    public void ApplyThemeForScreenshot(string themeId) => ApplyTheme(themeId, persist: false);
+
     public async Task ShowLibraryForScreenshotAsync() => await ShowLibraryAsync().ConfigureAwait(true);
 
     /// <summary>The library grid's own numbers, for the same reason as the other screens'.</summary>

@@ -918,6 +918,13 @@ jobs:
           Write-Host "seed game exit code: $($added.ExitCode)"
           if ($added.ExitCode -ne 0) { Write-Host "::warning::no game was added to the library, the clip will show the screens without a game" }
 
+          # The download page says the program ships six themes. A list in a JSON file is not a
+          # picture: this is the home screen drawn in a theme that is not the default one.
+          $themeShot = Join-Path $out "06-home-theme.png"
+          $theme = Start-Process -FilePath $exe -ArgumentList @('--screenshot-home', $themeShot, 'playstation-classic') -Wait -PassThru
+          Write-Host "theme screenshot exit: $($theme.ExitCode)"
+          if (-not (Test-Path $themeShot)) { Write-Host "::warning::no themed screenshot was written" }
+
           $app = Start-Process -FilePath $exe -ArgumentList @('--tour-frames', $frames, '7') -Wait -PassThru
           Write-Host "tour exit code: $($app.ExitCode)"
           $count = (Get-ChildItem -Path $frames -Filter *.png).Count
