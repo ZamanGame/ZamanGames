@@ -156,12 +156,12 @@
                 <DataTemplate>
                     <Border Style="{StaticResource CardBorder}"
                             Width="200"
-                            Height="292"
+                            Height="248"
                             Padding="12"
                             Margin="8">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="150" />
+                                <RowDefinition Height="188" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
