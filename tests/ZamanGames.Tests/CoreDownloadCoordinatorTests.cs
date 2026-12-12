@@ -32,6 +32,22 @@ public sealed class CoreDownloadCoordinatorTests : IDisposable
             => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(_payload) });
     }
 
+    /// <summary>
+    /// Holds the response until the test lets go, so cancelling lands while the download is still in
+    /// flight. Without this the empty payload finished before Cancel could run, and the test passed or
+    /// failed depending on the scheduler.
+    /// </summary>
+    private sealed class GatedHandler : HttpMessageHandler
+    {
+        public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Gate.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Array.Empty<byte>()) };
+        }
+    }
+
     private static byte[] ZipWith(string entryName, string contents)
     {
         using var buffer = new MemoryStream();
@@ -70,13 +86,21 @@ public sealed class CoreDownloadCoordinatorTests : IDisposable
     public async Task A_failed_download_reports_the_failure_and_installs_nothing()
     {
         var cores = Path.Combine(_root, "cores2");
-        using var queue = new DownloadQueue(Path.Combine(_root, "downloads2"), new StubHandler(Array.Empty<byte>()));
+        using var handler = new GatedHandler();
+        using var queue = new DownloadQueue(Path.Combine(_root, "downloads2"), handler);
         using var coordinator = new CoreDownloadCoordinator(queue, new CoreDownloadService(queue, cores));
 
         var reported = new TaskCompletionSource<CoreDownloadEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
         coordinator.Finished += e => reported.TrySetResult(e);
 
         var item = coordinator.Enqueue("fceumm");
+        var started = DateTime.UtcNow;
+        while (item.State != DownloadState.Running && DateTime.UtcNow - started < TimeSpan.FromSeconds(10))
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.Equal(DownloadState.Running, item.State);
         queue.Cancel(item.Id);
 
         var ended = await reported.Task.WaitAsync(TimeSpan.FromSeconds(20));
