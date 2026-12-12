@@ -49,7 +49,8 @@ RequestExecutionLevel user
 !else
   SetCompressor /SOLID lzma
 !endif
-BrandingText "${APP_NAME_AR} ${APP_VERSION}"
+; No branding line at the bottom: the logo is in the header, and the text sat on the divider line.
+BrandingText " "
 
 VIProductVersion "0.1.0.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
@@ -64,7 +65,6 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${BRANDBMP}"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_BITMAP "${HDRBMP}"
-!define MUI_HEADERIMAGE_RIGHT
 
 !include "LogicLib.nsh"
 !include "MUI2.nsh"
@@ -121,8 +121,8 @@ LangString ^DirBrowseText ${LANG_ARABIC} "مجلد التثبيت"
 LangString ^Extract ${LANG_ARABIC} "استخراج: "
 LangString ^SpaceAvailable ${LANG_ARABIC} "المساحة المتوفرة: "
 LangString ^SpaceRequired ${LANG_ARABIC} "المساحة المطلوبة: "
-LangString ^NextBtn ${LANG_ARABIC} "التالي >"
-LangString ^BackBtn ${LANG_ARABIC} "< السابق"
+LangString ^NextBtn ${LANG_ARABIC} "التالي"
+LangString ^BackBtn ${LANG_ARABIC} "السابق"
 LangString ^CancelBtn ${LANG_ARABIC} "إلغاء"
 LangString ^InstallBtn ${LANG_ARABIC} "تثبيت"
 LangString ^CloseBtn ${LANG_ARABIC} "إنهاء"
