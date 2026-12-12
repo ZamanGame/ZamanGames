@@ -136,12 +136,15 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 ; system green. PBM_SETBARCOLOR is 0x409 and PBM_SETBKCOLOR is 0x2001; the colour is a COLORREF,
 ; which is 0x00BBGGRR, so the orange reads backwards.
 Function InstFilesShown
-  ; The progress bar lives on the page's own dialog, not on the outer window, so it is found by its
-  ; class instead of by a control id: GetDlgItem on $HWNDPARENT found nothing and the bar stayed green.
-  FindWindow $0 "msctls_progress32" "" $HWNDPARENT
-  ${If} $0 != 0
-    SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
-    SendMessage $0 0x2001 0 0x00F0F0F0  ; PBM_SETBKCOLOR, a light track
+  ; The progress bar is a child of the page's own dialog (1256), not of the outer window, which is why
+  ; asking the outer window for control 1004 found nothing and the bar stayed green.
+  GetDlgItem $1 $HWNDPARENT 1256
+  ${If} $1 != 0
+    GetDlgItem $0 $1 1004
+    ${If} $0 != 0
+      SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
+      SendMessage $0 0x2001 0 0x00F0F0F0  ; PBM_SETBKCOLOR, a light track
+    ${EndIf}
   ${EndIf}
 FunctionEnd
 
