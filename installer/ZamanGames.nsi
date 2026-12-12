@@ -138,9 +138,12 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 Function InstFilesShown
   ; The details button said "إطار التفاصيل", which is a machine translation of "show details" and means
   ; nothing. The text is set here; the control is 1026 on the installer's window.
+  ; The details button is hidden rather than renamed: the file-by-file list means nothing to the person
+  ; installing, and the shipped label for it ("إطار التفاصيل") is a machine translation that means
+  ; nothing either. Hiding it is the honest version of both.
   GetDlgItem $0 $HWNDPARENT 1026
   ${If} $0 != 0
-    SendMessage $0 0x000C 0 "STR:عرض التفاصيل"
+    ShowWindow $0 ${SW_HIDE}
   ${EndIf}
 
   ; During the install there is nothing to move forward to and nothing to go back to, so only Cancel
