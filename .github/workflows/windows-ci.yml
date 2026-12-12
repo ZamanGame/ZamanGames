@@ -108,7 +108,11 @@ jobs:
           # A failing build says why: its own last words go out as an annotation, because the job log
           # needs a token and the report only carries what is published.
           cd ps1-bare-metal
-          if ! cmake --preset release -DTOOLCHAIN_PATH=/usr/bin > configure.log 2>&1; then
+          # The project's cmake asks for a Python virtual environment before it will configure:
+          # "Unable to find the Python virtual environment ... pass -DVENV_PATH=...".
+          python3 -m venv env
+          if [ -f requirements.txt ]; then ./env/bin/pip install --quiet -r requirements.txt || echo "::warning::requirements install failed"; fi
+          if ! cmake --preset release -DTOOLCHAIN_PATH=/usr/bin -DVENV_PATH="$PWD/env" > configure.log 2>&1; then
             tail -c 900 configure.log | tr '\n' ' ' | sed 's/%/%25/g' | cut -c1-900 | sed 's/^/::warning::configure said: /'
             exit 1
           fi
