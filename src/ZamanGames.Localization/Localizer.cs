@@ -27,6 +27,8 @@ public sealed class Localizer
 
         ["arcade.empty"] = ("مفيش ألعاب أركيد في المكتبة لسه", "No arcade games in the library yet"),
         ["retro.empty"] = ("المكتبة فاضية لسه، ضيف ألعاب الأول", "The library is empty; add games first"),
+        ["splash.preparing"] = ("بنجهّز بيانات البرنامج…", "Preparing the app's data…"),
+        ["splash.library"] = ("بنقرا مكتبتك…", "Reading your library…"),
         ["saves.summary"] = ("ألعاب عندها ملفات حفظ على الجهاز: {0}", "Games with save files on this machine: {0}"),
         ["saves.empty"] = ("مفيش ملفات حفظ لسه. أول ما تلعب لعبة وتعمل حفظ، هتلاقي ملفها هنا بحجمه وتاريخه.", "No save files yet. Once a game saves, its file appears here with its size and date."),
         ["saves.battery"] = ("حفظ داخل اللعبة: {0}", "In-game save: {0}"),

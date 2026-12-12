@@ -1,0 +1,27 @@
+<Window x:Class="ZamanGames.App.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ZamanGames"
+        Width="440" Height="240"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        Background="#12121A"
+        WindowStartupLocation="CenterScreen"
+        FlowDirection="RightToLeft"
+        FontFamily="{StaticResource UiFont}">
+    <!-- Literal colours on purpose: the splash paints before the theme is applied, so a DynamicResource
+         here would resolve to nothing and the window would come up blank. -->
+    <Border Background="#12121A" CornerRadius="16" BorderThickness="1" BorderBrush="#1E1E2A">
+        <StackPanel VerticalAlignment="Center" Margin="32,0">
+            <TextBlock x:Name="BrandText" FontSize="34" FontWeight="Bold"
+                       Foreground="#FF6B35" HorizontalAlignment="Center" />
+            <TextBlock x:Name="BrandLatinText" FontSize="13" Foreground="#B4FFFFFF"
+                       FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,2,0,20" />
+            <ProgressBar x:Name="Progress" Height="4" IsIndeterminate="True" BorderThickness="0"
+                         Background="#1E1E2A"
+                         Foreground="#FF6B35" />
+            <TextBlock x:Name="StatusText" FontSize="12" Margin="0,12,0,0" TextAlignment="Center"
+                       Foreground="#B4FFFFFF" TextWrapping="Wrap" />
+        </StackPanel>
+    </Border>
+</Window>

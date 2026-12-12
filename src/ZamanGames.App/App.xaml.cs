@@ -1,3 +1,4 @@
+using System.Threading;
 using System.IO;
 using System.Windows;
 using Microsoft.EntityFrameworkCore;
@@ -72,7 +73,32 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // First paint: only on a normal launch, never in a diagnostic mode that CI runs.
+        SplashWindow? splash = null;
+        if (e.Args.Length == 0)
+        {
+            try
+            {
+                splash = new SplashWindow();
+                splash.Show();
+
+                // ZAMAN_SPLASH_HOLD=<milliseconds> holds it on screen for a check that has to
+                // photograph it. Diagnostic only: nothing in a normal launch sets it.
+                var hold = Environment.GetEnvironmentVariable("ZAMAN_SPLASH_HOLD");
+                if (int.TryParse(hold, out var milliseconds) && milliseconds > 0 && milliseconds <= 10000)
+                {
+                    splash.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                    Thread.Sleep(milliseconds);
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                splash = null;
+            }
+        }
+
         Services = new AppServices();
+        splash?.SayKey("splash.preparing");
         var result = Services.Bootstrap();
 
         // Diagnostic mode used by CI on real Windows: compose services, create/migrate the
@@ -116,6 +142,13 @@ public partial class App : System.Windows.Application
         {
             var size = e.Args.Length > consolesShot + 2 ? e.Args[consolesShot + 2] : "";
             Shutdown(ScreenshotCores(e.Args[consolesShot + 1], size, page: "consoles"));
+            return;
+        }
+
+        var splashShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-splash", StringComparison.OrdinalIgnoreCase));
+        if (splashShot >= 0 && e.Args.Length > splashShot + 1)
+        {
+            Shutdown(ScreenshotSplash(e.Args[splashShot + 1]));
             return;
         }
 
@@ -219,7 +252,9 @@ public partial class App : System.Windows.Application
         }
 
         ShowFirstRunIfNeeded();
+        splash?.SayKey("splash.library");
         new MainWindow().Show();
+        splash?.Close();
     }
 
     /// <summary>
@@ -538,6 +573,43 @@ public partial class App : System.Windows.Application
         }
 
         return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
+    }
+
+    /// <summary>Draws the first-paint window to a PNG, so it is looked at rather than assumed.</summary>
+    private static int ScreenshotSplash(string path)
+    {
+        try
+        {
+            var window = new SplashWindow();
+            window.Show();
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
+
+            var root = window.Content as System.Windows.FrameworkElement ?? window;
+            var width = (int)Math.Max(1, root.ActualWidth);
+            var height = (int)Math.Max(1, root.ActualHeight);
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render(root);
+
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using (var stream = File.Create(path))
+            {
+                encoder.Save(stream);
+            }
+
+            File.WriteAllText(
+                path + ".txt",
+                $"splash: {width}x{height} status={window.StatusLine()}{Environment.NewLine}");
+            window.Close();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"screenshot-splash failed: {ex.GetType().Name}: {ex.Message}");
+            return 7;
+        }
     }
 
     private static int ScreenshotCores(string path, string size, string page)
