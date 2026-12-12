@@ -53,3 +53,17 @@ $bitmap.Dispose()
 
 Write-Host "arabic render: $out dark pixels=$dark"
 if ($dark -lt 200) { throw "the Arabic text did not draw: only $dark dark pixels" }
+
+# The picture also travels in the run's annotations, in pieces, because artifacts need a signed-in
+# download and the annotations do not. Anyone reading the run gets the image without a login.
+$bytes = [System.IO.File]::ReadAllBytes($out)
+$b64 = [System.Convert]::ToBase64String($bytes)
+$chunk = 6000
+$total = [Math]::Ceiling($b64.Length / $chunk)
+for ($i = 0; $i -lt $total; $i++) {
+    $start = $i * $chunk
+    $len = [Math]::Min($chunk, $b64.Length - $start)
+    $part = $b64.Substring($start, $len)
+    Write-Host "::warning::arabic-png $($i + 1)/$total $part"
+}
+Write-Host "arabic png: $($bytes.Length) bytes, $total annotation piece(s)"
