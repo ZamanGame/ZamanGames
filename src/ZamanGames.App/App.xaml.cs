@@ -92,7 +92,8 @@ public partial class App : System.Windows.Application
         var shotIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-cores", StringComparison.OrdinalIgnoreCase));
         if (shotIndex >= 0 && e.Args.Length > shotIndex + 1)
         {
-            Shutdown(ScreenshotCores(e.Args[shotIndex + 1]));
+            var size = e.Args.Length > shotIndex + 2 ? e.Args[shotIndex + 2] : "";
+            Shutdown(ScreenshotCores(e.Args[shotIndex + 1], size));
             return;
         }
 
@@ -392,14 +393,31 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>Opens the core manager, waits for it to lay out, writes it to a PNG and exits.</summary>
-    private static int ScreenshotCores(string path)
+    private static int ScreenshotCores(string path, string size)
     {
         try
         {
+            // An optional WxH lets the same mode be pointed at a short window, which is the only way
+            // to see what the screen does when the cards do not all fit.
+            var shotWidth = 1400;
+            var shotHeight = 820;
+            if (!string.IsNullOrWhiteSpace(size))
+            {
+                var parts = size.Split('x', 'X');
+                if (parts.Length == 2 &&
+                    int.TryParse(parts[0], out var parsedWidth) &&
+                    int.TryParse(parts[1], out var parsedHeight) &&
+                    parsedWidth > 400 && parsedHeight > 300)
+                {
+                    shotWidth = parsedWidth;
+                    shotHeight = parsedHeight;
+                }
+            }
+
             var window = new MainWindow
             {
-                Width = 1400,
-                Height = 820,
+                Width = shotWidth,
+                Height = shotHeight,
                 WindowStartupLocation = WindowStartupLocation.Manual,
                 Left = 0,
                 Top = 0,

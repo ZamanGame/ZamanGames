@@ -560,21 +560,33 @@ public partial class MainWindow : Window
             return "core list: not on screen";
         }
 
-        var cardHeights = cards.Children.OfType<System.Windows.Controls.Border>()
-            .Select(c => Math.Round(c.ActualHeight, 1))
+        var heights = cards.Children.OfType<FrameworkElement>()
+            .Select(c => Math.Round(c.ActualHeight + c.Margin.Top + c.Margin.Bottom, 1))
             .ToList();
         var viewport = Math.Round(host.ActualHeight, 1);
-        var total = Math.Round(cardHeights.Sum(), 1);
-        var whole = cardHeights.Count == 0 || cardHeights[0] <= 0
-            ? 0
-            : (int)Math.Floor(viewport / cardHeights[0]);
-        var visible = Math.Round(Math.Min(total, viewport), 1);
-        var clipped = total > viewport && cardHeights.Count > 0
-            ? Math.Round((viewport - (whole * cardHeights[0])), 1) > 0.5
-            : false;
+        var slot = Math.Round(PageHost.ActualHeight, 1);
+        var total = Math.Round(heights.Sum(), 1);
 
-        return $"core list: cards={cardHeights.Count} cardHeight={cardHeights.FirstOrDefault()} " +
-               $"viewport={viewport} total={total} wholeCards={whole} clipped={clipped}";
+        var fitted = 0.0;
+        var whole = 0;
+        foreach (var height in heights)
+        {
+            if (fitted + height > viewport + 0.5)
+            {
+                break;
+            }
+
+            fitted += height;
+            whole++;
+        }
+
+        var clipped = total > viewport + 0.5 && viewport - fitted > 0.5;
+        var cardHeights = cards.Children.OfType<System.Windows.Controls.Border>()
+            .Select(c => Math.Round(c.ActualHeight + c.Margin.Top + c.Margin.Bottom, 1))
+            .ToList();
+
+        return $"core list: elements={heights.Count} cards={cardHeights.Count} cardHeight={cardHeights.FirstOrDefault()} " +
+               $"slot={slot} viewport={viewport} total={total} fittedElements={whole} clipped={clipped}";
     }
 
     private async Task ShowCoresAsync()
@@ -712,6 +724,78 @@ public partial class MainWindow : Window
         PageHost.Visibility = Visibility.Visible;
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = _localizer["nav.cores"];
+
+        // A card half-visible at the bottom edge reads as a broken screen. The list's own height is
+        // pinned to a whole number of cards instead, so whatever does not fit is reachable by
+        // scrolling and nothing is ever sliced in half.
+        SnapListToWholeCards(host, panel);
+        host.SizeChanged += (_, _) => SnapListToWholeCards(host, panel);
+    }
+
+    /// <summary>
+    /// Sizes the scrolling area to a whole number of cards. The available height is read from the
+    /// page host, not from the scrolling area itself, so writing the height cannot feed back into
+    /// the measurement that produced it. Cards are counted one by one rather than by a single
+    /// average, because a card whose text wraps is taller than its neighbours.
+    /// </summary>
+    private void SnapListToWholeCards(System.Windows.Controls.ScrollViewer host, System.Windows.Controls.StackPanel cards)
+    {
+        if (cards.Children.Count == 0 || PageHost.ActualHeight <= 0)
+        {
+            return;
+        }
+
+        var available = PageHost.ActualHeight - host.Padding.Top - host.Padding.Bottom - cards.Margin.Bottom;
+        if (available <= 0)
+        {
+            return;
+        }
+
+        var heights = cards.Children.OfType<FrameworkElement>()
+            .Select(c => c.ActualHeight + c.Margin.Top + c.Margin.Bottom)
+            .ToList();
+        if (heights.Any(h => h <= 1))
+        {
+            return;
+        }
+
+        var fitted = 0.0;
+        var whole = 0;
+        foreach (var height in heights)
+        {
+            if (fitted + height > available + 0.5)
+            {
+                break;
+            }
+
+            fitted += height;
+            whole++;
+        }
+
+        if (whole == 0)
+        {
+            return;
+        }
+
+        var content = heights.Sum();
+        if (content <= available + 0.5)
+        {
+            if (!double.IsNaN(host.Height))
+            {
+                host.ClearValue(FrameworkElement.HeightProperty);
+            }
+
+            return;
+        }
+
+        var target = Math.Round(fitted, 1);
+        // NaN means no height has been set yet, and every comparison against NaN is false, which
+        // would leave the list at whatever size it happened to have.
+        if (double.IsNaN(host.Height) || Math.Abs(host.Height - target) > 0.5)
+        {
+            host.VerticalAlignment = VerticalAlignment.Top;
+            host.Height = target;
+        }
     }
 
     private async void OnConsolesClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
