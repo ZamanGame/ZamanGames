@@ -33,6 +33,9 @@ public partial class MainWindow : Window
     // The core self-check: which core is being checked right now, and whether the core manager
     // screen is the page on show (so it can be redrawn as the checks move along).
     private string? _selfCheckCoreId;
+
+    /// <summary>Cores this machine refused to run because a security setting blocks their JIT.</summary>
+    private readonly HashSet<string> _jitBlockedBySecurity = new(StringComparer.OrdinalIgnoreCase);
     private bool _showingCores;
     private readonly CancellationTokenSource _selfCheckCancellation = new();
     private bool _suppressThemeEvent;
@@ -168,6 +171,19 @@ public partial class MainWindow : Window
                         step.ConsoleSlug,
                         step.GameTitle);
                 }
+                else if (result.ExitCode == SecurityBlockedExitCode && IsJitCore(step.CoreId))
+                {
+                    // A fail-fast in a core that compiles code: this machine's security settings
+                    // stopped it, and the screen has to say so instead of pretending the core is
+                    // broken or that the console works.
+                    _jitBlockedBySecurity.Add(step.CoreId);
+                    App.Services.GetRequiredService<ILogger<MainWindow>>().LogWarning(
+                        new EventId(1105, "CORE_SELF_CHECK_SECURITY"),
+                        "the system stopped this core's generated code: core={Core} console={Console} exit={Exit}",
+                        step.CoreId,
+                        step.ConsoleSlug,
+                        result.ExitCode);
+                }
                 else if (!result.Passed)
                 {
                     App.Services.GetRequiredService<ILogger<MainWindow>>().LogWarning(
@@ -206,6 +222,12 @@ public partial class MainWindow : Window
 
     /// <summary>The child's exit code when the core loaded but refused the game it was given.</summary>
     private const int GameRefusedExitCode = 3;
+
+    /// <summary>The Windows fail-fast code a JIT core dies with when its generated code is rejected.</summary>
+    private const int SecurityBlockedExitCode = -1073740791;
+
+    private static bool IsJitCore(string coreId) =>
+        coreId.Equals("flycast", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// One check, in this same executable's child mode: the core runs out of process, so a core that
@@ -615,6 +637,8 @@ public partial class MainWindow : Window
             {
                 Text = checkingNow
                     ? _localizer["cores.selfCheckShort"]
+                    : _jitBlockedBySecurity.Contains(coreId)
+                    ? _localizer["cores.needsSecuritySetting"]
                     : provedOnWindows > 0
                     ? provedElsewhere > 0
                         ? string.Format(

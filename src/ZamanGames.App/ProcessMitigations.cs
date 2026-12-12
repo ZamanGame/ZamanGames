@@ -22,25 +22,44 @@ internal static class ProcessMitigations
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetProcessMitigationPolicy(int policy, ref ShadowStackPolicy info, IntPtr size);
 
-    /// <summary>Turns the user-mode shadow stack off for this process. Returns what happened, for the log.</summary>
+    /// <summary>True when the shadow stack is off for this process, which is what a JIT core needs.</summary>
+    public static bool Applied { get; private set; }
+
+    /// <summary>What happened, in words, for the log and for the screen when it is refused.</summary>
+    public static string Detail { get; private set; } = "not attempted";
+
+    /// <summary>
+    /// Turns the user-mode shadow stack off for this process. Returns what happened. Called in the
+    /// child process that loads a core, before any core is loaded, and never in the window's process.
+    /// </summary>
     public static string RelaxForJit()
     {
         if (!OperatingSystem.IsWindows())
         {
-            return "not windows";
+            Detail = "not windows";
+            return Detail;
         }
 
         try
         {
             var policy = new ShadowStackPolicy { Flags = 0 };
-            var ok = SetProcessMitigationPolicy(ProcessUserShadowStackPolicy, ref policy, (IntPtr)sizeof(uint));
-            return ok
-                ? "user shadow stack off"
-                : $"user shadow stack unchanged (error {Marshal.GetLastWin32Error()})";
+            if (SetProcessMitigationPolicy(ProcessUserShadowStackPolicy, ref policy, (IntPtr)sizeof(uint)))
+            {
+                Applied = true;
+                Detail = "user shadow stack off";
+                return Detail;
+            }
+
+            var error = Marshal.GetLastWin32Error();
+            Applied = false;
+            Detail = $"refused by the system (error {error})";
+            return Detail;
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            return "no mitigation api";
+            Applied = false;
+            Detail = "no mitigation api on this Windows";
+            return Detail;
         }
     }
 }
