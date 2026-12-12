@@ -71,7 +71,19 @@ jobs:
           # so, the job ends clean, and the Windows PS1 step reports the missing executable. A real
           # build failure below still fails loudly.
           sudo apt-get update -o Acquire::Retries=3 || echo "::warning::apt update failed"
-          if ! sudo apt-get install -y --no-install-recommends gcc-mipsel-linux-gnu cmake ninja-build python3; then
+          # The package database is sometimes locked by a background upgrade right after the runner
+          # starts, so this waits and retries, and prints what apt actually said when it gives up.
+          installed=0
+          for attempt in 1 2 3; do
+            if sudo apt-get install -y --no-install-recommends gcc-mipsel-linux-gnu cmake ninja-build python3 2>apt-error.txt; then
+              installed=1
+              break
+            fi
+            echo "::warning::apt attempt $attempt failed"
+            sleep 15
+          done
+          if [ "$installed" -ne 1 ]; then
+            tail -c 600 apt-error.txt | tr '\n' ' ' | sed 's/%/%25/g' | cut -c1-600 | sed 's/^/::warning::apt said: /'
             echo "::warning::the MIPS toolchain could not be installed on this runner"
             exit 0
           fi
