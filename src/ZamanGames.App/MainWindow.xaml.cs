@@ -2422,6 +2422,11 @@ public partial class MainWindow : Window
             _ => _localizer["db.failed"],
         };
 
+        // Bound, not queried: the list was read once in Bootstrap, before this window existed.
+        RecentTitle.Text = _localizer["home.recent"];
+        RecentGames.ItemsSource = services.RecentGames;
+        RecentTitle.Visibility = services.RecentGames.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
         var db = services.GetRequiredService<ZamanDbContext>();
         var games = await db.Games.CountAsync().ConfigureAwait(true);
         GamesCountText.Text = games.ToString(CultureInfo.InvariantCulture);

@@ -69,6 +69,14 @@ public sealed class AppServices : IDisposable
     /// </summary>
     public int InstalledCoreCount { get; private set; }
 
+    /// <summary>
+    /// The games the home screen shows, read here once at startup. The window only binds this list:
+    /// a query on the drawing path is what broke the core-manager picture, and there is no reason
+    /// to ask a local database the same question every time a window is painted.
+    /// </summary>
+    public IReadOnlyList<ZamanGames.App.Views.GameCard> RecentGames { get; private set; }
+        = Array.Empty<ZamanGames.App.Views.GameCard>();
+
     public DatabaseBootstrapResult Bootstrap()
     {
         // Counted here, before any window exists, on a thread of its own: the UI thread never waits
@@ -115,6 +123,35 @@ public sealed class AppServices : IDisposable
 
         var result = bootstrapper.Bootstrap(AppPaths.DatabasePath, AppPaths.BackupRoot);
         BootstrapResult = result;
+
+        // Read once, here, before any window exists.
+        try
+        {
+            using var scope = _provider.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ZamanDbContext>();
+            RecentGames = db.Games
+                .Include(g => g.ConsoleSystem)
+                .Include(g => g.Artwork)
+                .OrderByDescending(g => g.LastPlayedAt ?? DateTimeOffset.MinValue)
+                .ThenBy(g => g.Title)
+                .Take(8)
+                .AsEnumerable()
+                .Select(g => new ZamanGames.App.Views.GameCard(
+                    g.Id,
+                    g.Title,
+                    g.ConsoleSystem?.NameAr ?? g.ConsoleSystem?.NameEn ?? string.Empty,
+                    FilePath: g.FilePath,
+                    CoverPath: g.Artwork
+                        .Where(a => a.Kind == ZamanGames.Domain.Enums.ArtworkKind.Cover)
+                        .Select(a => a.Path)
+                        .FirstOrDefault()))
+                .ToList();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            RecentGames = Array.Empty<ZamanGames.App.Views.GameCard>();
+            Logger.LogWarning(new EventId(1110, "RECENT_FAILED"), "reading the recent games failed: {Message}", ex.Message);
+        }
         if (result.Usable)
         {
             Logger.LogInformation(new EventId(1001, "DATABASE_READY"), "database {Outcome} at {Path}", result.Outcome, AppPaths.DatabasePath);
