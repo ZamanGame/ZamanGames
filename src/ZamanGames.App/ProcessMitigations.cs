@@ -86,7 +86,14 @@ internal static class ProcessMitigations
     /// Turns the user-mode shadow stack off for this process. Returns what happened. Called in the
     /// child process that loads a core, before any core is loaded, and never in the window's process.
     /// </summary>
-    public static string RelaxForJit()
+    /// <summary>Cores that translate code and run it, which is what the context policy breaks.</summary>
+    private static readonly string[] JitCores = { "flycast" };
+
+    /// <summary>SetContextIpValidation, and its relaxed form, in the shadow-stack policy flags.</summary>
+    private const uint SetContextIpValidation = 0x4;
+    private const uint SetContextIpValidationRelaxedMode = 0x400;
+
+    public static string RelaxForJit(string? coreId = null)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -97,16 +104,32 @@ internal static class ProcessMitigations
         try
         {
             var policy = new PolicyFlags { Flags = 0 };
-            if (SetProcessMitigationPolicy(ProcessUserShadowStackPolicy, ref policy, (IntPtr)sizeof(uint)))
+            if (!SetProcessMitigationPolicy(ProcessUserShadowStackPolicy, ref policy, (IntPtr)sizeof(uint)))
             {
-                Applied = true;
-                Detail = "user shadow stack off";
+                var refused = Marshal.GetLastWin32Error();
+                Applied = false;
+                Detail = $"refused by the system (error {refused})";
                 return Detail;
             }
 
-            var error = Marshal.GetLastWin32Error();
-            Applied = false;
-            Detail = $"refused by the system (error {error})";
+            Applied = true;
+            Detail = "user shadow stack off";
+
+            // Turning the shadow stack off is not enough for a core that translates code and runs it:
+            // the kernel still validates the instruction pointer a core sets through SetThreadContext,
+            // and denies it with a fail-fast (0xC0000409, subcode 48 = FAST_FAIL_SET_CONTEXT_DENIED).
+            // Relaxed enforcement is the only form of that policy the kernel accepts from a process,
+            // and it is applied here - in the child process that loads the core, for the cores that
+            // translate code - never to the window's process and never as a system setting.
+            if (coreId is not null && JitCores.Contains(coreId.Trim(), StringComparer.OrdinalIgnoreCase))
+            {
+                var relaxed = new PolicyFlags { Flags = SetContextIpValidation | SetContextIpValidationRelaxedMode };
+                var relaxedOk = SetProcessMitigationPolicy(ProcessUserShadowStackPolicy, ref relaxed, (IntPtr)sizeof(uint));
+                Detail += relaxedOk
+                    ? "; context validation relaxed"
+                    : $"; context validation refused (error {Marshal.GetLastWin32Error()})";
+            }
+
             return Detail;
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)

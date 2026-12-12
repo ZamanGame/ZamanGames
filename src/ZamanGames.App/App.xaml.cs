@@ -51,7 +51,8 @@ public partial class App : System.Windows.Application
         if (e.Args.Length > 0 && e.Args[0].Equals("--core-host", StringComparison.OrdinalIgnoreCase))
         {
             ProcessMitigations.WatchForFailFast();
-            Console.Error.WriteLine("core-host mitigation: " + ProcessMitigations.RelaxForJit());
+            var hostCoreId = ZamanGames.Application.Emulation.CoreOptionDefaults.CoreIdFromPath(e.Args[1]);
+            Console.Error.WriteLine("core-host mitigation: " + ProcessMitigations.RelaxForJit(hostCoreId));
             Console.Error.WriteLine("core-host guards: " + ProcessMitigations.DescribeGuards());
             // Exit rather than Shutdown: the WPF application is not running yet in this mode, and
             // the exit code is what the app side reads to know the core faulted.
@@ -132,7 +133,10 @@ public partial class App : System.Windows.Application
         if (verifyIndex >= 0)
         {
             ProcessMitigations.WatchForFailFast();
-            var mitigation = ProcessMitigations.RelaxForJit();
+            var verifyCoreId = verifyIndex + 1 < e.Args.Length
+                ? ZamanGames.Application.Emulation.CoreOptionDefaults.CoreIdFromPath(e.Args[verifyIndex + 1])
+                : null;
+            var mitigation = ProcessMitigations.RelaxForJit(verifyCoreId);
             var guards = ProcessMitigations.DescribeGuards();
             Console.Error.WriteLine("verify-core mitigation: " + mitigation);
             Console.Error.WriteLine("verify-core guards: " + guards);

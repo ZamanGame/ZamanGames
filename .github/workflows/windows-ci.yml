@@ -645,7 +645,7 @@ jobs:
             "verify-core without hle bios exit code: $($noBios.ExitCode)" | Add-Content $summary
 
             $proc = Start-Process -FilePath $exe `
-              -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
+              -ArgumentList @('--verify-core', $core, $rom, '3600', 'dreamcast', 'Chroma Circuit') `
               -Wait -PassThru
             $exit = $proc.ExitCode
             "verify-core exit code: $exit" | Add-Content $summary
