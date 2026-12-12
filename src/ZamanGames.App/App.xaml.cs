@@ -1159,7 +1159,19 @@ public partial class App : System.Windows.Application
             window.UpdateLayout();
             var root = window.Content as System.Windows.FrameworkElement ?? window;
             RenderElementToPng(root, path);
-            File.WriteAllText(path + ".txt", $"home: theme={themeId} {MirrorStatus(path)}{Environment.NewLine}");
+            // The numbers behind the cards, written next to the picture: a card that reads zero while
+            // a core is installed is a claim to check, not to guess about.
+            var coresFolder = System.IO.Path.Combine(AppPaths.DataRoot, "cores");
+            var coreFiles = Directory.Exists(coresFolder)
+                ? Directory.GetFiles(coresFolder).Length
+                : 0;
+            var discoveredCores = new ZamanGames.Application.Diagnostics.CoreDiscoveryService()
+                .DiscoverAsync(coresFolder).GetAwaiter().GetResult();
+            File.WriteAllText(
+                path + ".txt",
+                $"home: theme={themeId} {MirrorStatus(path)}{Environment.NewLine}" +
+                $"coresFolder={coresFolder} files={coreFiles} discovered={discoveredCores.Cores.Count}{Environment.NewLine}" +
+                $"discoveredIds={string.Join(",", discoveredCores.Cores.Select(c => c.CoreId))}{Environment.NewLine}");
             window.Close();
             return 0;
         }

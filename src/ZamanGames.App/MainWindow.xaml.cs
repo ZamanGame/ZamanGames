@@ -1290,7 +1290,16 @@ public partial class MainWindow : Window
         PopulateThemeBox();
     }
 
-    public async Task ShowLibraryForScreenshotAsync() => await ShowLibraryAsync().ConfigureAwait(true);
+    public async Task ShowLibraryForScreenshotAsync()
+    {
+        await ShowLibraryAsync().ConfigureAwait(true);
+        // A picture taken straight after the list is filled catches it half laid out: the first run
+        // photographed three of nine cards. The dispatcher is allowed to finish the layout first.
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        UpdateLayout();
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        UpdateLayout();
+    }
 
     /// <summary>The library grid's own numbers, for the same reason as the other screens'.</summary>
     public string DescribeLibraryLayout() =>
@@ -2430,8 +2439,9 @@ public partial class MainWindow : Window
         // The card counts what is actually on the machine: cores found in the cores folder plus any
         // registered adapter. Counting the registry alone told a person with a working core that
         // they had none, because the only thing registered was a development adapter.
+        var coresFolder = Path.Combine(AppPaths.DataRoot, "cores");
         var discovered = await new CoreDiscoveryService()
-            .DiscoverAsync(AppPaths.CoresRoot)
+            .DiscoverAsync(coresFolder)
             .ConfigureAwait(true);
         var discoveredIds = discovered.Cores
             .Select(c => c.CoreId)
