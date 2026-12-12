@@ -343,3 +343,34 @@ real Windows session remain the acceptance gate.
   callback already exists and is silent unless tracing) and to confirm which OpenGL the process
   actually loaded, since a runner may be resolving `opengl32.dll` from the system rather than the
   Mesa copy beside the executable.
+
+## 2026-12-12 — the Windows lane, measured
+
+Environment: GitHub Actions, `windows-latest` (Windows Server 2025, build 26100) and
+`windows-2022` (Server 2022, build 20348); Ubuntu runners for the two build jobs. Mesa 24.3.4
+(llvmpipe) beside the executable on both Windows runners.
+
+| Check | Result |
+|---|---|
+| Build (Release) | succeeded, ~5 s |
+| Automated tests | 236 tests, 236 passed, 0 failed, 7-11 s |
+| Four cores on native Windows | nes 301 frames / 60.0 fps, snes 303 / 60.1, gb 301 / 59.7, genesis 302 / 59.9 — all `recorded=True`, all `becameSupported=False` |
+| PlayStation on native Windows | `example01_basicGraphics.psexe` (4096 bytes) ran 305 frames at 59.9 fps, `litBytes=702407`, `pictureBytes=1344000`, `console=ps1`, `recorded=True`; firmware `OPENBIOS.BIN` 524288 bytes installed by the app; three consecutive runs |
+| OpenBIOS build (Ubuntu runner) | `openbios.bin` 524288 bytes, sha256 `98F786D4…4143D2` |
+| Dreamcast on native Windows | **flaky**: crashes with `0xC0000409` and sometimes completes (302 frames / 59.8 fps on Server 2022, `recorded=True`) |
+
+`becameSupported=False` everywhere is correct: a build agent is recorded as
+`VerificationEnvironment.Ci` and can never make a console supported (owner decision, KI-03).
+
+The Dreamcast crash, when it happens: faulting module `ntdll.dll` (10.0.26100.33822), exception
+`0xc0000409`, offset `0x120a56`, fail-fast subcode **48** = `FAST_FAIL_SET_CONTEXT_DENIED`. The core
+calls `SetThreadContext` on code it generated itself; the kernel refuses. Relaxing that policy from
+inside the process is refused with error 87. See `KNOWN_ISSUES.md` KI-02.
+
+Layout, measured under Wine at 1400x560 / 1400x700 / 1400x820 with more content than fits: library
+grid `remainder=0`, console list `remainder=0`, core list `clipped=False` — no row sliced at the
+bottom edge on any of the three.
+
+**Correction to the paragraph above:** the note that the Dreamcast step never passes is no longer
+true. It passes and fails intermittently on both Windows versions, and the cause is recorded in
+`KNOWN_ISSUES.md`.
