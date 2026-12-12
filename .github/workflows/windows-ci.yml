@@ -217,13 +217,13 @@ jobs:
           git commit -m "CI report for run ${{ github.run_id }}"
           git push --force origin ci-reports
 
-  # The same Dreamcast gate on a machine that has no hardware-enforced stack protection: Windows
-  # Server 2019. If the session runs there, the failure is a property of the newer operating system's
-  # context validation and not of the core or of the app, which is what decides whether Dreamcast can
-  # ever be called supported on the owner's own Windows 10 machine.
+  # The same Dreamcast gate on an older machine. User-mode shadow stacks arrived with Windows 11 22H2,
+  # so Server 2022 is the closest thing a runner offers to the owner's Windows 10: if the session runs
+  # there, the failure belongs to the newer system's context validation and not to the core or the app.
+  # Server 2019 was the first choice but its runners sit in the queue for a very long time.
   dreamcast-legacy:
-    name: "Dreamcast on Windows Server 2019: does the same session run where CET does not exist?"
-    runs-on: windows-2019
+    name: "Dreamcast on Windows Server 2022: does the same session run where CET does not exist?"
+    runs-on: windows-2022
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -246,14 +246,14 @@ jobs:
           if (-not (Test-Path $exe)) { throw "published app missing: $exe" }
 
           $os = Get-CimInstance Win32_OperatingSystem
-          Write-Host ("::warning::server 2019 runner os=" + $os.Caption + " build=" + $os.BuildNumber)
+          Write-Host ("::warning::older-runner os=" + $os.Caption + " build=" + $os.BuildNumber)
           try {
             $systemMitigation = Get-ProcessMitigation -System -ErrorAction Stop
             $shadow = ($systemMitigation.UserShadowStack | Out-String) -replace '\s+', ' '
-            Write-Host ("::warning::server 2019 user shadow stack: " + (($shadow.Trim()) -replace '%', '%25'))
+            Write-Host ("::warning::older-runner user shadow stack: " + (($shadow.Trim()) -replace '%', '%25'))
           }
           catch {
-            Write-Host "::warning::server 2019 mitigation unreadable"
+            Write-Host "::warning::older-runner mitigation unreadable"
           }
 
           $zip = Join-Path $work "flycast.zip"
@@ -273,7 +273,7 @@ jobs:
           $proc = Start-Process -FilePath $exe `
             -ArgumentList @('--verify-core', $core, $rom, '300', 'dreamcast', 'Chroma Circuit') `
             -Wait -PassThru
-          Write-Host ("::warning::server 2019 dreamcast exit=" + $proc.ExitCode)
+          Write-Host ("::warning::older-runner dreamcast exit=" + $proc.ExitCode)
 
           $logsDir = Join-Path $env:LOCALAPPDATA "ZamanGames\logs"
           $log = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
@@ -281,9 +281,9 @@ jobs:
             $line = @(Get-Content $log.FullName) | Select-String "verify-core finished" | Select-Object -Last 1
             if ($line) {
               $text = ($line.ToString() -replace '.*message="', '') -replace '".*', ''
-              Write-Host ("::warning::server 2019 dreamcast " + ($text -replace '%', '%25'))
+              Write-Host ("::warning::older-runner dreamcast " + ($text -replace '%', '%25'))
             } else {
-              Write-Host "::warning::server 2019 dreamcast wrote no verify-core line"
+              Write-Host "::warning::older-runner dreamcast wrote no verify-core line"
             }
           }
 
