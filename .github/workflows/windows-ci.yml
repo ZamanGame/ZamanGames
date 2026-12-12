@@ -149,6 +149,9 @@ jobs:
           echo "chosen: $first"
           mkdir -p ../ps1-content
           cp "$first" ../ps1-content/hello.ps-exe
+          # Which program the session ran, published: the numbers only mean something next to the
+          # program that produced them.
+          echo "::warning::ps1 content: $(basename "$first") $(stat -c%s "$first") bytes"
           ls -l ../ps1-content/
           ls -l ../ps1-content/
 
