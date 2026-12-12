@@ -456,6 +456,11 @@ jobs:
             }
 
             Write-Host ("::warning::attempt " + $attempt + " exit=" + $proc.ExitCode)
+            $mitigation = $fresh | Select-String "mitigation=" | Select-Object -Last 1
+            if ($mitigation) {
+              $text = ($mitigation.ToString() -replace '.*message="', '') -replace '".*', ''
+              Write-Host ("::warning::attempt " + $attempt + " " + ($text -replace '%', '%25'))
+            }
             $finished = $fresh | Select-String "verify-core finished" | Select-Object -Last 1
             if ($finished) {
               $text = ($finished.ToString() -replace '.*message="', '') -replace '".*', ''

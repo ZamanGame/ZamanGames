@@ -102,7 +102,20 @@ public partial class App : System.Windows.Application
         var verifyIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--verify-core", StringComparison.OrdinalIgnoreCase));
         if (verifyIndex >= 0)
         {
-            Console.Error.WriteLine("verify-core mitigation: " + ProcessMitigations.RelaxForJit());
+            var mitigation = ProcessMitigations.RelaxForJit();
+            Console.Error.WriteLine("verify-core mitigation: " + mitigation);
+            try
+            {
+                Services.Logger.LogInformation(
+                    new EventId(1106, "MITIGATION"),
+                    "verify-core mitigation={Mitigation} applied={Applied}",
+                    mitigation,
+                    ProcessMitigations.Applied);
+            }
+            catch (InvalidOperationException)
+            {
+                // The logger is not up yet; stderr already has the answer.
+            }
         }
 
         if (verifyIndex >= 0 && e.Args.Length > verifyIndex + 5)
