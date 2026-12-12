@@ -977,6 +977,60 @@ public partial class MainWindow : Window
         var inside = screenCentre.X >= screenTopLeft.X && screenCentre.X <= screenTopLeft.X + button.ActualWidth &&
                      screenCentre.Y >= screenTopLeft.Y && screenCentre.Y <= screenTopLeft.Y + button.ActualHeight;
 
+        // A picture of the screen with the point marked: the only way to settle whether the point is
+        // on the button being measured or on its neighbour. The target's rectangle is outlined in
+        // blue, whatever the hit test found is outlined in green, and the press point is a red cross.
+        var shotPath = Environment.GetEnvironmentVariable("ZAMAN_CLICK_SHOT");
+        if (!string.IsNullOrWhiteSpace(shotPath))
+        {
+            try
+            {
+                var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+                var target = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX),
+                    (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY),
+                    96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY,
+                    System.Windows.Media.PixelFormats.Pbgra32);
+                target.Render(this);
+
+                var visual = new System.Windows.Media.DrawingVisual();
+                using (var dc = visual.RenderOpen())
+                {
+                    dc.DrawImage(target, new Rect(0, 0, ActualWidth, ActualHeight));
+                    var blue = new System.Windows.Media.Pen(System.Windows.Media.Brushes.DodgerBlue, 2);
+                    var green = new System.Windows.Media.Pen(System.Windows.Media.Brushes.LimeGreen, 2);
+                    var red = new System.Windows.Media.Pen(System.Windows.Media.Brushes.Red, 2);
+                    dc.DrawRectangle(null, blue, new Rect(origin.X, origin.Y, button.ActualWidth, button.ActualHeight));
+                    if (hitButton is not null && hitId != targetId)
+                    {
+                        var hitOrigin = hitButton.TransformToAncestor(this).Transform(new Point(0, 0));
+                        dc.DrawRectangle(null, green, new Rect(hitOrigin.X, hitOrigin.Y, hitButton.ActualWidth, hitButton.ActualHeight));
+                    }
+
+                    dc.DrawLine(red, new Point(local.X - 14, local.Y), new Point(local.X + 14, local.Y));
+                    dc.DrawLine(red, new Point(local.X, local.Y - 14), new Point(local.X, local.Y + 14));
+                }
+
+                var marked = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX),
+                    (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY),
+                    96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY,
+                    System.Windows.Media.PixelFormats.Pbgra32);
+                marked.Render(visual);
+
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(marked));
+                Directory.CreateDirectory(Path.GetDirectoryName(shotPath)!);
+                using var stream = File.Create(shotPath);
+                encoder.Save(stream);
+                Console.WriteLine($"coreButtonShot: {shotPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"coreButtonShot: failed {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
         var before = CoreDownloads.Queue.Items.Count;
         var beforeIds = CoreDownloads.Queue.Items.Select(i => i.Id).ToHashSet();
         Console.WriteLine(

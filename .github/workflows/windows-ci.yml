@@ -592,6 +592,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path $cores | Out-Null
           Get-ChildItem $cores -Filter "mgba_*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
+          # The screen with the press point marked travels with the other pictures.
+          $env:ZAMAN_CLICK_SHOT = Join-Path $env:RUNNER_TEMP "installer-pages\00-core-buttons-crosshair.png"
+          New-Item -ItemType Directory -Force -Path (Split-Path $env:ZAMAN_CLICK_SHOT) | Out-Null
+
           $out = Join-Path $env:RUNNER_TEMP "click-core-download.txt"
           $proc = Start-Process -FilePath $exe -ArgumentList @('--click-core-download', 'mgba') `
             -Wait -PassThru -RedirectStandardOutput $out
