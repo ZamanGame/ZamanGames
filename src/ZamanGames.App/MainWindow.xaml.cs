@@ -638,7 +638,7 @@ public partial class MainWindow : Window
             panel.Children.Add(row);
         }
 
-        // Room under the last card, so the list never shows a row cut in half at the bottom edge.
+        // Room under the last card, so the list can be scrolled clear of the bottom edge.
         panel.Margin = new Thickness(0, 0, 0, 28);
 
         var host = new System.Windows.Controls.ScrollViewer
@@ -681,7 +681,7 @@ public partial class MainWindow : Window
             withGames,
             _localizer["nav.consoles"],
             _localizer["consoles.summary"],
-            _localizer["consoles.gameCount"],
+            count => count == 0 ? _localizer["consoles.noGames"] : _localizer.Digits(_localizer.Count("games", count)),
             status => status switch
             {
                 ZamanGames.Domain.Enums.SupportStatus.Supported => _localizer["consoles.status.supported"],

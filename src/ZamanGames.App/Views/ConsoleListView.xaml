@@ -19,13 +19,24 @@
 
         <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="10,6" ClipToBounds="True">
             <!-- Clipped to the card: a scrolled row must not be drawn over the card's own edge. -->
-            <ScrollViewer VerticalScrollBarVisibility="Auto" ClipToBounds="True">
+            <!-- Item-wise scrolling: the list moves one whole console at a time, so a row is never
+                 drawn half cut at the bottom edge. CanContentScroll hands scrolling to the virtualising
+                 panel, which works in items rather than pixels. -->
+            <ScrollViewer x:Name="RowsScroll" VerticalScrollBarVisibility="Auto" ClipToBounds="True"
+                          CanContentScroll="True" SizeChanged="OnRowsScrollSizeChanged">
                 <!-- The vertical scrollbar sits on the left in an RTL layout; this margin keeps it
                      off the row content instead of drawing over it. -->
-                <ItemsControl x:Name="ConsolesItems" Margin="16,0,0,0">
+                <ItemsControl x:Name="ConsolesItems" Margin="16,0,0,0"
+                              VirtualizingStackPanel.IsVirtualizing="True"
+                              VirtualizingStackPanel.VirtualizationMode="Standard">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Grid Margin="6,9">
+                            <Grid Margin="6,9" Height="40">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -41,9 +52,11 @@
                                 <TextBlock Grid.Column="2" Text="{Binding GamesText}" FontSize="12"
                                            Margin="12,0" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <!-- One width for every status, so the games column is on one line
+                                     down the whole list instead of moving with the longest word. -->
                                 <Border Grid.Column="3" CornerRadius="4" Padding="10,3" VerticalAlignment="Center"
-                                        Background="{DynamicResource NavBackgroundBrush}">
-                                    <TextBlock Text="{Binding StatusText}" FontSize="12"
+                                        MinWidth="96" Background="{DynamicResource NavBackgroundBrush}">
+                                    <TextBlock Text="{Binding StatusText}" FontSize="12" TextAlignment="Center"
                                                Foreground="{Binding StatusBrush}" />
                                 </Border>
                             </Grid>

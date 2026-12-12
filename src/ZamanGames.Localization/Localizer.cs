@@ -107,6 +107,7 @@ public sealed class Localizer
         ["storage.gameCount"] = ("{0} لعبة", "{0} games"),
         ["consoles.summary"] = ("{0} جهاز معروف، منهم {1} عندهم ألعاب في مكتبتك.", "{0} systems known, {1} of them hold games in your library."),
         ["consoles.gameCount"] = ("{0} لعبة", "{0} games"),
+        ["consoles.noGames"] = ("مفيش ألعاب", "no games"),
         ["consoles.status.supported"] = ("مدعوم", "Supported"),
         ["consoles.status.inDevelopment"] = ("قيد التطوير", "In development"),
         ["consoles.status.experimental"] = ("تجريبي", "Experimental"),

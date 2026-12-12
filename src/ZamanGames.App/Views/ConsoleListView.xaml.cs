@@ -43,12 +43,32 @@ public partial class ConsoleListView : UserControl
         ConsolesItems.ItemsSource = _rows;
     }
 
+    /// <summary>
+    /// The visible list is a whole number of rows tall. A scroll area whose height is not a multiple
+    /// of its row height always shows one row cut in half at the bottom, which reads as a rendering
+    /// fault; snapping the height removes it.
+    /// </summary>
+    private void OnRowsScrollSizeChanged(object sender, System.Windows.SizeChangedEventArgs e)
+    {
+        const double RowHeight = 40;
+        if (e.NewSize.Height <= 0)
+        {
+            return;
+        }
+
+        var whole = Math.Floor(e.NewSize.Height / RowHeight) * RowHeight;
+        if (whole > 0 && Math.Abs(RowsScroll.Height - whole) > 0.5)
+        {
+            RowsScroll.Height = whole;
+        }
+    }
+
     public void Load(
         IReadOnlyList<ConsoleRow> consoles,
         int withGames,
         string title,
         string summaryFormat,
-        string gamesFormat,
+        Func<int, string> gameCountText,
         Func<ZamanGames.Domain.Enums.SupportStatus, string> statusText,
         Func<ZamanGames.Domain.Enums.SupportStatus, Brush> statusBrush,
         Func<string, string>? digits = null)
@@ -70,7 +90,7 @@ public partial class ConsoleListView : UserControl
             _rows.Add(new ConsoleListRow(
                 console.Name,
                 console.Manufacturer,
-                Format(gamesFormat, console.GameCount),
+                gameCountText(console.GameCount),
                 statusText(console.Status),
                 statusBrush(console.Status)));
         }
