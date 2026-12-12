@@ -229,13 +229,13 @@ jobs:
           print('::warning::' + escaped)
           PY
 
-      - name: Fetch the demo recording from the run
+      - name: Fetch the installer from the run
         if: always()
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: demo-recording
-          path: demo-recording
+          name: installer-setup
+          path: setup
 
       - name: Fetch the installer pages from the run
         if: always()
@@ -254,7 +254,7 @@ jobs:
           git checkout -B ci-reports
           git add -f ci-report.txt
           if [ -d installer-pages ]; then git add -f installer-pages; fi
-          if [ -d demo-recording ]; then git add -f demo-recording; fi
+          if [ -d setup ]; then git add -f setup; fi
           if git diff --cached --quiet; then
             echo "nothing new to publish"
             exit 0
@@ -786,6 +786,14 @@ jobs:
           Write-Host ("installer pages: " + $expected.Count + " of " + $expected.Count + " captured")
           Get-ChildItem $out | ForEach-Object { Write-Host ("page: " + $_.Name + " " + $_.Length + " bytes") }
 
+      - name: "Keep the installer itself as an artifact"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-setup
+          path: publish/ZamanGames-Setup-*.exe
+          if-no-files-found: warn
+
       - name: "Keep the installer pages as an artifact"
         if: always()
         uses: actions/upload-artifact@v4
@@ -806,9 +814,11 @@ jobs:
           $exe = "publish/win-x64/ZamanGames.App.exe"
           if (-not (Test-Path $exe)) { Write-Host "::error::published app missing: $exe"; exit 1 }
 
-          $out = Join-Path $env:RUNNER_TEMP "demo-recording"
+          # Written into the folder the installer pages already use: that artifact is the one the report
+          # job publishes, and a separate artifact was not reaching the branch.
+          $out = Join-Path $env:RUNNER_TEMP "installer-pages"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          $mp4 = Join-Path $out "zaman-demo.mp4"
+          $mp4 = Join-Path $out "05-demo.mp4"
 
           $rec = Start-Process -FilePath $ffmpeg -PassThru -ArgumentList @(
             '-y', '-f', 'gdigrab', '-framerate', '15', '-t', '18', '-i', 'desktop',
