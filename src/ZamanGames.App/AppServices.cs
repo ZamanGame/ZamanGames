@@ -96,6 +96,22 @@ public sealed class AppServices : IDisposable
                 .Select(row => new KeyValuePair<ZamanGames.Application.Storage.DataPathKind, string>(row.Kind, row.CurrentPath)));
             // The core host reads this variable, so it is set again now that the stored choice is known.
             Environment.SetEnvironmentVariable("ZAMAN_SYSTEM_DIR", AppPaths.SystemRoot);
+
+            // Cores that ship beside the executable are placed in the cores folder the app reads, so a
+            // portable copy plays something on its first run instead of opening an empty library.
+            var bundled = ZamanGames.Application.Emulation.CoreBundleInstaller.Install(
+                Path.Combine(AppContext.BaseDirectory, "cores"),
+                AppPaths.CoresRoot);
+            if (bundled.Copied > 0 || bundled.AlreadyPresent > 0 || bundled.Skipped > 0)
+            {
+                Logger.LogInformation(
+                    new EventId(1109, "CORE_BUNDLE"),
+                    "bundled cores: copied={Copied} present={Present} skipped={Skipped} into {Path}",
+                    bundled.Copied,
+                    bundled.AlreadyPresent,
+                    bundled.Skipped,
+                    AppPaths.CoresRoot);
+            }
             Logger.LogInformation(
                 new EventId(1108, "DATA_PATHS"),
                 "data paths: {Detail}",
