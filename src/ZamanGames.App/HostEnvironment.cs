@@ -41,25 +41,6 @@ public static class HostEnvironment
         return VerificationEnvironment.WindowsNative;
     }
 
-    // Only variables a build service itself sets. A bare CI=true is not enough: shells and editors
-    // set it too, and a wrong answer here would deny the user's own machine its proof row.
-    private static bool IsBuildAgent()
-    {
-        foreach (var name in new[] { "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "JENKINS_URL" })
-        {
-            var value = Environment.GetEnvironmentVariable(name);
-            if (string.IsNullOrEmpty(value))
-            {
-                continue;
-            }
-
-            if (!string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(value, "0", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool IsBuildAgent() =>
+        ZamanGames.Application.Hosting.BuildAgent.IsRunningOnBuildAgent();
 }
