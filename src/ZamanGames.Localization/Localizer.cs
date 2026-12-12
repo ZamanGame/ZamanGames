@@ -64,7 +64,7 @@ public sealed class Localizer
         ["controller.buttonsHint"] = ("دي أرقام الأزرار اللي الكورات بتستقبلها، من غير أي تغيير.", "These are the button numbers the cores accept, unchanged."),
         ["controller.buttonsCount"] = ("أزرار", "buttons"),
         ["controller.deadZone"] = ("المنطقة الميتة", "Dead zone"),
-        ["cores.missing"] = ("كورات البرنامج بيدعمها ومش موجودة على الجهاز — تنزيلها من السيرفر الرسمي:", "Cores the program supports that are not on this machine - download them from the official server:"),
+        ["cores.missing"] = ("الكورات اللي البرنامج بيدعمها ومش موجودة على الجهاز — نزّلها من السيرفر الرسمي:", "Cores the program supports that are not on this machine - download them from the official server:"),
         ["cores.download"] = ("تنزيل", "Download"),
         ["controller.selfCheck"] = ("افحص الدراع", "Check the pad"),
         ["controller.bindHint"] = ("اضغط عشان تربط الزرار ده بأول ضغطة على الدراع.", "Press to bind this action to the next button you press."),
