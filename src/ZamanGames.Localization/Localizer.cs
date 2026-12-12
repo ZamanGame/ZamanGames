@@ -27,6 +27,13 @@ public sealed class Localizer
 
         ["arcade.empty"] = ("مفيش ألعاب أركيد في المكتبة لسه", "No arcade games in the library yet"),
         ["retro.empty"] = ("المكتبة فاضية لسه، ضيف ألعاب الأول", "The library is empty; add games first"),
+        ["settings.summary"] = ("اللغة والثيم ومكان البيانات. كل اختيار هنا بيغيّر حاجة فعلاً.", "Language, theme and where the data lives. Every choice here changes something real."),
+        ["settings.language"] = ("اللغة", "Language"),
+        ["settings.theme"] = ("الثيم", "Theme"),
+        ["settings.data"] = ("مكان البيانات", "Where the data lives"),
+        ["settings.launch"] = ("تشغيل الألعاب", "Launching games"),
+        ["settings.launchText"] = ("اللعبة بتفتح في نافذة اللعب الكاملة جوه البرنامج، وبتتقفل لما ترجع. مفيش نافذة تانية ولا تصغير.", "A game opens in the full play surface inside the program and closes when you come back. No second window and no minimising."),
+        ["nav.storage"] = ("أماكن التخزين", "Storage locations"),
         ["nav.downloads"] = ("التنزيلات والمكونات", "Downloads and components"),
         ["downloads.summary"] = ("عناصر في قائمة التنزيل: {0}", "Items in the download list: {0}"),
         ["downloads.empty"] = ("مفيش تنزيلات. أي مكوّن بينزّل هيظهر هنا بتقدمه، وتقدر توقفه في أي وقت.", "No downloads. Anything the program fetches appears here with its progress, and you can stop it at any time."),

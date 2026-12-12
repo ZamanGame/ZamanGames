@@ -558,6 +558,31 @@ public partial class MainWindow : Window
         _downloadQueue ??= new ZamanGames.Application.Downloads.DownloadQueue(
             Path.Combine(AppPaths.DataRoot, "downloads"));
 
+    private async void OnSettingsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowSettingsAsync().ConfigureAwait(true);
+
+    /// <summary>The settings screen, opened the same way a click would open it.</summary>
+    public async Task ShowSettingsForScreenshotAsync() => await ShowSettingsAsync().ConfigureAwait(true);
+
+    private Task ShowSettingsAsync()
+    {
+        var view = new ZamanGames.App.Views.SettingsView();
+        view.Load(
+            _localizer,
+            _themes,
+            _themes.CurrentThemeId,
+            AppPaths.DataRoot,
+            switchLanguage: () => OnLanguageClicked(this, new RoutedEventArgs()),
+            switchTheme: id => ApplyTheme(id, persist: true),
+            openStorage: () => _ = ShowStorageLocationsAsync());
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.settings"];
+        return Task.CompletedTask;
+    }
+
     private async void OnDownloadsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
         await ShowDownloadsAsync().ConfigureAwait(true);
 

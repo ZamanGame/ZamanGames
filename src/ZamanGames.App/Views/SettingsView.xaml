@@ -1,0 +1,54 @@
+<UserControl x:Class="ZamanGames.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource UiFont}"
+             Background="{DynamicResource BackgroundBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,8,0,0">
+            <TextBlock x:Name="TitleText" Style="{StaticResource TitleText}" FontSize="28" Margin="0,0,0,12" />
+            <TextBlock x:Name="SummaryText" FontSize="13" Margin="0,0,0,18" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+            <Border Style="{StaticResource CardBorder}" Padding="18" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="LanguageLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="ArabicButton" Width="110" Height="32" Margin="0,0,8,0" />
+                        <Button x:Name="EnglishButton" Width="110" Height="32" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="18" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="ThemeLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <ComboBox x:Name="ThemeBox" Width="260" Height="32" HorizontalAlignment="Right" FontSize="13" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="18" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="DataLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="DataPathText" FontSize="12" TextWrapping="Wrap" FlowDirection="LeftToRight"
+                               HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Button x:Name="StorageButton" Width="200" Height="32" Margin="0,12,0,0"
+                            HorizontalAlignment="Right" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Padding="18">
+                <StackPanel>
+                    <TextBlock x:Name="LaunchLabel" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="LaunchText" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

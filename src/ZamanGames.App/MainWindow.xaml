@@ -45,7 +45,8 @@
                            MouseLeftButtonUp="OnControlCenterClicked" Cursor="Hand" />
                 <TextBlock x:Name="NavSaves" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10"
                            MouseLeftButtonUp="OnSavesClicked" Cursor="Hand" />
-                <TextBlock x:Name="NavSettings" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10" />
+                <TextBlock x:Name="NavSettings" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10"
+                           MouseLeftButtonUp="OnSettingsClicked" Cursor="Hand" />
                 <TextBlock x:Name="NavAbout" Style="{StaticResource BodyText}" FontSize="15" Margin="8,10"
                            MouseLeftButtonUp="OnAboutClicked" Cursor="Hand" />
             </StackPanel>
