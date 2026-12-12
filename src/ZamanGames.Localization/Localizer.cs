@@ -149,8 +149,8 @@ public sealed class Localizer
         ["system.cores"] = ("الكورات", "Cores"),
         ["system.dataRoot"] = ("بيانات المستخدم", "User data"),
         ["system.noEngine"] = (
-            "مفيش كور حقيقي متكامل لحد الآن — الحلقة متجربة على محوّل تطوير بس.",
-            "No real engine is integrated yet - the pipeline is proven with a development adapter only."),
+            "مفيش كور مثبّت على الجهاز لحد الآن. افتح «مدير الكورات» ونزّل كور للجهاز اللي عندك، وبعدها الألعاب هتشتغل.",
+            "No core is installed on this machine yet. Open Core manager and download a core for your console, and games will run."),
         ["footer.version"] = ("النسخة", "Version"),
         ["footer.log"] = ("السجل", "Log"),
         ["library.empty"] = ("مفيش ألعاب هنا لسه. اضغط «إضافة ألعاب» واختار المجلد اللي فيه ألعابك.", "No games here yet. Press Add games and choose the folder that holds them."),
@@ -216,8 +216,8 @@ public sealed class Localizer
             "فحص العرض: نمط اختبار بيمر من نفس مسار تحويل الإطارات اللي الكور الحقيقي هيستخدمه. ده مش لعبة ولا كور، ده بس إثبات إن الرسم شغال.",
             "Display self-check: a test pattern through the same frame conversion a real core will use. Not a game and not a core, only proof that drawing works."),
         ["diag.hint"] = (
-            "الفحص ده بيقول الحالة الحقيقية للمنتج دلوقتي: مفيش كور حقيقي متكامل، فمفيش لعبة بتشتغل من غير محوّل التطوير.",
-            "This is the product's real state today: no real core is integrated, so no game runs without the development adapter."),
+            "الفحص ده بيرسم نمط اختبار جوه البرنامج نفسه: بيقول إن الرسم شغال، مش إن لعبة اشتغلت. تشغيل اللعبة الحقيقي بيحصل من مكتبة الألعاب على الكور المثبّت.",
+            "This check draws a test pattern inside the program itself: it proves drawing works, not that a game ran. A real game runs from the library on an installed core."),
         ["diag.dataRootWritable"] = ("مجلد البيانات قابل للكتابة", "Data folder is writable"),
         ["diag.dataRootMissing"] = ("مجلد البيانات مش موجود", "Data folder is missing"),
         ["diag.dataRootReadOnly"] = ("مجلد البيانات مش قابل للكتابة", "Data folder is not writable"),

@@ -2416,6 +2416,11 @@ public partial class MainWindow : Window
         var registry = services.GetRequiredService<ICoreRegistry>();
         CoresCountText.Text = registry.Cores.Count.ToString(CultureInfo.InvariantCulture);
 
+        // The line under the counts used to say "no real engine is integrated yet" whatever the
+        // machine held, which stopped being true the moment a core ran a game. It now speaks only
+        // when the machine really has no core, and says what to do about it.
+        NoEngineText.Visibility = registry.Cores.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         var coreNames = string.Join("، ", registry.Cores.Select(c => c.DisplayName));
         CoreApiText.Text = _localizer.RightToLeft
             ? $"{_localizer["system.coreApi"]} {Bidi.Isolate("v" + CoreContract.Version)} — {_localizer["system.cores"]}: {Bidi.Isolate(coreNames)}"
