@@ -413,8 +413,26 @@ public sealed class Localizer
     public string Number(long value) =>
         Digits(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-    public string Number(double value, int decimals) =>
-        Digits(value.ToString("F" + decimals.ToString(System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture));
+    /// <summary>
+    /// A number with a fractional part. Two things go wrong in a right-to-left line: the digits are
+    /// reordered around the separator, and the separator itself is the wrong character. The Arabic
+    /// decimal separator is U+066B, and the whole number is wrapped in a left-to-right embedding so
+    /// it is laid out as one run wherever it appears.
+    /// </summary>
+    public string Number(double value, int decimals)
+    {
+        var text = value.ToString(
+            "F" + decimals.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        if (Language != AppLanguage.Arabic)
+        {
+            return text;
+        }
+
+        var arabic = text.Replace('.', '\u066B');
+        return "\u202A" + Digits(arabic) + "\u202C";
+    }
 
     /// <summary>
     /// A counted noun with the form the number takes. Arabic changes the noun with the count, so a

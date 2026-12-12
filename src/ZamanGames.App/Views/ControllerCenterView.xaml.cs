@@ -30,7 +30,65 @@ public partial class ControllerCenterView : UserControl
 
     /// <summary>What the screen is showing, in numbers a CI job can check without the picture.</summary>
     public string DescribeState() =>
-        $"devices={_deviceCount} maps={_mapCount} buttons={_buttonCount}";
+        $"devices={_deviceCount} maps={_mapCount} buttons={_buttonCount}{DescribeSlider()}";
+
+    /// <summary>
+    /// The slider's geometry, measured from the laid-out controls: where the thumb sits along the
+    /// track and how much of the track is filled. A slider whose fill starts at the wrong end looks
+    /// plausible in a picture, so the numbers are reported instead of being judged by eye.
+    /// </summary>
+    private string DescribeSlider()
+    {
+        var slider = FindChild<Slider>(this);
+        if (slider is null)
+        {
+            return " slider=none";
+        }
+
+        var track = FindChild<System.Windows.Controls.Primitives.Track>(slider);
+        var thumb = track?.Thumb;
+        if (track is null || thumb is null || track.ActualWidth <= 0)
+        {
+            return " slider=unmeasured";
+        }
+
+        var thumbLeft = thumb.TranslatePoint(new Point(0, 0), track).X;
+        var thumbCentre = thumbLeft + (thumb.ActualWidth / 2);
+        var fraction = (slider.Value - slider.Minimum) / (slider.Maximum - slider.Minimum);
+
+        // The filled part must run from the right-hand end of the track to the thumb, because that end
+        // is the minimum in a right-to-left layout.
+        var filledFromRight = Math.Abs((track.ActualWidth - thumbCentre) - (fraction * track.ActualWidth)) < 3;
+        return string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            " slider=value{0:0.00}/fraction{1:0.00}/track{2:0}/thumbX{3:0}/fillsFromMin{4}",
+            slider.Value,
+            fraction,
+            track.ActualWidth,
+            thumbLeft,
+            filledFromRight);
+    }
+
+    private static T? FindChild<T>(System.Windows.DependencyObject root) where T : System.Windows.DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+            {
+                return match;
+            }
+
+            var nested = FindChild<T>(child);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
 
     public void Load(
         Localizer localizer,
@@ -132,24 +190,30 @@ public partial class ControllerCenterView : UserControl
         var sliderRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = far };
         var slider = new Slider
         {
+            Name = "DeadZoneSlider",
             Minimum = 0.05,
             Maximum = 0.40,
             Value = map.DeadZone,
-            Width = 220,
+            MinWidth = 240,
+            MaxWidth = 420,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             TickFrequency = 0.05,
             IsSnapToTickEnabled = true,
             VerticalAlignment = VerticalAlignment.Center,
-            // The track fills from its minimum end. In a right-to-left layout that end is the right,
-            // which is why the direction is stated here instead of being inherited.
-            FlowDirection = FlowDirection.RightToLeft,
+            // Laid out left to right and reversed, so the minimum sits at the right-hand end and the
+            // filled part grows from there to the thumb - the direction the value is read in.
+            FlowDirection = FlowDirection.LeftToRight,
+            IsDirectionReversed = true,
         };
         var value = new TextBlock
         {
             Text = localizer.Number(map.DeadZone, 2),
             FontSize = 12,
-            Width = 44,
+            Width = 52,
             Margin = new Thickness(0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Center,
+            FlowDirection = FlowDirection.LeftToRight,
+            TextAlignment = TextAlignment.Center,
             Foreground = (Brush)FindResource("TextSecondaryBrush"),
         };
 
