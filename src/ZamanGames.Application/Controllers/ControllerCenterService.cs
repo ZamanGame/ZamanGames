@@ -20,7 +20,9 @@ public sealed record ControllerMapRow(
     int ButtonCount,
     double DeadZone,
     bool IsDefault,
-    string? DeviceName);
+    string? DeviceName,
+    string? ConsoleName = null,
+    string? GameName = null);
 
 /// <summary>A pad the app has seen.</summary>
 public sealed record ControllerDeviceRow(
@@ -70,6 +72,20 @@ public sealed class ControllerCenterService
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        // A mapping that belongs to one console or one game says which, by name. "one console" is a
+        // category, not an answer to "what does this mapping apply to".
+        var consoleIds = profiles.Where(p => p.ConsoleSystemId is not null).Select(p => p.ConsoleSystemId!.Value).Distinct().ToList();
+        var gameIds = profiles.Where(p => p.GameId is not null).Select(p => p.GameId!.Value).Distinct().ToList();
+
+        var consoles = await _db.ConsoleSystems.AsNoTracking()
+            .Where(c => consoleIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => string.IsNullOrWhiteSpace(c.NameAr) ? c.NameEn : c.NameAr, cancellationToken)
+            .ConfigureAwait(false);
+        var games = await _db.Games.AsNoTracking()
+            .Where(g => gameIds.Contains(g.Id))
+            .ToDictionaryAsync(g => g.Id, g => g.Title, cancellationToken)
+            .ConfigureAwait(false);
+
         return profiles
             .Select(p => new ControllerMapRow(
                 p.Id,
@@ -78,7 +94,9 @@ public sealed class ControllerCenterService
                 ControllerProfileService.ReadMapping(p).Count,
                 p.DeadZone,
                 p.IsDefault,
-                p.Device?.Name))
+                p.Device?.Name,
+                p.ConsoleSystemId is not null && consoles.TryGetValue(p.ConsoleSystemId.Value, out var console) ? console : null,
+                p.GameId is not null && games.TryGetValue(p.GameId.Value, out var game) ? game : null))
             .ToList();
     }
 

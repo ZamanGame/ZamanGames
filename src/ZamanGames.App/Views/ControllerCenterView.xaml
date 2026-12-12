@@ -4,7 +4,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource UiFont}"
              Background="{DynamicResource BackgroundBrush}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,6,0,0">
         <StackPanel Margin="0,8,0,0">
             <TextBlock x:Name="TitleText" Style="{StaticResource TitleText}" FontSize="28" Margin="0,0,0,12" />
             <TextBlock x:Name="SummaryText" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,18"
@@ -38,7 +38,7 @@
                                Foreground="{DynamicResource TextPrimaryBrush}" />
                     <TextBlock x:Name="ButtonsHintText" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <WrapPanel x:Name="ButtonPanel" />
+                    <UniformGrid x:Name="ButtonPanel" Columns="8" Rows="2" />
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -62,7 +62,7 @@ public sealed class Localizer
         ["controller.createDefault"] = ("اكتب الخريطة القياسية", "Write the standard mapping"),
         ["controller.buttons"] = ("ترتيب الأزرار", "Button order"),
         ["controller.buttonsHint"] = ("دي أرقام الأزرار اللي الكورات بتستقبلها، من غير أي تغيير.", "These are the button numbers the cores accept, unchanged."),
-        ["controller.buttonsCount"] = ("زرار", "buttons"),
+        ["controller.buttonsCount"] = ("أزرار", "buttons"),
         ["controller.deadZone"] = ("المنطقة الميتة", "Dead zone"),
         ["controller.scopeGlobal"] = ("لكل حاجة", "everything"),
         ["controller.scopeConsole"] = ("لجهاز معيّن", "one console"),
@@ -406,26 +406,40 @@ public sealed class Localizer
     /// عنصر, two عنصرين, three to ten عناصر, eleven and up عنصرًا - so a single "{0} عنصر" reads
     /// wrong for almost every number a real library has.
     /// </summary>
-    public string Entries(int count)
+    /// <summary>
+    /// Every number a screen shows goes through here, so the digits are the script of the interface
+    /// and not whatever the culture happened to pick. One place, every screen.
+    /// </summary>
+    public string Number(long value) =>
+        Digits(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    public string Number(double value, int decimals) =>
+        Digits(value.ToString("F" + decimals.ToString(System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>
+    /// A counted noun with the form the number takes. Arabic changes the noun with the count, so a
+    /// single "{0} شيء" is wrong for almost every number a real screen shows.
+    /// </summary>
+    public string Count(int count, string one, string two, string few, string many)
     {
         if (Language != AppLanguage.Arabic)
         {
-            return count switch
-            {
-                0 => "no entries",
-                1 => "1 entry",
-                _ => $"{count} entries",
-            };
+            return count == 1 ? $"1 {one}" : $"{count} {(count == 0 ? many : few)}";
         }
 
         return count switch
         {
-            0 => "مفيش عناصر",
-            1 => "عنصر واحد",
-            2 => "عنصرين",
-            >= 3 and <= 10 => Digits(count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " عناصر",
-            _ => Digits(count.ToString(System.Globalization.CultureInfo.InvariantCulture)) + " عنصرًا",
+            0 => "مفيش " + few,
+            1 => one,
+            2 => two,
+            >= 3 and <= 10 => Number(count) + " " + few,
+            _ => Number(count) + " " + many,
         };
+    }
+
+    public string Entries(int count)
+    {
+        return Count(count, "عنصر واحد", "عنصرين", "عناصر", "عنصرًا");
     }
 
     public string Digits(string text)

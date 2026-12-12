@@ -98,7 +98,7 @@ public partial class ControllerCenterView : UserControl
                 Padding = new Thickness(10, 6, 10, 6),
                 Child = new TextBlock
                 {
-                    Text = $"{name} = {id}",
+                    Text = $"{name} = {localizer.Number(id)}",
                     FontSize = 12,
                     FlowDirection = FlowDirection.LeftToRight,
                     Foreground = (Brush)FindResource("TextSecondaryBrush"),
@@ -114,13 +114,14 @@ public partial class ControllerCenterView : UserControl
         var scope = map.Scope switch
         {
             ZamanGames.Domain.Enums.ControllerProfileScope.Global => localizer["controller.scopeGlobal"],
-            ZamanGames.Domain.Enums.ControllerProfileScope.Console => localizer["controller.scopeConsole"],
-            _ => localizer["controller.scopeGame"],
+            ZamanGames.Domain.Enums.ControllerProfileScope.Console => map.ConsoleName ?? localizer["controller.scopeConsole"],
+            _ => map.GameName ?? localizer["controller.scopeGame"],
         };
 
         var heading = new TextBlock
         {
-            Text = $"{map.Name} — {scope} — {map.ButtonCount} {localizer["controller.buttonsCount"]}",
+            Text = $"{map.Name} — {scope} — " +
+                   localizer.Count(map.ButtonCount, "زرار واحد", "زرارين", "أزرار", "زرارًا"),
             FontSize = 13,
             HorizontalAlignment = far,
             TextAlignment = farText,
@@ -138,22 +139,24 @@ public partial class ControllerCenterView : UserControl
             TickFrequency = 0.05,
             IsSnapToTickEnabled = true,
             VerticalAlignment = VerticalAlignment.Center,
+            // The track fills from its minimum end. In a right-to-left layout that end is the right,
+            // which is why the direction is stated here instead of being inherited.
+            FlowDirection = FlowDirection.RightToLeft,
         };
         var value = new TextBlock
         {
-            Text = map.DeadZone.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture),
+            Text = localizer.Number(map.DeadZone, 2),
             FontSize = 12,
             Width = 44,
-            Margin = new Thickness(10, 0, 10, 0),
+            Margin = new Thickness(0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            FlowDirection = FlowDirection.LeftToRight,
             Foreground = (Brush)FindResource("TextSecondaryBrush"),
         };
 
         var profileId = map.Id;
         slider.ValueChanged += (_, args) =>
         {
-            value.Text = args.NewValue.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture);
+            value.Text = localizer.Number(args.NewValue, 2);
             DeadZoneChanged?.Invoke(this, (profileId, args.NewValue));
         };
 
@@ -165,8 +168,8 @@ public partial class ControllerCenterView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = (Brush)FindResource("TextSecondaryBrush"),
         });
-        sliderRow.Children.Add(slider);
         sliderRow.Children.Add(value);
+        sliderRow.Children.Add(slider);
         panel.Children.Add(sliderRow);
         return panel;
     }
