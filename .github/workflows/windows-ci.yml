@@ -1495,3 +1495,37 @@ jobs:
           name: win-x64-publish
           path: publish/win-x64
           retention-days: 3
+
+      - name: "Leave nothing behind: every game and firmware file this run downloaded is deleted"
+        if: always()
+        shell: pwsh
+        run: |
+          # A runner is thrown away, but the files on it are not private: an artifact, a cache or a
+          # reused workspace would carry a game file out of the run. Homebrew counts too. Everything
+          # the checks downloaded or installed goes, and what is left is checked rather than assumed.
+          $exts = @('*.nes','*.sfc','*.smc','*.gb','*.gbc','*.gba','*.elf','*.ps-exe','*.iso','*.cue','*.bin','*.chd','*.gdi')
+          $roots = @($env:RUNNER_TEMP, (Join-Path $env:LOCALAPPDATA 'ZamanGames'), (Join-Path $env:RUNNER_TEMP 'installer-pages'))
+          $removed = 0
+          foreach ($root in $roots) {
+            if (-not (Test-Path $root)) { continue }
+            foreach ($ext in $exts) {
+              Get-ChildItem -Path $root -Filter $ext -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+                Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+                $removed++
+              }
+            }
+          }
+          # The tour frames and the installer pages stay: they are pictures of the product, not games.
+          Write-Host "::warning::game and firmware files deleted: $removed"
+          $left = @()
+          foreach ($root in $roots) {
+            if (-not (Test-Path $root)) { continue }
+            foreach ($ext in $exts) {
+              $left += Get-ChildItem -Path $root -Filter $ext -Recurse -File -ErrorAction SilentlyContinue
+            }
+          }
+          if ($left.Count -gt 0) {
+            Write-Host ("::error::game or firmware files are still on the runner: " + (($left | ForEach-Object { $_.Name }) -join ', '))
+            exit 1
+          }
+          Write-Host "no game or firmware file is left on the runner"
