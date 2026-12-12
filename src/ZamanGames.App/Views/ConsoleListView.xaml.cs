@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ZamanGames.Application.Library;
@@ -50,17 +51,53 @@ public partial class ConsoleListView : UserControl
     /// </summary>
     private void OnRowsScrollSizeChanged(object sender, System.Windows.SizeChangedEventArgs e)
     {
-        const double RowHeight = 40;
         if (e.NewSize.Height <= 0)
         {
             return;
         }
 
-        var whole = Math.Floor(e.NewSize.Height / RowHeight) * RowHeight;
-        if (whole > 0 && Math.Abs(RowsScroll.Height - whole) > 0.5)
+        var rowHeight = MeasureRowHeight();
+        if (rowHeight <= 1)
+        {
+            return;
+        }
+
+        var whole = Math.Floor(e.NewSize.Height / rowHeight) * rowHeight;
+        if (whole > 0 && (double.IsNaN(RowsScroll.Height) || Math.Abs(RowsScroll.Height - whole) > 0.5))
         {
             RowsScroll.Height = whole;
         }
+    }
+
+    /// <summary>
+    /// The height one row really takes, measured from the row itself. A constant here is a trap: the
+    /// template's 40 is the row's own height before its margins, so snapping to 40 while each row
+    /// occupies 58 leaves the bottom row cut - which is exactly the fault this is meant to remove.
+    /// </summary>
+    private double MeasureRowHeight()
+    {
+        if (ConsolesItems.ItemContainerGenerator.ContainerFromIndex(0) is FrameworkElement container &&
+            container.ActualHeight > 1)
+        {
+            return container.ActualHeight;
+        }
+
+        // Nothing realised yet: the template's row height plus its top and bottom margins.
+        return 40 + 9 + 9;
+    }
+
+    /// <summary>
+    /// The visible list's own numbers, for a check that does not depend on looking at a picture.
+    /// </summary>
+    public string DescribeListLayout()
+    {
+        var rowHeight = MeasureRowHeight();
+        var viewport = Math.Round(RowsScroll.ActualHeight, 1);
+        var rows = _rows.Count;
+        var whole = rowHeight > 1 ? (int)Math.Floor(viewport / rowHeight) : 0;
+        var remainder = Math.Round(viewport - (whole * rowHeight), 1);
+        return $"console list: rows={rows} rowHeight={Math.Round(rowHeight, 1)} viewport={viewport} " +
+               $"wholeRows={whole} remainder={remainder} clipped={rows > whole && remainder > 0.5}";
     }
 
     public void Load(

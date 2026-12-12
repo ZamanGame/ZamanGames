@@ -547,6 +547,24 @@ public partial class MainWindow : Window
     /// </summary>
     public async Task ShowCoresForScreenshotAsync() => await ShowCoresAsync().ConfigureAwait(true);
 
+    /// <summary>Shows the library for the same kind of check, without a user clicking.</summary>
+    public async Task ShowLibraryForScreenshotAsync() => await ShowLibraryAsync().ConfigureAwait(true);
+
+    /// <summary>The library grid's own numbers, for the same reason as the other screens'.</summary>
+    public string DescribeLibraryLayout() =>
+        PageHost.Content is ZamanGames.App.Views.GameLibraryView view
+            ? view.DescribeGridLayout()
+            : "library grid: not on screen";
+
+    /// <summary>Shows the console screen for the same kind of check, without a user clicking.</summary>
+    public async Task ShowConsolesForScreenshotAsync() => await ShowConsolesAsync().ConfigureAwait(true);
+
+    /// <summary>The console screen's own layout numbers, for the same reason as the core list's.</summary>
+    public string DescribeConsoleListLayout() =>
+        PageHost.Content is ZamanGames.App.Views.ConsoleListView view
+            ? view.DescribeListLayout()
+            : "console list: not on screen";
+
     /// <summary>
     /// The numbers behind the core manager's layout, so a claim about it can be checked without a
     /// picture: how tall the visible area is, how tall each card is, and whether the bottom edge cuts

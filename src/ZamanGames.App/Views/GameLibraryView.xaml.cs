@@ -51,6 +51,48 @@ public partial class GameLibraryView : UserControl
     }
 
     /// <summary>Fills the grid from the library. Real rows only; no placeholder data.</summary>
+    /// <summary>
+    /// The visible grid is a whole number of card rows tall. A grid whose viewport is not a multiple
+    /// of the row height always leaves one row sliced at the bottom edge, which reads as a drawing
+    /// fault rather than as "there is more below".
+    /// </summary>
+    private void OnGamesListSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        const double CardHeight = 292;
+        const double CardMargin = 8;
+        const double RowHeight = CardHeight + (CardMargin * 2);
+
+        if (e.NewSize.Height <= RowHeight || GamesListBox.Items.Count == 0)
+        {
+            return;
+        }
+
+        var whole = Math.Floor(e.NewSize.Height / RowHeight);
+        if (whole < 1)
+        {
+            return;
+        }
+
+        var target = whole * RowHeight;
+        if (double.IsNaN(GamesListBox.Height) || Math.Abs(GamesListBox.Height - target) > 0.5)
+        {
+            GamesListBox.VerticalAlignment = VerticalAlignment.Top;
+            GamesListBox.Height = target;
+        }
+    }
+
+    /// <summary>The grid's own numbers, so the layout can be checked without looking at a picture.</summary>
+    public string DescribeGridLayout()
+    {
+        const double RowHeight = 292 + 16;
+        var viewport = Math.Round(GamesListBox.ActualHeight, 1);
+        var cards = GamesListBox.Items.Count;
+        var whole = (int)Math.Floor(viewport / RowHeight);
+        var remainder = Math.Round(viewport - (whole * RowHeight), 1);
+        return $"library grid: cards={cards} rowHeight={RowHeight} viewport={viewport} " +
+               $"wholeRows={whole} remainder={remainder} clipped={remainder > 0.5}";
+    }
+
     public void Load(
         IEnumerable<GameCard> games,
         IEnumerable<string> consoles,

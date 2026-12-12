@@ -140,6 +140,7 @@
 
         <ListBox x:Name="GamesListBox"
                  Grid.Row="2"
+                 SizeChanged="OnGamesListSizeChanged"
                  Background="Transparent"
                  BorderThickness="0"
                  Foreground="{DynamicResource TextPrimaryBrush}"

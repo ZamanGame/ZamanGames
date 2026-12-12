@@ -93,7 +93,24 @@ public partial class App : System.Windows.Application
         if (shotIndex >= 0 && e.Args.Length > shotIndex + 1)
         {
             var size = e.Args.Length > shotIndex + 2 ? e.Args[shotIndex + 2] : "";
-            Shutdown(ScreenshotCores(e.Args[shotIndex + 1], size));
+            Shutdown(ScreenshotCores(e.Args[shotIndex + 1], size, page: "cores"));
+            return;
+        }
+
+        // The console screen gets the same treatment, so its layout is checked the same way.
+        var consolesShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-consoles", StringComparison.OrdinalIgnoreCase));
+        if (consolesShot >= 0 && e.Args.Length > consolesShot + 1)
+        {
+            var size = e.Args.Length > consolesShot + 2 ? e.Args[consolesShot + 2] : "";
+            Shutdown(ScreenshotCores(e.Args[consolesShot + 1], size, page: "consoles"));
+            return;
+        }
+
+        var libraryShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-library", StringComparison.OrdinalIgnoreCase));
+        if (libraryShot >= 0 && e.Args.Length > libraryShot + 1)
+        {
+            var size = e.Args.Length > libraryShot + 2 ? e.Args[libraryShot + 2] : "";
+            Shutdown(ScreenshotCores(e.Args[libraryShot + 1], size, page: "library"));
             return;
         }
 
@@ -393,7 +410,7 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>Opens the core manager, waits for it to lay out, writes it to a PNG and exits.</summary>
-    private static int ScreenshotCores(string path, string size)
+    private static int ScreenshotCores(string path, string size, string page)
     {
         try
         {
@@ -423,7 +440,18 @@ public partial class App : System.Windows.Application
                 Top = 0,
             };
             window.Show();
-            window.ShowCoresForScreenshotAsync().GetAwaiter().GetResult();
+            switch (page)
+            {
+                case "consoles":
+                    window.ShowConsolesForScreenshotAsync().GetAwaiter().GetResult();
+                    break;
+                case "library":
+                    window.ShowLibraryForScreenshotAsync().GetAwaiter().GetResult();
+                    break;
+                default:
+                    window.ShowCoresForScreenshotAsync().GetAwaiter().GetResult();
+                    break;
+            }
 
             // One pass through the dispatcher so the cards are laid out before the pixels are read.
             window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -445,7 +473,12 @@ public partial class App : System.Windows.Application
 
             // The layout's own numbers next to the picture: a CI job can print them, so the layout
             // can be judged from text when the image itself cannot be fetched.
-            var facts = window.DescribeCoreListLayout();
+            var facts = page switch
+            {
+                "consoles" => window.DescribeConsoleListLayout(),
+                "library" => window.DescribeLibraryLayout(),
+                _ => window.DescribeCoreListLayout(),
+            };
             File.WriteAllText(path + ".txt", facts + Environment.NewLine);
             Console.WriteLine(facts);
 
