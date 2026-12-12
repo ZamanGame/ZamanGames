@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using ZamanGames.App.Theming;
 using ZamanGames.App.Views;
@@ -28,6 +29,12 @@ public partial class MainWindow : Window
     private readonly ThemeService _themes;
     private readonly SettingsStore _settings;
     private Localizer _localizer = new(AppLanguage.Arabic);
+
+    // The core self-check: which core is being checked right now, and whether the core manager
+    // screen is the page on show (so it can be redrawn as the checks move along).
+    private string? _selfCheckCoreId;
+    private bool _showingCores;
+    private readonly CancellationTokenSource _selfCheckCancellation = new();
     private bool _suppressThemeEvent;
 
     // One keyboard source for the whole app: the control center tests it, and a game would read
@@ -77,6 +84,181 @@ public partial class MainWindow : Window
         PopulateThemeBox();
 
         await RefreshAsync().ConfigureAwait(true);
+
+        // Five quiet seconds after the window is up, the cores prove themselves on this machine.
+        // It runs in the background, one core at a time, and never blocks the window or a game.
+        var settle = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(5),
+        };
+        settle.Tick += async (_, _) =>
+        {
+            settle.Stop();
+            await RunCoreSelfCheckAsync().ConfigureAwait(true);
+        };
+        settle.Start();
+    }
+
+    /// <summary>
+    /// Proves each installed core on this machine, once, using the user's own games. A core that
+    /// already has a native Windows row is skipped, so this never repeats; a run that fails is
+    /// logged and leaves the console unsupported.
+    /// </summary>
+    private async Task RunCoreSelfCheckAsync()
+    {
+        // Only a native Windows machine can produce the row this is for. Under Wine or on Linux the
+        // check would run every launch and never change a status, so it does not start at all.
+        // ZAMAN_SELF_CHECK=force exists for looking at the screen while it runs.
+        var environment = HostEnvironment.Detect();
+        var forced = string.Equals(
+            Environment.GetEnvironmentVariable("ZAMAN_SELF_CHECK"),
+            "force",
+            StringComparison.OrdinalIgnoreCase);
+        if (environment != ZamanGames.Domain.Enums.VerificationEnvironment.WindowsNative && !forced)
+        {
+            return;
+        }
+
+        try
+        {
+            var db = App.Services.GetRequiredService<ZamanDbContext>();
+            var service = new ZamanGames.Application.Library.CoreSelfCheckService(db);
+            var steps = await service.PlanAsync(AppPaths.CoresRoot, _selfCheckCancellation.Token).ConfigureAwait(true);
+            if (steps.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var step in steps)
+            {
+                if (_selfCheckCancellation.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                _selfCheckCoreId = step.CoreId;
+                if (_showingCores)
+                {
+                    await ShowCoresAsync().ConfigureAwait(true);
+                }
+
+                var result = await service
+                    .RunAsync(step, RunVerifyCoreChildAsync, _selfCheckCancellation.Token)
+                    .ConfigureAwait(true);
+
+                _selfCheckCoreId = null;
+                if (result.ExitCode == TimeoutExitCode)
+                {
+                    // A slow machine is not a broken one: it gets another go on the next launch
+                    // instead of a verdict.
+                    App.Services.GetRequiredService<ILogger<MainWindow>>().LogWarning(
+                        new EventId(1101, "CORE_SELF_CHECK_SLOW"),
+                        "core self-check took too long and will be retried: core={Core} console={Console}",
+                        step.CoreId,
+                        step.ConsoleSlug);
+                }
+                else if (result.ExitCode == GameRefusedExitCode)
+                {
+                    // The core started but would not take this particular game: that is a fact about
+                    // the file, not a verdict on the core, and it is not written as one.
+                    App.Services.GetRequiredService<ILogger<MainWindow>>().LogInformation(
+                        new EventId(1104, "CORE_SELF_CHECK_GAME_REFUSED"),
+                        "the core would not load this game, so nothing was proved: core={Core} console={Console} game={Game}",
+                        step.CoreId,
+                        step.ConsoleSlug,
+                        step.GameTitle);
+                }
+                else if (!result.Passed)
+                {
+                    App.Services.GetRequiredService<ILogger<MainWindow>>().LogWarning(
+                        new EventId(1100, "CORE_SELF_CHECK_FAILED"),
+                        "core does not run on this machine: core={Core} console={Console} exit={Exit}",
+                        step.CoreId,
+                        step.ConsoleSlug,
+                        result.ExitCode);
+                }
+                else
+                {
+                    App.Services.GetRequiredService<ILogger<MainWindow>>().LogInformation(
+                        new EventId(1102, "CORE_SELF_CHECK_PASSED"),
+                        "core proved itself on this machine: core={Core} console={Console}",
+                        step.CoreId,
+                        step.ConsoleSlug);
+                }
+
+                if (_showingCores)
+                {
+                    await ShowCoresAsync().ConfigureAwait(true);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            App.Services.GetRequiredService<ILogger<MainWindow>>().LogWarning(
+                new EventId(1103, "CORE_SELF_CHECK_ERROR"),
+                "core self-check stopped: {Type}: {Message}",
+                ex.GetType().Name,
+                ex.Message);
+        }
+    }
+
+    private const int TimeoutExitCode = 124;
+
+    /// <summary>The child's exit code when the core loaded but refused the game it was given.</summary>
+    private const int GameRefusedExitCode = 3;
+
+    /// <summary>
+    /// One check, in this same executable's child mode: the core runs out of process, so a core that
+    /// dies cannot take the window with it. The wait is generous on purpose - a slow machine is
+    /// given time, and only a real non-zero exit counts as a failure.
+    /// </summary>
+    private static async Task<int> RunVerifyCoreChildAsync(
+        ZamanGames.Application.Library.CoreSelfCheckStep step,
+        CancellationToken cancellationToken)
+    {
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe))
+        {
+            return 3;
+        }
+
+        var start = new System.Diagnostics.ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var argument in new[] { "--verify-core", step.CorePath, step.RomPath, "300", step.ConsoleSlug, step.GameTitle })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = System.Diagnostics.Process.Start(start);
+        if (process is null)
+        {
+            return 4;
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(10));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                // The process had already gone.
+            }
+
+            return TimeoutExitCode;
+        }
+
+        return process.ExitCode;
     }
 
     private void PopulateThemeBox()
@@ -339,6 +521,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task ShowCoresAsync()
     {
+        _showingCores = true;
         var db = App.Services.GetRequiredService<ZamanDbContext>();
         var panel = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Vertical };
 
@@ -368,6 +551,25 @@ public partial class MainWindow : Window
             .Select(g => new { g.Key.CoreId, g.Key.Environment, Count = g.Count() })
             .ToListAsync()
             .ConfigureAwait(true);
+
+        if (!string.IsNullOrEmpty(_selfCheckCoreId))
+        {
+            panel.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = _localizer.Format("cores.selfCheck", ZamanGames.Localization.Bidi.Isolate(_selfCheckCoreId)),
+                Foreground = (System.Windows.Media.Brush)FindResource("SecondaryBrush"),
+                Margin = new Thickness(0, 0, 0, 6),
+            });
+            panel.Children.Add(new System.Windows.Controls.ProgressBar
+            {
+                IsIndeterminate = true,
+                Height = 4,
+                Margin = new Thickness(0, 0, 0, 14),
+                Foreground = (System.Windows.Media.Brush)FindResource("SecondaryBrush"),
+                Background = (System.Windows.Media.Brush)FindResource("PrimaryBrush"),
+                BorderThickness = new Thickness(0),
+            });
+        }
 
         if (files.Length == 0)
         {
@@ -1093,6 +1295,7 @@ public partial class MainWindow : Window
 
     private async Task RefreshAsync()
     {
+        _showingCores = false;
         FlowDirection = _localizer.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Title = _localizer["app.name"];
         BrandText.Text = _localizer["app.name"];
