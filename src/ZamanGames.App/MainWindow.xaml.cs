@@ -2427,7 +2427,18 @@ public partial class MainWindow : Window
         GamesCountText.Text = games.ToString(CultureInfo.InvariantCulture);
 
         var registry = services.GetRequiredService<ICoreRegistry>();
-        CoresCountText.Text = registry.Cores.Count.ToString(CultureInfo.InvariantCulture);
+        // The card counts what is actually on the machine: cores found in the cores folder plus any
+        // registered adapter. Counting the registry alone told a person with a working core that
+        // they had none, because the only thing registered was a development adapter.
+        var discovered = await new CoreDiscoveryService()
+            .DiscoverAsync(AppPaths.CoresRoot)
+            .ConfigureAwait(true);
+        var discoveredIds = discovered.Cores
+            .Select(c => c.CoreId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var installedCoreCount = discoveredIds.Count
+            + registry.Cores.Count(c => !discoveredIds.Contains(c.CoreId));
+        CoresCountText.Text = installedCoreCount.ToString(CultureInfo.InvariantCulture);
 
         // The line under the counts used to say "no real engine is integrated yet" whatever the
         // machine held, which stopped being true the moment a core ran a game. It now speaks only
