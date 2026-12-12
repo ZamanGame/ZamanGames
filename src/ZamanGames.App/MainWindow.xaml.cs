@@ -916,7 +916,30 @@ public partial class MainWindow : Window
         var hitId = hitButton is null
             ? "none"
             : System.Windows.Automation.AutomationProperties.GetAutomationId(hitButton);
-        if (hitId != "CoreDownloadButton_" + coreSlug)
+
+        // A right-to-left window mirrors its coordinates, and the hit test and the transform do not
+        // always agree about which space a point is in. Rather than assume, the mirrored point is
+        // tried as well and the one that lands on this button is the one that gets pressed.
+        var targetId = "CoreDownloadButton_" + coreSlug;
+        if (hitId != targetId)
+        {
+            var mirrored = new Point(ActualWidth - local.X, local.Y);
+            var mirrorHit = NearestButton(InputHitTest(mirrored) as System.Windows.FrameworkElement);
+            var mirrorId = mirrorHit is null
+                ? "none"
+                : System.Windows.Automation.AutomationProperties.GetAutomationId(mirrorHit);
+            if (mirrorId == targetId)
+            {
+                local = mirrored;
+                origin = new Point(mirrored.X - (button.ActualWidth / 2), mirrored.Y - (button.ActualHeight / 2));
+                hit = InputHitTest(local) as System.Windows.FrameworkElement;
+                hitButton = mirrorHit;
+                hitId = mirrorId;
+                hitText += " mirrored";
+            }
+        }
+
+        if (hitId != targetId)
         {
             UpdateLayout();
             await Task.Delay(150);
@@ -937,7 +960,14 @@ public partial class MainWindow : Window
         // measured inside the window; the press happens on the screen. PointToScreen and PointFromScreen
         // must therefore round-trip: if they do not, the window moved between measuring and pressing,
         // and the press would land on whatever is now at those screen coordinates.
-        var screenCentre = PointToScreen(new Point(origin.X + (button.ActualWidth / 2), origin.Y + (button.ActualHeight / 2)));
+        // The centre is taken from the two screen-space corners of the button, not from transforming
+        // one window-space point: that keeps the press inside the same rectangle Windows hit-tests,
+        // even when the window sits partly off the screen or the screen scale is not 100%.
+        var topLeftScreen = PointToScreen(new Point(0, 0));
+        var bottomRightScreen = PointToScreen(new Point(button.ActualWidth, button.ActualHeight));
+        var screenCentre = new Point(
+            (topLeftScreen.X + bottomRightScreen.X) / 2,
+            (topLeftScreen.Y + bottomRightScreen.Y) / 2);
         var back = PointFromScreen(screenCentre);
         var roundTrip = (Math.Abs(back.X - local.X) < 1.5) && (Math.Abs(back.Y - local.Y) < 1.5);
         var roundTripText = roundTrip ? "ok" : $"off({Math.Round(back.X - local.X)},{Math.Round(back.Y - local.Y)})";
