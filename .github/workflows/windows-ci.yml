@@ -461,7 +461,9 @@ jobs:
               $text = ($finished.ToString() -replace '.*message="', '') -replace '".*', ''
               Write-Host ("::warning::attempt " + $attempt + " " + ($text -replace '%', '%25'))
             }
-            $lastWords = @($fresh | Select-String "core log" | Select-Object -Last 4)
+            # Two lines per attempt, not more: GitHub caps the annotations a run can carry, and a
+            # truncated list loses the last attempt entirely, which is the one that matters.
+            $lastWords = @($fresh | Select-String "core log" | Select-Object -Last 2)
             foreach ($w in $lastWords) {
               $text = ($w.ToString() -replace '.*message="', '') -replace '".*', ''
               Write-Host ("::warning::attempt " + $attempt + " last: " + ($text -replace '%', '%25'))
