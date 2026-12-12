@@ -121,6 +121,10 @@ public sealed class PadInputSourceTests
         }
         finally
         {
+            // Windows keeps the SQLite file open until the pool is cleared, and the delete then
+            // fails with a sharing violation that Linux never shows. Clearing first makes the
+            // cleanup work on both.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
