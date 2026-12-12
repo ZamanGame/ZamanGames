@@ -41,7 +41,25 @@ public static class HostEnvironment
         return VerificationEnvironment.WindowsNative;
     }
 
-    private static bool IsBuildAgent() =>
-        string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
+    // Only variables a build service itself sets. A bare CI=true is not enough: shells and editors
+    // set it too, and a wrong answer here would deny the user's own machine its proof row.
+    private static bool IsBuildAgent()
+    {
+        foreach (var name in new[] { "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "JENKINS_URL" })
+        {
+            var value = Environment.GetEnvironmentVariable(name);
+            if (string.IsNullOrEmpty(value))
+            {
+                continue;
+            }
+
+            if (!string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(value, "0", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
