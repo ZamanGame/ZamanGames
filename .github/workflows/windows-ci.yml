@@ -199,17 +199,49 @@ jobs:
               Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 5 -Uri $case.Rom -OutFile $rom
             }
 
+            # Read only what this run appended: an earlier run in the same log file must not be
+            # mistaken for this one, and a crash leaves no line of its own at all.
+            $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
+            $logsDir = Join-Path $dataRoot "logs"
+            $beforeLog = $null
+            $beforeCount = 0
+            if (Test-Path $logsDir) {
+              $beforeLog = Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
+              if ($beforeLog) { $beforeCount = @(Get-Content $beforeLog.FullName).Count }
+            }
+
+            $errFile = Join-Path $work ("stderr-" + $case.Slug + ".txt")
             $proc = Start-Process -FilePath $exe `
               -ArgumentList @('--verify-core', $core, $rom, '300', $case.Slug, $case.Title) `
-              -Wait -PassThru
+              -RedirectStandardError $errFile -Wait -PassThru
 
-            $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
-            $log = Get-ChildItem (Join-Path $dataRoot "logs") -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1
-            $line = if ($log) { Get-Content $log.FullName | Select-String "verify-core finished" | Select-Object -Last 1 }
+            $log = if (Test-Path $logsDir) { Get-ChildItem $logsDir -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 1 }
+            $fresh = @()
+            if ($log) {
+              $all = @(Get-Content $log.FullName)
+              $fresh = if ($beforeLog -and $log.FullName -eq $beforeLog.FullName) { $all | Select-Object -Skip $beforeCount } else { $all }
+            }
+            $line = $fresh | Select-String "verify-core finished" | Select-Object -Last 1
             Write-Host "$($case.Slug): exit=$($proc.ExitCode) $line"
+
             if ($proc.ExitCode -ne 0 -or -not $line -or -not ($line.ToString() -match 'recorded=True')) {
               $failed += $case.Slug
-              Write-Host "::error::$($case.Slug) wrote no proof row on native Windows: exit=$($proc.ExitCode) line=$line"
+              Write-Host "::error::$($case.Slug) wrote no proof row on native Windows: exit=$($proc.ExitCode)"
+              # The app's own words are the only way to see why a run died: an annotation carries
+              # a handful of lines, so the last of them say what the process was doing.
+              $tail = @($fresh | Select-Object -Last 30)
+              foreach ($t in $tail) { Write-Host $t }
+              if ($tail.Count -gt 0) {
+                $first = ($tail | Select-Object -First 1).ToString()
+                $last = ($tail | Select-Object -Last 1).ToString()
+                Write-Host ("::error::log " + ($first -replace '%', '%25'))
+                Write-Host ("::error::log " + ($last -replace '%', '%25'))
+              }
+              if (Test-Path $errFile) {
+                $errTail = @(Get-Content $errFile | Select-Object -Last 6)
+                foreach ($e in $errTail) { Write-Host $e }
+                if ($errTail.Count -gt 0) { Write-Host ("::error::stderr " + ($errTail[-1] -replace '%', '%25')) }
+              }
             }
           }
 
