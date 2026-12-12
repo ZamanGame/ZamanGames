@@ -77,7 +77,7 @@ UninstallIcon "${ICONFILE}"
 !define MUI_WELCOMEPAGE_TITLE "${APP_NAME_AR} - النسخة ${APP_VERSION}"
 ; Short lines on purpose: the welcome text control has a fixed width, and a long Arabic line is
 ; cut at the control's edge instead of wrapping. Every line here fits inside it.
-!define MUI_WELCOMEPAGE_TEXT "منصة ألعاب زمان على الكمبيوتر.$\r$\n$\r$\nهيتثبت البرنامج في المجلد اللي تختاره.$\r$\nتقدر تغيّره من الشاشة الجاية.$\r$\n$\r$\nبياناتك - الألعاب والحفظ والسجلات -$\r$\nبتتخزن في مكان تاني.$\r$\nمش بتتمسح مع الترقية ولا مع الإزالة."
+!define MUI_WELCOMEPAGE_TEXT "منصة ألعاب زمان على الكمبيوتر.$\r$\n$\r$\nوهتثبت البرنامج في المجلد اللي تختاره،$\r$\nوتقدر تغيّره من الشاشة الجاية.$\r$\n$\r$\nبياناتك (الألعاب والحفظ والسجلات) بتتخزن$\r$\nفي مكان تاني، ومش بتتمسح مع الترقية ولا مع الإزالة."
 
 !insertmacro MUI_PAGE_WELCOME
 
@@ -136,6 +136,13 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 ; system green. PBM_SETBARCOLOR is 0x409 and PBM_SETBKCOLOR is 0x2001; the colour is a COLORREF,
 ; which is 0x00BBGGRR, so the orange reads backwards.
 Function InstFilesShown
+  ; The details button said "إطار التفاصيل", which is a machine translation of "show details" and means
+  ; nothing. The text is set here; the control is 1026 on the installer's window.
+  GetDlgItem $0 $HWNDPARENT 1026
+  ${If} $0 != 0
+    SendMessage $0 0x000C 0 "STR:عرض التفاصيل"
+  ${EndIf}
+
   ; During the install there is nothing to move forward to and nothing to go back to, so only Cancel
   ; is shown. The greyed-out Next and Back made it look like another step was waiting.
   GetDlgItem $0 $HWNDPARENT 1
@@ -170,6 +177,10 @@ FunctionEnd
 
 Section "Program" SEC_MAIN
   SectionIn RO
+
+  ; Without this the line above the progress bar names the file being written (PresentationFramework.dll
+  ; and so on), which tells a person nothing and makes the installer look unfinished.
+  SetDetailsPrint none
 
   ; Files from a previous version that this version no longer ships would otherwise linger and
   ; run alongside the new ones. The data folder is not inside $INSTDIR, so this cannot touch it.
