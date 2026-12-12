@@ -977,6 +977,18 @@ public partial class MainWindow : Window
         var inside = screenCentre.X >= screenTopLeft.X && screenCentre.X <= screenTopLeft.X + button.ActualWidth &&
                      screenCentre.Y >= screenTopLeft.Y && screenCentre.Y <= screenTopLeft.Y + button.ActualHeight;
 
+        // The press coordinates come from the final point, after any mirroring or remeasuring. Taking
+        // them earlier was the bug: the press used a point measured before the point was corrected,
+        // and landed on the neighbouring button.
+        x = (int)Math.Round(screenCentre.X);
+        y = (int)Math.Round(screenCentre.Y);
+        if (!inside)
+        {
+            var windowOrigin = PointToScreen(new Point(0, 0));
+            x = (int)Math.Round(windowOrigin.X + local.X);
+            y = (int)Math.Round(windowOrigin.Y + local.Y);
+        }
+
         // A picture of the screen with the point marked: the only way to settle whether the point is
         // on the button being measured or on its neighbour. The target's rectangle is outlined in
         // blue, whatever the hit test found is outlined in green, and the press point is a red cross.
