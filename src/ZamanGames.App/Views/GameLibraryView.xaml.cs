@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -58,27 +58,12 @@ public partial class GameLibraryView : UserControl
     /// </summary>
     private void OnGamesListSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        const double CardHeight = 292;
-        const double CardMargin = 8;
-        const double RowHeight = CardHeight + (CardMargin * 2);
-
-        if (e.NewSize.Height <= RowHeight || GamesListBox.Items.Count == 0)
-        {
-            return;
-        }
-
-        var whole = Math.Floor(e.NewSize.Height / RowHeight);
-        if (whole < 1)
-        {
-            return;
-        }
-
-        var target = whole * RowHeight;
-        if (double.IsNaN(GamesListBox.Height) || Math.Abs(GamesListBox.Height - target) > 0.5)
-        {
-            GamesListBox.VerticalAlignment = VerticalAlignment.Top;
-            GamesListBox.Height = target;
-        }
+        // The list used to snap its own height to a whole number of rows, so a window tall enough
+        // for one and a half rows showed one row and left the rest empty: nine games in a library
+        // looked like three, with a scrollbar nobody expects. It now fills the space it is given and
+        // scrolls, which is what a grid of cards should do.
+        GamesListBox.ClearValue(HeightProperty);
+        GamesListBox.VerticalAlignment = VerticalAlignment.Stretch;
     }
 
     /// <summary>The grid's own numbers, so the layout can be checked without looking at a picture.</summary>
