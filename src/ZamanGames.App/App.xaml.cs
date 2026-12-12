@@ -229,6 +229,16 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // The library takes a folder through a dialog; CI has no dialog. This runs the same scan and
+        // the same import the button runs, so a recorded session can play a real game instead of an
+        // empty library, and the file it adds is deleted again by the run's own cleanup step.
+        var addIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--add-games", StringComparison.OrdinalIgnoreCase));
+        if (addIndex >= 0 && e.Args.Length > addIndex + 1)
+        {
+            Shutdown(AddGamesFolder(e.Args[addIndex + 1]));
+            return;
+        }
+
         // CI recording: the window is walked through its own screens and then plays a real game while
         // the window itself is written to PNG frames. A screen recorder on the runner has no desktop
         // to grab, and gdigrab came back empty; the window's own pixels are the honest source, and the
@@ -1108,6 +1118,26 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             return "mirror=unknown (" + ex.GetType().Name + ")";
+        }
+    }
+
+    /// <summary>Scans one folder into the library the way the Add games button does, then exits.</summary>
+    private static int AddGamesFolder(string folder)
+    {
+        try
+        {
+            var scanner = Services.GetRequiredService<ZamanGames.Application.Library.GameFileScanner>();
+            var db = Services.GetRequiredService<ZamanDbContext>();
+            var importer = new ZamanGames.Application.Library.GameLibraryImporter(db);
+            var scan = scanner.ScanAsync(new[] { folder }, null, CancellationToken.None).GetAwaiter().GetResult();
+            var summary = importer.ImportAsync(scan).GetAwaiter().GetResult();
+            Console.WriteLine($"add-games: folder={folder} added={summary.Added} duplicates={summary.Duplicates} unsupported={summary.Unsupported}");
+            return summary.Added > 0 ? 0 : 5;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Console.Error.WriteLine($"add-games failed: {ex.GetType().Name}: {ex.Message}");
+            return 7;
         }
     }
 

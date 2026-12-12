@@ -871,7 +871,19 @@ jobs:
           New-Item -ItemType Directory -Force -Path $frames | Out-Null
           $mp4 = Join-Path $out "05-demo.mp4"
 
-          $app = Start-Process -FilePath $exe -ArgumentList @('--tour-frames', $frames, '6') -Wait -PassThru
+          # A clip of an empty library shows nothing: the first run recorded home, an empty library and
+          # the cores screen, and the game never appeared because the library had zero games at that
+          # point. One homebrew Game Boy game is added through the same scan and import the Add games
+          # button runs, and the mgba core the button check already installed can play it. The run's
+          # cleanup step deletes the file again.
+          $seed = Join-Path $env:RUNNER_TEMP "tour-game"
+          New-Item -ItemType Directory -Force -Path $seed | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb" -OutFile (Join-Path $seed "libbet.gb")
+          $added = Start-Process -FilePath $exe -ArgumentList @('--add-games', $seed) -Wait -PassThru
+          Write-Host "seed game exit code: $($added.ExitCode)"
+          if ($added.ExitCode -ne 0) { Write-Host "::warning::no game was added to the library, the clip will show the screens without a game" }
+
+          $app = Start-Process -FilePath $exe -ArgumentList @('--tour-frames', $frames, '7') -Wait -PassThru
           Write-Host "tour exit code: $($app.ExitCode)"
           $count = (Get-ChildItem -Path $frames -Filter *.png).Count
           Write-Host "::warning::tour frames: $count"
