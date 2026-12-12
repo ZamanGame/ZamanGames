@@ -1127,7 +1127,7 @@ public partial class App : System.Windows.Application
         try
         {
             var scanner = Services.GetRequiredService<ZamanGames.Application.Library.GameFileScanner>();
-            var db = Services.GetRequiredService<ZamanDbContext>();
+            var db = Services.GetRequiredService<ZamanGames.Database.ZamanDbContext>();
             var importer = new ZamanGames.Application.Library.GameLibraryImporter(db);
             var scan = scanner.ScanAsync(new[] { folder }, null, CancellationToken.None).GetAwaiter().GetResult();
             var summary = importer.ImportAsync(scan).GetAwaiter().GetResult();

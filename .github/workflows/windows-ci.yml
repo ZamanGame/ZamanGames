@@ -199,6 +199,11 @@ jobs:
     needs: [openbios, ps1-content, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Two runs pushing the report branch at the same moment is what made publishing fail while
+    # looking successful: the losing push is rejected. One publisher at a time.
+    concurrency:
+      group: ci-reports-publish
+      cancel-in-progress: false
     permissions:
       contents: write
       actions: read
