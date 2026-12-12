@@ -132,15 +132,21 @@ jobs:
           # A PlayStation core loads a PS-EXE, not a bare ELF: Beetle PSX answered the .elf with
           # "File format is unknown to module psx". Prefer a PS-EXE, and say plainly when the build
           # produced only ELFs, because that is a conversion step the job does not have yet.
-          first=$(find build -name '*.ps-exe' | sort | head -1)
+          # The project converts each ELF to the format a PlayStation loads with its own script
+          # (tools/convertExecutable.py), and the result is named .psexe.
+          first=$(find build -name '*.psexe' | sort | head -1)
+          if [ -z "$first" ]; then
+            first=$(find build -name '*.ps-exe' | sort | head -1)
+          fi
           if [ -z "$first" ]; then
             first=$(find build -name '*.elf' | sort | head -1)
-            echo "::warning::the examples built no .ps-exe; shipping an .elf, which the PlayStation core refuses"
+            echo "::warning::no converted executable was produced; shipping an .elf, which the PlayStation core refuses"
           fi
           if [ -z "$first" ]; then echo "::error::the examples built no executable"; exit 1; fi
           echo "chosen: $first"
           mkdir -p ../ps1-content
           cp "$first" ../ps1-content/hello.ps-exe
+          ls -l ../ps1-content/
           ls -l ../ps1-content/
 
       - name: Upload the PS-EXE
