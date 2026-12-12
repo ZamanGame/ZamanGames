@@ -1595,8 +1595,20 @@ jobs:
           # the pixels, so a layout claim can be checked against the machine the app ships to.
           $exe = "publish/win-x64/ZamanGames.App.exe"
           $shot = Join-Path $env:RUNNER_TEMP "cores-screen.png"
-          $proc = Start-Process -FilePath $exe -ArgumentList @('--screenshot-cores', $shot) -Wait -PassThru
+          # The mode prints why it gave up on stderr; without this the run says only "failed", and a
+          # reason nobody can read costs a whole rebuild to find.
+          $outLog = Join-Path $env:RUNNER_TEMP "cores-screen.out.txt"
+          $errLog = Join-Path $env:RUNNER_TEMP "cores-screen.err.txt"
+          $proc = Start-Process -FilePath $exe -ArgumentList @('--screenshot-cores', $shot) -Wait -PassThru `
+            -RedirectStandardOutput $outLog -RedirectStandardError $errLog
           Write-Host "screenshot-cores exit=$($proc.ExitCode)"
+          foreach ($f in @($outLog, $errLog)) {
+            if (Test-Path $f) {
+              foreach ($line in (Get-Content $f -Tail 20)) {
+                Write-Host ("::warning::" + (Split-Path $f -Leaf) + ": " + ($line -replace '%', '%25'))
+              }
+            }
+          }
           if ($proc.ExitCode -ne 0) { throw "the screenshot mode failed with exit code $($proc.ExitCode)" }
           if (-not (Test-Path $shot)) { throw "no screenshot was written: $shot" }
           $bytes = (Get-Item $shot).Length
