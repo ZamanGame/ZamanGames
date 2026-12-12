@@ -214,6 +214,22 @@ Windows job runs it on `mednafen_psx` over the OpenBIOS image and publishes the 
 session numbers as annotations. The step is advisory on purpose: a PS1 pass there says the firmware
 boots and a program runs on it, never that the console is supported.
 
+**A PlayStation program ran on Windows on that firmware (2026-12-12).** The workflow builds the
+firmware, builds a homebrew PS-EXE from MIT source (`spicyjpeg/ps1-bare-metal`, converted by the
+project's own `convertExecutable.py` into the `.psexe` format a PlayStation loads), ships both, and
+runs the program through the same gate as every other core. The Windows runner's own numbers:
+
+    ps1 firmware: playstation firmware: already installed path=...\system\OPENBIOS.BIN bytes=524288
+    ps1 verify-core finished frames=305 rate=59.9 target=59.94 audioOpen=False litBytes=702407
+        pictureBytes=1344000 console=ps1 recorded=True refused=- becameSupported=False
+
+So: the app places the firmware itself, the core finds it, and a real program runs at full speed with
+no Sony file anywhere and no action from the user. `becameSupported=False` is correct - a build agent
+never proves the user's machine.
+
+What this does not prove: the program is a homebrew example, not a commercial game, and the run is a
+build agent. PlayStation still reaches «مدعوم» only from a session on the owner's own machine.
+
 Status: the build job exists and is the next thing to watch. The application does not consume the
 image yet - that needs the PS1 core integration (a PS1 core that reads its firmware from the session
 system directory, the image placed under the name that core looks for, and the same proof gate as
