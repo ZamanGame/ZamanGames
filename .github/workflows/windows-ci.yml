@@ -260,6 +260,25 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: "Name the failing tests when the suite is red"
+        if: failure()
+        shell: pwsh
+        run: |
+          # A red suite used to say only "exit code 1", because the job log needs a token to read.
+          # Every failing test is written as its own annotation here, so the next run explains
+          # itself without anyone signing in anywhere.
+          $trx = Get-ChildItem -Recurse -Filter *.trx -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $trx) { Write-Host "::error::the test step failed and left no trx file"; exit 0 }
+          [xml]$xml = Get-Content $trx.FullName
+          $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
+          $failed = Select-Xml -Xml $xml -XPath "//t:UnitTestResult[@outcome='Failed']" -Namespace $ns
+          if (-not $failed) { Write-Host "::error::the test step failed but the trx lists no failed test" }
+          foreach ($item in $failed) {
+            $name = $item.Node.testName
+            $message = ($item.Node.Output.ErrorInfo.Message -split "`r?`n")[0]
+            Write-Host "::error::failed test: $name :: $message"
+          }
+
       - name: Publish win-x64
         run: dotnet publish src/ZamanGames.App -c Release -r win-x64 --self-contained true -o publish/win-x64
 
@@ -566,6 +585,23 @@ jobs:
           if (Test-Path $programs) { throw "the install folder survived the uninstall" }
           if (-not (Test-Path (Join-Path $dataRoot "data\keepme.txt"))) { throw "the uninstall deleted the user's data" }
           Write-Host "installer: install and uninstall both clean, user data preserved"
+
+      - name: "Arabic text on Windows: draw the installer's own sentences with GDI+ and keep the picture"
+        shell: pwsh
+        run: |
+          # Under Wine the installer's Arabic showed a gap after every ر. Wine is not evidence about
+          # Windows, so the same sentences are drawn here with the same text stack (GDI+, Tahoma) and
+          # the PNG is kept as an artifact. This step does not judge the picture; it fails only if
+          # nothing was drawn at all.
+          pwsh -NoProfile -File scripts/check-arabic-render.ps1
+          if ($LASTEXITCODE -ne 0) { throw "the Arabic render check failed" }
+
+      - name: "Keep the Arabic render as an artifact"
+        uses: actions/upload-artifact@v4
+        with:
+          name: arabic-gdi
+          path: ${{ runner.temp }}/arabic-gdi.png
+          if-no-files-found: warn
 
       - name: "The download button: a real Windows press on the core screen has to start the queue"
         shell: pwsh

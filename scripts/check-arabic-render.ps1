@@ -1,0 +1,55 @@
+﻿# Draws the installer's own Arabic sentences with GDI+ on Windows and saves the result as a PNG.
+#
+# Why this exists: under Wine the installer's Arabic came out with a gap after every ر, and Wine is
+# not evidence about Windows either way. This runs the same text through the same text stack the
+# installer uses (GDI+, Tahoma) on a real Windows machine, so the question is settled by a picture
+# rather than by an opinion. The PNG is uploaded as a build artifact.
+
+Add-Type -AssemblyName System.Drawing
+
+$sentences = @(
+    'منصة ألعاب زمان على الكمبيوتر.',
+    'هيتثبت البرنامج في المجلد اللي تختاره.',
+    'تقدر تغيّره من الشاشة الجاية.',
+    'بياناتك - الألعاب والحفظ والسجلات - بتتخزن في مكان تاني.',
+    'مش بتتمسح مع الترقية ولا مع الإزالة.'
+)
+
+$width = 520
+$lineHeight = 30
+$height = ($sentences.Count * $lineHeight) + 20
+
+$bitmap = New-Object System.Drawing.Bitmap $width, $height
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+$graphics.Clear([System.Drawing.Color]::White)
+$graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+$font = New-Object System.Drawing.Font('Tahoma', 12)
+$format = New-Object System.Drawing.StringFormat
+$format.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft
+$brush = [System.Drawing.Brushes]::Black
+
+$y = 10
+foreach ($sentence in $sentences) {
+    $rect = New-Object System.Drawing.RectangleF 10, $y, ($width - 20), $lineHeight
+    $graphics.DrawString($sentence, $font, $brush, $rect, $format)
+    $y += $lineHeight
+}
+
+$graphics.Dispose()
+
+$out = Join-Path $env:RUNNER_TEMP 'arabic-gdi.png'
+if (-not $env:RUNNER_TEMP) { $out = Join-Path ([System.IO.Path]::GetTempPath()) 'arabic-gdi.png' }
+$bitmap.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
+
+# A picture that is all white proves nothing, so the ink is counted before it is accepted.
+$dark = 0
+for ($x = 0; $x -lt $width; $x += 2) {
+    for ($yy = 0; $yy -lt $height; $yy += 2) {
+        $p = $bitmap.GetPixel($x, $yy)
+        if ($p.R -lt 128) { $dark++ }
+    }
+}
+$bitmap.Dispose()
+
+Write-Host "arabic render: $out dark pixels=$dark"
+if ($dark -lt 200) { throw "the Arabic text did not draw: only $dark dark pixels" }

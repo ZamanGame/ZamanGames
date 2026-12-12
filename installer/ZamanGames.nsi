@@ -60,14 +60,16 @@ UninstallIcon "${ICONFILE}"
 
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "${APP_NAME_AR} - النسخة ${APP_VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "منصة ألعاب زمان على الكمبيوتر.$\r$\n$\r$\nهيتثبت البرنامج في مجلد تختاره، وتقدر تغيّره من الشاشة الجاية.$\r$\n$\r$\nبياناتك - الألعاب والحفظ والسجلات - بتتخزن في مكان تاني ومش بتتمسح لا مع الترقية ولا مع الإزالة."
+; Short lines on purpose: the welcome text control has a fixed width, and a long Arabic line is
+; cut at the control's edge instead of wrapping. Every line here fits inside it.
+!define MUI_WELCOMEPAGE_TEXT "منصة ألعاب زمان على الكمبيوتر.$\r$\n$\r$\nهيتثبت البرنامج في المجلد اللي تختاره.$\r$\nتقدر تغيّره من الشاشة الجاية.$\r$\n$\r$\nبياناتك - الألعاب والحفظ والسجلات -$\r$\nبتتخزن في مكان تاني.$\r$\nمش بتتمسح مع الترقية ولا مع الإزالة."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_FINISHPAGE_TITLE "${APP_NAME_AR} جاهز"
-!define MUI_FINISHPAGE_TEXT "تم التثبيت. تقدر تفتح البرنامج من الاختصار على سطح المكتب أو من قائمة ابدأ.$\r$\n$\r$\nبيانات المستخدم بتتخزن في:$\r$\n${DATA_DIR}"
+!define MUI_FINISHPAGE_TEXT "تم التثبيت.$\r$\n$\r$\nتقدر تفتح البرنامج من الاختصار$\r$\nعلى سطح المكتب أو من قائمة ابدأ.$\r$\n$\r$\nبيانات المستخدم بتتخزن في:$\r$\n${DATA_DIR}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "افتح ${APP_NAME_AR} دلوقتي"
 !insertmacro MUI_PAGE_FINISH
