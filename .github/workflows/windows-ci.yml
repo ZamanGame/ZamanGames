@@ -273,8 +273,8 @@ jobs:
           # A console is Supported only from a proof row written on native Windows. NES, SNES, Game Boy
           # and Mega Drive need nothing but the plain software path, so these runs are expected to pass
           # here, and they are what makes those consoles Supported for real. This step is required on
-          # purpose: if it fails, the build fails. Flycast is not in this list; it is the known failure
-          # in KI-01.
+          # purpose: if it fails, the build fails. Flycast is not in this list; it is the open failure
+          # tracked as KI-02, and Dreamcast has its own advisory step below.
           #
           # Cores come from the libretro nightly build and the games are freely licensed homebrew, all
           # downloaded here: the repository ships no binaries.
