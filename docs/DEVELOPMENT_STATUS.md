@@ -172,6 +172,23 @@ travels as a workflow artifact (`openbios`, 30 days) rather than living in the r
 Windows job downloads it and publishes its size and SHA-256 as an annotation, and says so plainly
 when the artifact is missing.
 
+**A PlayStation core boots on that image (verified under Wine, 2026-12-12).** The app copies the
+bundled image into its own system directory as `OPENBIOS.BIN` - the name the PlayStation cores look
+for, read out of their own binaries - and the out-of-process core host reads the same directory.
+The log says `playstation firmware: installed path=...\system\OPENBIOS.BIN bytes=524288`, and
+Beetle PSX (`mednafen_psx`, x64) then ran a session on it:
+
+    verify-core finished frames=61 rate=59.9 target=59.94 audioOpen=False litBytes=691447
+    pictureBytes=1344000 console=ps1 recorded=True refused=- becameSupported=False
+
+No BIOS error, and 691447 bytes of lit pixels means the firmware's own screen was drawn, not a black
+frame. `becameSupported=False` is correct and intended: that run was Wine, not the user's machine.
+
+What this does not prove: the content was a 2352-byte placeholder, not a game. It proves the core
+boots on OpenBIOS and delivers frames; it does not prove a PlayStation game runs. That needs a real
+homebrew PS-EXE (the MIT `spicyjpeg/ps1-bare-metal` examples build with `gcc-mipsel-linux-gnu`,
+which a runner can install) and then a native Windows session through the same proof gate.
+
 Status: the build job exists and is the next thing to watch. The application does not consume the
 image yet - that needs the PS1 core integration (a PS1 core that reads its firmware from the session
 system directory, the image placed under the name that core looks for, and the same proof gate as
