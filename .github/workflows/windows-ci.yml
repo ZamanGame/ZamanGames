@@ -880,7 +880,12 @@ jobs:
           # ffmpeg's own words are kept: the first attempt wrote a 0-byte file and said nothing,
           # because this step could fail without failing the job. Both of those are fixed here.
           $log = Join-Path $env:RUNNER_TEMP "ffmpeg.log"
-          & $ffmpeg -y -framerate 6.67 -i (Join-Path $frames "frame-%04d.png") -c:v libx264 -pix_fmt yuv420p -movflags +faststart $mp4 *> $log
+          # A WPF window reports fractional sizes and lands on an odd pixel width or height, and
+          # libx264 refuses those. The pad filter rounds the frame up to even numbers, which is the
+          # cheapest honest fix: nothing is cropped, two pixels at most are added.
+          # The app writes frame-0000.png upwards, so the pattern starts at 0, not 1.
+          & $ffmpeg -y -framerate 6.6667 -start_number 0 -i (Join-Path $frames "frame-%04d.png") `
+            -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -movflags +faststart $mp4 *> $log
           $code = $LASTEXITCODE
           Get-Content $log -Tail 25 | ForEach-Object { Write-Host "ffmpeg: $_" }
           if ($code -ne 0) { Write-Host "::error::ffmpeg exited $code - the clip was not written"; exit 1 }
