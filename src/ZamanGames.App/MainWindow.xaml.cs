@@ -2396,7 +2396,9 @@ public partial class MainWindow : Window
         NavSettings.Text = _localizer["nav.settings"];
         NavAbout.Text = _localizer["nav.about"];
         SetPageTitle("nav.home");
-        SubtitleText.Text = _localizer["home.subtitle"];
+        // The phase the program is in is not something a person running it needs on the home screen;
+        // a line like "phase 2" reads as work still in progress.
+        SubtitleText.Visibility = Visibility.Collapsed;
         ThemeLabel.Text = _localizer["action.theme"];
         LanguageButton.Content = _localizer.RightToLeft ? "English" : "العربية";
         GamesLabel.Text = _localizer["card.games"];
