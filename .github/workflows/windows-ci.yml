@@ -667,7 +667,10 @@ jobs:
           Write-Host "installer: install and uninstall both clean, user data preserved"
           }
           catch {
-            Write-Host "::error::installer step failed: $($_.Exception.Message)"
+            # An empty message says nothing, so the type and the full error record go out instead.
+            $detail = "$($_.Exception.GetType().FullName): $($_.Exception.Message)"
+            $record = ($_ | Out-String).Trim() -replace "`r?`n", " | "
+            Write-Host "::error::installer step failed at [$($_.InvocationInfo.ScriptLineNumber)] $detail :: $($record.Substring(0, [Math]::Min(600, $record.Length)))"
             throw
           }
 
