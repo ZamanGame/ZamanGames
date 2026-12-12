@@ -136,14 +136,41 @@ LangString ${MUI_TEXT_INSTALLING_SUBTITLE} ${LANG_ARABIC} "الرجاء الان
 ; system green. PBM_SETBARCOLOR is 0x409 and PBM_SETBKCOLOR is 0x2001; the colour is a COLORREF,
 ; which is 0x00BBGGRR, so the orange reads backwards.
 Function InstFilesShown
-  ; The details button said "إطار التفاصيل", which is a machine translation of "show details" and means
-  ; nothing. The text is set here; the control is 1026 on the installer's window.
-  ; The details button is hidden rather than renamed: the file-by-file list means nothing to the person
-  ; installing, and the shipped label for it ("إطار التفاصيل") is a machine translation that means
-  ; nothing either. Hiding it is the honest version of both.
-  GetDlgItem $0 $HWNDPARENT 1026
+  ; The details button said "إطار التفاصيل": a machine translation of "show details" that means
+  ; nothing, over a file-by-file list that means nothing to the person installing. It is hidden, and
+  ; the page is laid out again without it, because a page with one button alone in a corner reads as
+  ; unfinished. The button is control 1027 on the page dialog - the number was 1026 before, which is
+  ; why hiding it did nothing - and the page dialog is the #32770 child, not the outer window.
+  FindWindow $R0 "#32770" "" $HWNDPARENT
+  ${If} $R0 == 0
+    StrCpy $R0 $HWNDPARENT
+  ${EndIf}
+  GetDlgItem $0 $R0 1027
   ${If} $0 != 0
     ShowWindow $0 ${SW_HIDE}
+  ${EndIf}
+
+  ; Where the page actually is, measured at run time rather than guessed: the width differs between
+  ; screens and a hard-coded layout would sit wrong on one of them.
+  System::Call 'user32::GetClientRect(p r0, @r1)'
+  System::Call '*$1(i .r2, i .r3, i .r4, i .r5)'
+  IntOp $6 $4 - 48
+  IntOp $7 $5 / 2
+  IntOp $7 $7 - 34
+
+  ; The bar: across the page instead of tucked in a corner, and taller than the hairline Windows draws.
+  GetDlgItem $3 $R0 1004
+  ${If} $3 != 0
+    System::Call 'user32::SetWindowPos(p r3, p 0, i 24, i r7, i r6, i 18, i 0x14)'
+  ${EndIf}
+
+  ; One clear line under the bar. The page's own status control is reused, so the sentence sits where
+  ; the eye already goes, and SetDetailsPrint none keeps it from being overwritten by file names.
+  IntOp $8 $7 + 30
+  GetDlgItem $4 $R0 1006
+  ${If} $4 != 0
+    SendMessage $4 ${WM_SETTEXT} 0 "STR:جاري تثبيت الملفات... ما تقفلش البرنامج دلوقتي."
+    System::Call 'user32::SetWindowPos(p r4, p 0, i 24, i r8, i r6, i 22, i 0x14)'
   ${EndIf}
 
   ; During the install there is nothing to move forward to and nothing to go back to, so only Cancel
