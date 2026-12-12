@@ -27,6 +27,12 @@ public sealed class Localizer
 
         ["arcade.empty"] = ("مفيش ألعاب أركيد في المكتبة لسه", "No arcade games in the library yet"),
         ["retro.empty"] = ("المكتبة فاضية لسه، ضيف ألعاب الأول", "The library is empty; add games first"),
+        ["nav.emulators"] = ("مدير المحاكيات", "Emulator manager"),
+        ["emu.summary"] = ("المحركات اللي النسخة دي بتستهدفها: {0}", "Engines this version targets: {0}"),
+        ["emu.empty"] = ("مفيش محركات مسجلة.", "No engines registered."),
+        ["emu.installed"] = ("الكور موجود على الجهاز", "the core is on this machine"),
+        ["emu.missing"] = ("الكور مش موجود على الجهاز", "the core is not on this machine"),
+        ["emu.process"] = ("بيشتغل كتطبيق بنافذته — مش متكامل لسه", "runs as its own application - not integrated yet"),
         ["splash.preparing"] = ("بنجهّز بيانات البرنامج…", "Preparing the app's data…"),
         ["splash.library"] = ("بنقرا مكتبتك…", "Reading your library…"),
         ["saves.summary"] = ("ألعاب عندها ملفات حفظ على الجهاز: {0}", "Games with save files on this machine: {0}"),

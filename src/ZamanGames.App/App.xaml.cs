@@ -145,6 +145,13 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var emuShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-emulators", StringComparison.OrdinalIgnoreCase));
+        if (emuShot >= 0 && e.Args.Length > emuShot + 1)
+        {
+            Shutdown(ScreenshotCores(e.Args[emuShot + 1], "", page: "emulators"));
+            return;
+        }
+
         var splashShot = Array.FindIndex(e.Args, a => string.Equals(a, "--screenshot-splash", StringComparison.OrdinalIgnoreCase));
         if (splashShot >= 0 && e.Args.Length > splashShot + 1)
         {
@@ -662,6 +669,9 @@ public partial class App : System.Windows.Application
                 case "saves":
                     window.ShowSavesForScreenshotAsync().GetAwaiter().GetResult();
                     break;
+                case "emulators":
+                    window.ShowEmulatorsForScreenshotAsync().GetAwaiter().GetResult();
+                    break;
                 default:
                     window.ShowCoresForScreenshotAsync().GetAwaiter().GetResult();
                     break;
@@ -695,6 +705,7 @@ public partial class App : System.Windows.Application
                 "recent" => "recent: " + window.PageTitleForCheck(),
                 "about" => "about: " + window.PageTitleForCheck(),
                 "saves" => "saves: " + window.PageTitleForCheck(),
+                "emulators" => window.DescribeEmulatorState(),
                 _ => window.DescribeCoreListLayout(),
             };
             File.WriteAllText(path + ".txt", facts + Environment.NewLine);

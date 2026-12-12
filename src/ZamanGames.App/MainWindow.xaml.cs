@@ -551,6 +551,56 @@ public partial class MainWindow : Window
         PageTitleText.Text = title;
     }
 
+    private async void OnEmulatorsClicked(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await ShowEmulatorsAsync().ConfigureAwait(true);
+
+    /// <summary>The emulator manager, opened the same way a click would open it.</summary>
+    public async Task ShowEmulatorsForScreenshotAsync() => await ShowEmulatorsAsync().ConfigureAwait(true);
+
+    /// <summary>
+    /// Emulator manager: every engine this version targets, its licence, and whether it is on this
+    /// machine. An engine that is not here says so - the screen never shows an engine as ready when
+    /// nothing was installed.
+    /// </summary>
+    private Task ShowEmulatorsAsync()
+    {
+        var rows = new List<ZamanGames.Application.Library.SectionRow>();
+        foreach (var engine in ZamanGames.Application.Emulation.EngineCatalog.All)
+        {
+            var present = !engine.RunsAsOwnApplication &&
+                          File.Exists(Path.Combine(AppPaths.CoresRoot, engine.CoreFile));
+            var state = engine.RunsAsOwnApplication
+                ? _localizer["emu.process"]
+                : present
+                    ? _localizer["emu.installed"]
+                    : _localizer["emu.missing"];
+
+            rows.Add(new ZamanGames.Application.Library.SectionRow(
+                engine.Name,
+                1,
+                engine.Licence + " — " + state,
+                null));
+        }
+
+        var content = new ZamanGames.Application.Library.SectionContent(rows.Count, 0, rows);
+        var view = new ZamanGames.App.Views.SectionView();
+        view.Load(
+            content,
+            string.Format(
+                CultureInfo.CurrentCulture,
+                _localizer["emu.summary"],
+                _localizer.Count("systems", rows.Count)),
+            rows.Count,
+            _localizer,
+            _localizer["emu.empty"]);
+
+        PageHost.Content = view;
+        PageHost.Visibility = Visibility.Visible;
+        DashboardPanel.Visibility = Visibility.Collapsed;
+        PageTitleText.Text = _localizer["nav.emulators"];
+        return Task.CompletedTask;
+    }
+
     private async void OnCoresClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         await ShowCoresAsync().ConfigureAwait(true);
@@ -663,6 +713,16 @@ public partial class MainWindow : Window
         DashboardPanel.Visibility = Visibility.Collapsed;
         PageTitleText.Text = _localizer["nav.about"];
         return Task.CompletedTask;
+    }
+
+    /// <summary>How many of the target engines are actually on this machine, as a number.</summary>
+    public string DescribeEmulatorState()
+    {
+        var all = ZamanGames.Application.Emulation.EngineCatalog.All;
+        var present = all.Count(e => !e.RunsAsOwnApplication &&
+                                     File.Exists(Path.Combine(AppPaths.CoresRoot, e.CoreFile)));
+        var process = all.Count(e => e.RunsAsOwnApplication);
+        return $"emulators: engines={all.Length} coresPresent={present} runAsOwnApp={process} coresRoot={AppPaths.CoresRoot}";
     }
 
     /// <summary>The title the page currently shows, so a check can name the screen it captured.</summary>
@@ -1599,6 +1659,7 @@ public partial class MainWindow : Window
         NavArcade.Text = _localizer["nav.arcade"];
         NavRetro.Text = _localizer["nav.retro"];
         NavCores.Text = _localizer["nav.cores"];
+        NavEmulators.Text = _localizer["nav.emulators"];
         NavControllers.Text = _localizer["nav.controllers"];
         NavSaves.Text = _localizer["nav.saves"];
         NavSettings.Text = _localizer["nav.settings"];
