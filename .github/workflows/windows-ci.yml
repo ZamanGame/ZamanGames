@@ -802,6 +802,87 @@ jobs:
           }
 
 
+      - name: "Fail-fast subcode: what the kernel says the process did wrong"
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # The Windows fault record names the module (ntdll) and the code (0xC0000409) but not the
+          # fail-fast subcode, and the kernel ends the process before any handler inside it can say.
+          # A local crash dump carries the exception record, and parameter 0 of that record is the
+          # subcode: 2 is a stack cookie, 3 a corrupt list entry, 4 an incorrect stack, 5 a bad
+          # argument, 10 a control-flow-guard rejection. One number, and the cause stops being a guess.
+          $work = Join-Path $env:RUNNER_TEMP "dcverify"
+          $core = Join-Path $work "flycast_libretro.dll"
+          $rom = Join-Path $work "chroma.elf"
+          if (-not (Test-Path $core) -or -not (Test-Path $rom)) {
+            Write-Host "::warning::subcode probe skipped: the earlier step left no core or no ROM"
+            exit 0
+          }
+
+          $dumpDir = Join-Path $env:RUNNER_TEMP "crashes"
+          New-Item -ItemType Directory -Force -Path $dumpDir | Out-Null
+          $key = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\ZamanGames.App.exe"
+          try {
+            New-Item -Path $key -Force | Out-Null
+            New-ItemProperty -Path $key -Name "DumpFolder" -Value $dumpDir -PropertyType ExpandString -Force | Out-Null
+            New-ItemProperty -Path $key -Name "DumpType" -Value 2 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $key -Name "DumpCount" -Value 3 -PropertyType DWord -Force | Out-Null
+          }
+          catch {
+            Write-Host ("::warning::subcode probe: could not enable local dumps: " + ($_ -replace '%', '%25'))
+            exit 0
+          }
+
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            $proc = Start-Process -FilePath $exe `
+              -ArgumentList @('--verify-core', $core, $rom, '120', 'dreamcast', 'Chroma Circuit') `
+              -Wait -PassThru
+            Write-Host ("::warning::subcode probe attempt " + $attempt + " exit=" + $proc.ExitCode)
+            if ($proc.ExitCode -eq -1073740791) {
+              Start-Sleep -Seconds 3
+              break
+            }
+          }
+
+          $dump = Get-ChildItem $dumpDir -Filter *.dmp -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+          if (-not $dump) {
+            Write-Host "::warning::subcode probe: no dump was written, so the subcode is still unknown"
+            exit 0
+          }
+
+          # MINIDUMP: header (32 bytes), then a directory of streams; stream type 6 is the exception.
+          $bytes = [System.IO.File]::ReadAllBytes($dump.FullName)
+          $signature = [System.BitConverter]::ToUInt32($bytes, 0)
+          if ($signature -ne 0x504D444D) {
+            Write-Host "::warning::subcode probe: the file is not a minidump"
+            exit 0
+          }
+          $streamCount = [System.BitConverter]::ToUInt32($bytes, 8)
+          $directoryRva = [System.BitConverter]::ToUInt32($bytes, 12)
+          $exceptionRva = -1
+          for ($i = 0; $i -lt $streamCount; $i++) {
+            $entry = $directoryRva + ($i * 12)
+            $type = [System.BitConverter]::ToUInt32($bytes, $entry)
+            if ($type -eq 6) {
+              $exceptionRva = [System.BitConverter]::ToUInt32($bytes, $entry + 8)
+              break
+            }
+          }
+          if ($exceptionRva -lt 0) {
+            Write-Host "::warning::subcode probe: the dump has no exception stream"
+            exit 0
+          }
+
+          # ThreadId (4) + alignment (4) + MINIDUMP_EXCEPTION: code (4), flags (4), record (8),
+          # address (8), NumberParameters (4), alignment (4), then the parameters, 8 bytes each.
+          $record = $exceptionRva + 8
+          $code = [System.BitConverter]::ToUInt32($bytes, $record)
+          $address = [System.BitConverter]::ToUInt64($bytes, $record + 16)
+          $parameterCount = [System.BitConverter]::ToUInt32($bytes, $record + 24)
+          $subcode = [System.BitConverter]::ToUInt64($bytes, $record + 32)
+          Write-Host ("::warning::fail-fast code=0x{0:x} subcode={1} parameters={2} address=0x{3:x} dump={4} bytes" -f $code, $subcode, $parameterCount, $address, $bytes.Length)
+
       - name: "Windows fault log: the module and the code the core died with"
         continue-on-error: true
         shell: pwsh
