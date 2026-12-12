@@ -191,17 +191,22 @@ Function InstFilesShown
     SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
     SendMessage $0 0x2001 0 0x00201810  ; PBM_SETBKCOLOR, the same dark the page uses
 
-    ; Only the width changes: SWP_NOMOVE, so the bar cannot be pushed off the page the way the first
-    ; attempt pushed it. Its left edge and its own offset from the page set the margin on both sides.
-    System::Call 'user32::GetWindowRect(p $R0, @r1)'
-    System::Call '*$1(i.r2, i.r3, i.r4, i.r5)'
-    IntOp $R1 $4 - $2
-    System::Call 'user32::GetWindowRect(p $0, @r1)'
-    System::Call '*$1(i.r6, i.r7, i.r8, i.r9)'
-    IntOp $R2 $6 - $2
-    IntOp $R3 $R2 + $R2
-    IntOp $R4 $R1 - $R3
-    System::Call 'user32::SetWindowPos(p $0, p 0, i 0, i 0, i r4, i 0, i 0x0016)'
+    ; The page is laid out rather than left as NSIS pinned it: the bar runs across the middle of the
+    ; dark area with a track that is visible even at zero, and the status line sits under it. The
+    ; track was painted the page's own colour before, so an empty bar was invisible and the page
+    ; looked broken.
+    SendMessage $0 0x2001 0 0x00AAAAAA   ; PBM_SETBKCOLOR: a grey track, visible at any progress
+    System::Call 'user32::GetClientRect(p $R0, @r1)'
+    System::Call '*$1(i.r2, i.r3, i.r4, i.r5)'   ; the page: left, top, right, bottom
+    IntOp $R1 $4 - 48                            ; the bar's width, 24 in from each edge
+    IntOp $R2 $5 / 2                             ; the page's middle
+    IntOp $R2 $R2 - 24                           ; a little above it
+    System::Call 'user32::SetWindowPos(p $0, p 0, i 24, i r2, i r1, i 18, i 0x0014)'
+    GetDlgItem $0 $R0 1006
+    ${If} $0 != 0
+      IntOp $R2 $R2 + 26
+      System::Call 'user32::SetWindowPos(p $0, p 0, i 24, i r2, i r1, i 22, i 0x0014)'
+    ${EndIf}
   ${EndIf}
 FunctionEnd
 
