@@ -39,7 +39,12 @@ $graphics.Dispose()
 
 $out = Join-Path $env:RUNNER_TEMP 'arabic-gdi.png'
 if (-not $env:RUNNER_TEMP) { $out = Join-Path ([System.IO.Path]::GetTempPath()) 'arabic-gdi.png' }
-$bitmap.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
+# 8-bit greyscale: the page is black text on white, so this is lossless in practice and small
+# enough to travel inside one annotation message, which is capped at about 4 KB of characters.
+$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/png' }
+$encoderParams = New-Object System.Drawing.Imaging.EncoderParameters 1
+$encoderParams.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::ColorDepth), [long]8
+$bitmap.Save($out, $codec, $encoderParams)
 
 # A picture that is all white proves nothing, so the ink is counted before it is accepted.
 $dark = 0
@@ -58,7 +63,7 @@ if ($dark -lt 200) { throw "the Arabic text did not draw: only $dark dark pixels
 # download and the annotations do not. Anyone reading the run gets the image without a login.
 $bytes = [System.IO.File]::ReadAllBytes($out)
 $b64 = [System.Convert]::ToBase64String($bytes)
-$chunk = 6000
+$chunk = 3500
 $total = [Math]::Ceiling($b64.Length / $chunk)
 for ($i = 0; $i -lt $total; $i++) {
     $start = $i * $chunk
