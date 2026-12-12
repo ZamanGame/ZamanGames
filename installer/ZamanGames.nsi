@@ -193,15 +193,17 @@ Function InstFilesShown
     SendMessage $0 0x409 0 0x00356BFF   ; PBM_SETBARCOLOR, #FF6B35, the orange every screen uses
     SendMessage $0 0x2001 0 0x00201810  ; PBM_SETBKCOLOR, the same dark the page uses
 
+    ; Only the width changes. Moving the bar as well put it off the page and left the page empty,
+    ; which is what the first attempt at this did.
     System::Call 'user32::GetWindowRect(p $R0, @r1)'
     System::Call '*$1(i.r2, i.r3, i.r4, i.r5)'   ; the page: left, top, right, bottom
     IntOp $R1 $4 - $2                            ; the page's width
     System::Call 'user32::GetWindowRect(p $0, @r1)'
     System::Call '*$1(i.r6, i.r7, i.r8, i.r9)'   ; the bar: left, top, right, bottom
-    IntOp $R2 $6 - $2                            ; the bar's own x inside the page
-    IntOp $R3 $7 - $3                            ; the bar's own y inside the page
-    IntOp $R4 $R1 - 40                           ; its width, 20 pixels in from each edge
-    System::Call 'user32::SetWindowPos(p $0, p 0, i r2, i r3, i r4, i 16, i 0x0014)'
+    IntOp $R2 $6 - $2                            ; how far the bar starts from the page's edge
+    IntOp $R3 $R2 + $R2                          ; the same margin on the other side
+    IntOp $R4 $R1 - $R3                          ; the width that fills the page
+    System::Call 'user32::SetWindowPos(p $0, p 0, i 0, i 0, i r4, i 0, i 0x0016)'
   ${EndIf}
 FunctionEnd
 
