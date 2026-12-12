@@ -508,6 +508,28 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
+      - name: "Core manager on native Windows: render the screen to a PNG"
+        shell: pwsh
+        run: |
+          # Wine is only a layout spot-check; this draws the screen with Windows' own WPF and keeps
+          # the pixels, so a layout claim can be checked against the machine the app ships to.
+          $exe = "publish/win-x64/ZamanGames.App.exe"
+          $shot = Join-Path $env:RUNNER_TEMP "cores-screen.png"
+          $proc = Start-Process -FilePath $exe -ArgumentList @('--screenshot-cores', $shot) -Wait -PassThru
+          Write-Host "screenshot-cores exit=$($proc.ExitCode)"
+          if ($proc.ExitCode -ne 0) { throw "the screenshot mode failed with exit code $($proc.ExitCode)" }
+          if (-not (Test-Path $shot)) { throw "no screenshot was written: $shot" }
+          $bytes = (Get-Item $shot).Length
+          Write-Host ("::warning::core manager screenshot on Windows: " + $bytes + " bytes")
+
+      - name: Upload the core manager screenshot from Windows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cores-screen-windows
+          path: ${{ runner.temp }}/cores-screen.png
+          if-no-files-found: warn
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
