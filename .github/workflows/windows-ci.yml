@@ -549,43 +549,6 @@ jobs:
           Write-Host $line
           if ($proc.ExitCode -ne 0) { throw "play-test failed with exit code $($proc.ExitCode)" }
 
-      - name: "Build the installer on Windows, install it silently, and uninstall it without losing data"
-        shell: pwsh
-        run: |
-          # Every run produces a setup, not only a folder. This is also the only place the installer
-          # meets real Windows: it installs, writes its shortcuts, then uninstalls and must leave the
-          # user's data folder exactly where it was.
-          choco install nsis --no-progress -y | Out-Host
-          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
-          if (-not (Test-Path $makensis)) { throw "NSIS is missing on the runner" }
-
-          $root = (Get-Location).Path
-          & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "installer\ZamanGames.nsi"
-          if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
-
-          $setup = Get-ChildItem "publish" -Filter "ZamanGames-Setup-*.exe" | Select-Object -First 1
-          if (-not $setup) { throw "no installer was produced" }
-          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash
-          Write-Host ("::warning::installer: " + $setup.Name + " " + $setup.Length + " bytes sha256=" + $hash)
-
-          $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
-          New-Item -ItemType Directory -Force -Path (Join-Path $dataRoot "data") | Out-Null
-          Set-Content (Join-Path $dataRoot "data\keepme.txt") "keep me"
-
-          $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw "silent install failed with exit code $($install.ExitCode)" }
-          $programs = Join-Path $env:LOCALAPPDATA "Programs\ZamanGames"
-          if (-not (Test-Path (Join-Path $programs "ZamanGames.App.exe"))) { throw "the program was not installed" }
-          if (-not (Test-Path (Join-Path $programs "Uninstall.exe"))) { throw "the uninstaller was not installed" }
-          Write-Host ("installed files: " + (Get-ChildItem $programs -Recurse -File).Count)
-
-          $uninstall = Start-Process -FilePath (Join-Path $programs "Uninstall.exe") -ArgumentList '/S' -Wait -PassThru
-          if ($uninstall.ExitCode -ne 0) { throw "silent uninstall failed with exit code $($uninstall.ExitCode)" }
-          Start-Sleep -Seconds 2
-          if (Test-Path $programs) { throw "the install folder survived the uninstall" }
-          if (-not (Test-Path (Join-Path $dataRoot "data\keepme.txt"))) { throw "the uninstall deleted the user's data" }
-          Write-Host "installer: install and uninstall both clean, user data preserved"
-
       - name: "Arabic text on Windows: draw the installer's own sentences with GDI+ and keep the picture"
         shell: pwsh
         run: |
@@ -628,6 +591,53 @@ jobs:
           if ($text -notmatch 'coreButton: .*found=True') { throw "the download button was not found on the core screen" }
           if ($text -notmatch 'coreButtonResult: .*state=(Queued|Running|Done)') { throw "the press did not start the download queue" }
           if ($proc.ExitCode -ne 0) { throw "the download button check failed with exit code $($proc.ExitCode)" }
+
+      - name: "Build the installer on Windows, install it silently, and uninstall it without losing data"
+        shell: pwsh
+        run: |
+          # Every run produces a setup, not only a folder. This is also the only place the installer
+          # meets real Windows: it installs, writes its shortcuts, then uninstalls and must leave the
+          # user's data folder exactly where it was.
+          try {
+          Write-Host "installer step: start"
+          choco install nsis --no-progress -y | Out-Host
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { throw "NSIS is missing on the runner" }
+          Write-Host "installer step: makensis found"
+
+          $root = (Get-Location).Path
+          & $makensis "/DPUBDIR=$root\publish\win-x64" "/DOUTDIR=$root\publish" "/DICONFILE=$root\assets\zamangames.ico" "installer\ZamanGames.nsi"
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
+
+          $setup = Get-ChildItem "publish" -Filter "ZamanGames-Setup-*.exe" | Select-Object -First 1
+          if (-not $setup) { throw "no installer was produced" }
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash
+          Write-Host ("::warning::installer: " + $setup.Name + " " + $setup.Length + " bytes sha256=" + $hash)
+
+          $dataRoot = Join-Path $env:LOCALAPPDATA "ZamanGames"
+          New-Item -ItemType Directory -Force -Path (Join-Path $dataRoot "data") | Out-Null
+          Set-Content (Join-Path $dataRoot "data\keepme.txt") "keep me"
+
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "silent install failed with exit code $($install.ExitCode)" }
+          $programs = Join-Path $env:LOCALAPPDATA "Programs\ZamanGames"
+          if (-not (Test-Path (Join-Path $programs "ZamanGames.App.exe"))) { throw "the program was not installed" }
+          if (-not (Test-Path (Join-Path $programs "Uninstall.exe"))) { throw "the uninstaller was not installed" }
+          Write-Host ("installed files: " + (Get-ChildItem $programs -Recurse -File).Count)
+
+          $uninstall = Start-Process -FilePath (Join-Path $programs "Uninstall.exe") -ArgumentList '/S' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "silent uninstall failed with exit code $($uninstall.ExitCode)" }
+          Start-Sleep -Seconds 2
+          $waited = 0
+          while ((Test-Path $programs) -and $waited -lt 20) { Start-Sleep -Seconds 1; $waited++ }
+          if (Test-Path $programs) { throw "the install folder survived the uninstall after $waited seconds" }
+          if (-not (Test-Path (Join-Path $dataRoot "data\keepme.txt"))) { throw "the uninstall deleted the user's data" }
+          Write-Host "installer: install and uninstall both clean, user data preserved"
+          }
+          catch {
+            Write-Host "::error::installer step failed: $($_.Exception.Message)"
+            throw
+          }
 
       - name: "Build the C log shim so a core's own words are readable"
         shell: pwsh
